@@ -14,3 +14,6 @@ Permanent rules governing every AI agent working on `quack-quack-pimper/Pharma-D
    - Always call `matplotlib.use("Agg")` before importing `matplotlib.pyplot`.
    - Always run `py_compile` and `node --check` on `JS_APP` after editing `Group_5_tool.py` (watch Python triple-quoted string escapes like `\\n` and `\\25B8`).
 7. **Git Branch Discipline:** Never overwrite `main` without explicit user approval. Develop and test new work on feature branches (currently `LEO-prototype-merge` for merged prototype features and standalone executables).
+8. **Measurement Statistics & Plausibility:**
+   - **No SD for n ≤ 2:** Never calculate, display, export or plot a standard deviation (no `± SD` text, no error bar) when a result has 2 or fewer valid runs. Show the mean and the individual runs only. The sample SD (n − 1) is used from n ≥ 3 valid runs. Count only runs that passed validation, not table rows.
+   - **V_f ≤ V_0:** The tapped volume V_f must be smaller than or equal to the bulk (poured) volume V_0 (`# Source: Ph. Eur. 2.9.34`, tapping can only consolidate the powder). Reject any run with V_f > V_0 with a clear human-readable error naming the run, and exclude it from bulk/tapped density, Carr index and Hausner ratio. Never clamp, swap or silently drop the values.

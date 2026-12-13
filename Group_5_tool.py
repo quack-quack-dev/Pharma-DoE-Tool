@@ -6,22 +6,22 @@ Group 5 — Offline Pharmaceutical Powder Characterization Tool (Group_5_tool.py
 Completely offline laboratory web application (127.0.0.1) for Statistics &
 Design of Experiments (HHU Düsseldorf), supporting portable ZIP distribution
 with external experiment media loaded dynamically from the relative media/
-subdirectory. Implements:
-  1. Analytical Sieve Analysis (Q3 cumulative & q3 density distributions,
+subdirectory. Implements three tabs:
+  1. Sieve Analysis (Q3 cumulative & q3 density distributions,
      linear / logarithmic D10, D50, D90 quantile interpolation, span, relative
      span, and embedded Matplotlib plots).
-  2. Bulk & Tapped Density, Carr's Compressibility Index, and Hausner Ratio.
-  3. Angle of Repose (fixed-base cone method with optional pedestal subtraction
-     and cm/mm SI unit conversion).
-  4. Flow Rate Through an Orifice (fixed-mass 100 g, fixed-time 10 s, custom).
-  5. Batch Flowability CSV Analyzer (per-run metrics & grouped Mean +/- SD).
-  6. Multi-batch sieve comparison with combined and individual plots.
-  7. Interactive, fully customizable graphs (v1.3): Plotly.js is served from the
+  2. Multi-batch sieve comparison with combined and individual plots. Interactive,
+     fully customizable graphs (v1.3): Plotly.js is served from the
      local vendor/ folder (never from a CDN). The unrounded numerical plotting
      data is transferred as JSON; zoom/pan, data inspection, Q3 interpolation
      queries, styling, annotations, presets and PNG/SVG/PDF/HTML/CSV/JSON
      export run entirely offline. Matplotlib remains in use for report/ZIP
      PNGs and as an automatic fallback when vendor/plotly.min.js is missing.
+  3. Flowability Calculations (several batches with the possiblity for several
+     runs each): bulk & tapped density, Carr's compressibility index and Hausner
+     ratio, angle of repose and flow rate through an orifice; per-run validation,
+     mean of the valid runs only from n > 1, sample SD only from n >= 3 valid runs,
+     CSV import and export.
 
 Academic & Pharmacopeial Standards:
   - Ph. Eur. 2.9.16: Flowability
@@ -296,6 +296,10 @@ COMPARE_FLOW_SPECS = (
 
 # Source: IETF RFC 6335 (local unregistered user port on 127.0.0.1 loopback)
 PORT = 8765
+
+# Minimum number of valid runs before a standard deviation is calculated or shown
+# Source: AGENTS.md rule 8 (no SD for n <= 2); sample SD with Bessel's correction per ISO 3534-1
+MIN_RUNS_FOR_SD = 3
 
 # Source: IEC 80000-13 (10 MiB = 10 * 1024^2 bytes payload cap)
 MAX_REQUEST_BYTES = 10 * 1024 * 1024
@@ -844,59 +848,6 @@ def load_sieve_csv(csv_text: str) -> tuple[list[float], list[float], list[float]
         validated["empty_weights"],
         validated["full_weights"],
     )
-
-
-def load_flowability_batch_csv(csv_text: str) -> list[dict]:
-    """
-    Parses and validates a batch flowability CSV string containing columns
-    'sample_code', 'group_run', 'mass_g', 'v0_ml', 'vt_ml', 'total_height_mm',
-    'h_base_mm', and 'diameter_mm'.
-
-    Returns a list of validated record dictionaries.
-    """
-    df = _read_csv_table(csv_text, REQUIRED_FLOWABILITY_COLUMNS)
-
-    records: list[dict] = []
-    for line_no, (_, row) in enumerate(df.iterrows(), start=2):
-        sample_code = str(row["sample_code"]).strip()
-        group_run = str(row["group_run"]).strip()
-
-        if not sample_code:
-            raise ValueError(f"CSV line {line_no}: 'sample_code' cannot be empty.")
-        if not group_run:
-            raise ValueError(f"CSV line {line_no}: 'group_run' cannot be empty.")
-
-        try:
-            mass_g, v0_ml, vt_ml = validate_carr_hausner_data(
-                row["mass_g"],
-                row["v0_ml"],
-                row["vt_ml"],
-            )
-            # Source: HHU Düsseldorf PD01 flowability dataset records cone geometry in mm
-            aor = validate_angle_of_repose_data(
-                row["total_height_mm"],
-                row["diameter_mm"],
-                base_height=row["h_base_mm"],
-                unit="mm",
-            )
-        except ValueError as exc:
-            raise ValueError(
-                f"CSV line {line_no} ({sample_code} / {group_run}): {exc}"
-            ) from exc
-
-        records.append({
-            "sample_code": sample_code,
-            "group_run": group_run,
-            "mass_g": mass_g,
-            "v0_ml": v0_ml,
-            "vt_ml": vt_ml,
-            "total_height_mm": aor["total_height"],
-            "h_base_mm": aor["base_height"],
-            "cone_height_mm": aor["cone_height_mm"],
-            "diameter_mm": aor["diameter_mm"],
-        })
-
-    return records
 
 
 # =============================================================================
@@ -1741,14 +1692,15 @@ def analyze_flow_rate(method: str, measured_value=None, mass_g=None, flow_time_s
 
 
 # =============================================================================
-# BATCH FLOWABILITY ANALYSIS
+# MEAN / SD SUMMARY STATISTICS (SD ONLY FROM n >= 3 VALID RUNS)
 # =============================================================================
 
 def _compute_mean_sd(values):
     """
     Computes arithmetic mean and unbiased sample standard deviation (ddof=1)
     using scale-safe normalization to prevent IEEE 754 overflow on extreme values.
-    Returns (raw_mean, rounded_mean, rounded_sd_or_none) so n < 2 never yields NaN.
+    Returns (raw_mean, rounded_mean, rounded_sd_or_none); the SD is None for n <= 2
+    (AGENTS.md rule 8: no SD from fewer than 3 valid runs), so it never yields NaN.
     """
     arr = np.asarray(values, dtype=float)
     if arr.size == 0 or not np.all(np.isfinite(arr)):
@@ -1759,16 +1711,16 @@ def _compute_mean_sd(values):
     scale = float(np.max(np.abs(arr)))
     if scale == 0.0:
         raw_mean = 0.0
-        raw_sd = 0.0 if arr.size >= 2 else None
+        raw_sd = 0.0 if arr.size >= MIN_RUNS_FOR_SD else None
     else:
         scaled = arr / scale
         # Arithmetic sample mean: x_bar = (1 / n) * sum(x_i)
         # Source: ISO 3534-1 (Statistics - Vocabulary and symbols)
         raw_mean = float(np.mean(scaled)) * scale
         # Unbiased sample standard deviation (Bessel's correction, ddof=1):
-        # s = sqrt(sum((x_i - x_bar)^2) / (n - 1)) for n >= 2; undefined (None) for n < 2
-        # Source: ISO 3534-1 / Ph. Eur. 5.3 (Statistical analysis of results of biological assays and tests)
-        if arr.size >= 2:
+        # s = sqrt(sum((x_i - x_bar)^2) / (n - 1)); only reported from n >= 3 valid runs, None for n <= 2
+        # Source: ISO 3534-1 / Ph. Eur. 5.3 (Statistical analysis of results of biological assays and tests); AGENTS.md rule 8
+        if arr.size >= MIN_RUNS_FOR_SD:
             raw_sd = float(np.std(scaled, ddof=1)) * scale
         else:
             raw_sd = None
@@ -1781,125 +1733,241 @@ def _compute_mean_sd(values):
     return raw_mean, rounded_mean, rounded_sd
 
 
-def analyze_flowability_batch(csv_text: str) -> dict:
+# =============================================================================
+# MODULE B3: MERGED FLOWABILITY CALCULATIONS TAB (CARR & HAUSNER, ANGLE, ORIFICE)
+# One tab for several batches, each with several runs. Every run is validated on
+# its own; invalid runs are reported by number and left out, never clamped.
+# =============================================================================
+
+# Upper limits on the request size of the merged flowability tab (Zero-Crash Protocol, AGENTS.md rule 3)
+MAX_FLOW_BATCHES = 50
+MAX_FLOW_RUNS = 200
+MAX_FLOW_NAME_LEN = 120
+
+# Run fields of the merged flowability tab: (key, label shown in error messages)
+FLOW_RUN_FIELDS = (
+    ("m", "m"),
+    ("v0", "V0"),
+    ("vf", "Vf"),
+    ("ht", "h_total"),
+    ("hb", "h_base"),
+    ("d", "d"),
+    ("fm", "orifice m"),
+    ("ft", "orifice t"),
+)
+
+# Seven flow classes shared by Table 2.9.36.-1 and Table 2.9.36.-2, best to worst
+# Source: Ph. Eur. 2.9.36, Table 2.9.36.-1 and Table 2.9.36.-2
+FLOW_CLASS_NAMES = ("Excellent", "Good", "Fair", "Passable", "Poor", "Very poor", "Very, very poor")
+
+# Drawing range of each relative-ranking scale: 8 edges for 7 equal-width class bands.
+# The 6 inner edges are the Ph. Eur. class limits; the two outer edges only bound the drawing.
+# Source: Ph. Eur. 2.9.36, Table 2.9.36.-2 (Carr index 10/15/20/25/31/37 %, Hausner ratio 1.11/1.18/1.25/1.34/1.45/1.59)
+# Source: Ph. Eur. 2.9.36, Table 2.9.36.-1 (angle of repose 30/35/40/45/55/65 deg)
+FLOW_SCALE_EDGES = {
+    "ci": (0.0, 10.0, 15.0, 20.0, 25.0, 31.0, 37.0, 50.0),
+    "hr": (1.0, 1.11, 1.18, 1.25, 1.34, 1.45, 1.59, 1.8),
+    "aor": (25.0, 30.0, 35.0, 40.0, 45.0, 55.0, 65.0, 75.0),
+}
+
+# Plausibility limits: a single run below these values lies outside the Ph. Eur. relative ranking
+# Source: Ph. Eur. 2.9.36, Table 2.9.36.-2 (Carr index ranking starts at 1 %: "1-10 Excellent")
+FLOW_CI_MIN_PLAUSIBLE_PCT = 1.0
+# Source: Ph. Eur. 2.9.36, Table 2.9.36.-1 (angle of repose ranking starts at 25 deg: "25-30 Excellent")
+FLOW_AOR_MIN_PLAUSIBLE_DEG = 25.0
+
+FLOW_OUTSIDE_RANKING_MSG = (
+    "The result is outside the Ph. Eur. 2.9.36 relative ranking. Please check the measurements again."
+)
+
+
+def _flow_class_index(rating: str) -> int:
+    """Maps a Ph. Eur. 2.9.36 rating text to its class index 0 (Excellent) ... 6 (Very, very poor)."""
+    text = str(rating).strip().lower()
+    for idx in range(len(FLOW_CLASS_NAMES) - 1, -1, -1):
+        if text.startswith(FLOW_CLASS_NAMES[idx].lower()):
+            return idx
+    raise ValueError(f"Unknown Ph. Eur. 2.9.36 flow class {rating!r}.")
+
+
+def _flow_cell(run: dict, key: str, label: str, run_no: int) -> float | None:
+    """Returns None for a blank cell, otherwise a strict finite float (AGENTS.md rule 3)."""
+    raw = run.get(key, "")
+    if raw is None or (isinstance(raw, str) and not raw.strip()):
+        return None
+    if not isinstance(raw, (str, int, float)) or isinstance(raw, bool):
+        raise ValueError(f"Run {run_no}: {label} must be a number or text, received {type(raw).__name__}.")
+    return parse_finite_float(raw, f"Run {run_no} {label}")
+
+
+def _flow_metric_summary(values: list[float], runs: list[int], cls_fn, decimals: int) -> dict | None:
+    """Mean, SD (only n >= 3), class and per-run values of one flowability metric."""
+    if not values:
+        return None
+    raw_mean, _, rounded_sd = _compute_mean_sd(values)
+    rating = cls_fn(raw_mean)
+    return {
+        "n": len(values),
+        "mean": round(raw_mean, 6),
+        "sd": rounded_sd,
+        "decimals": decimals,
+        "rating": rating,
+        "class_index": _flow_class_index(rating),
+        "runs": [{"run": r, "value": round(v, 6)} for r, v in zip(runs, values)],
+    }
+
+
+def analyze_flowability_runs(runs) -> dict:
     """
-    Runs batch Carr/Hausner and Angle of Repose calculations on a validated
-    flowability CSV dataset and produces per-sample_code summary statistics
-    (mean and unbiased sample SD with ddof=1 computed from unrounded row metrics,
-    preserving insertion order).
+    Evaluates all runs of one batch for the merged Flowability Calculations tab.
+
+    Blank rows are ignored. A test is evaluated for a run only when all its fields
+    are filled; partly filled tests, unparsable numbers and physically impossible
+    values (V_f > V_0, h_base >= h_total, ...) are reported per run and that run is
+    left out of the affected results (AGENTS.md rule 8: never clamped or swapped).
     """
-    raw_rows = load_flowability_batch_csv(csv_text)
-    if hasattr(raw_rows, "to_dict"):
-        raw_rows = raw_rows.to_dict(orient="records")
+    if not isinstance(runs, list):
+        raise ValueError("'runs' must be a list of run objects.")
+    if len(runs) > MAX_FLOW_RUNS:
+        raise ValueError(f"A batch can hold at most {MAX_FLOW_RUNS} runs (received {len(runs)}).")
 
-    if not raw_rows:
-        raise ValueError("Flowability batch CSV contains no data rows.")
+    vals = {k: [] for k in ("ci", "hr", "aor", "bulk", "tapped", "hcone", "t100")}
+    run_nos = {k: [] for k in ("ci", "aor", "t100")}
+    errors: list[str] = []
+    flags: list[str] = []
+    valid_runs: set[int] = set()
+    t100_per_run: list[float | None] = []
 
-    processed_rows = []
-    grouped_raw = {}
-
-    for idx, row in enumerate(raw_rows, start=1):
-        sample_code = str(row["sample_code"]).strip()
-        group_run = str(row.get("group_run", "")).strip()
-        vf_raw = row["vt_ml"] if "vt_ml" in row else row["vf_ml"]
-
+    for idx, run in enumerate(runs, start=1):
+        if not isinstance(run, dict):
+            raise ValueError(f"Run {idx} must be an object with the measurement fields.")
+        t100_per_run.append(None)
+        cells = {}
         try:
-            ch = analyze_carr_hausner(
-                mass_g=row["mass_g"],
-                v0_ml=row["v0_ml"],
-                vf_ml=vf_raw,
-            )
-            aor = analyze_angle_of_repose(
-                total_height=row["total_height_mm"],
-                diameter=row["diameter_mm"],
-                base_height=row["h_base_mm"],
-                unit="mm",
-            )
-            m_val = parse_finite_float(row["mass_g"], "mass_g")
-            v0_val = parse_finite_float(row["v0_ml"], "v0_ml")
-            vt_val = parse_finite_float(vf_raw, "vt_ml")
-            h_total_val = parse_finite_float(row["total_height_mm"], "total_height_mm")
-            h_base_val = parse_finite_float(row["h_base_mm"], "h_base_mm")
-            diam_val = parse_finite_float(row["diameter_mm"], "diameter_mm")
-
-            # Unrounded per-row metrics for unbiased group Mean & SD aggregation
-            # Source: Ph. Eur. 2.9.34 (rho_bulk = m / V_0, rho_tapped = m / V_f)
-            raw_bd = m_val / v0_val
-            raw_td = m_val / vt_val
-            # Source: Ph. Eur. 2.9.36 (CI = 100 * (V_0 - V_f) / V_0, HR = V_0 / V_f)
-            raw_ci = ((v0_val - vt_val) / v0_val) * 100.0
-            raw_hr = v0_val / vt_val
-            # Source: Ph. Eur. 2.9.36 (alpha = arctan(2 * h_cone / d) = atan2(h_cone, d / 2))
-            raw_aor = math.degrees(math.atan2(h_total_val - h_base_val, diam_val / 2.0))
+            for key, label in FLOW_RUN_FIELDS:
+                cells[key] = _flow_cell(run, key, label, idx)
         except ValueError as exc:
-            raise ValueError(
-                f"Batch row {idx} (sample '{sample_code}'): {exc}"
-            ) from exc
+            errors.append(str(exc))
+            continue
 
-        row_record = {
-            "sample_code": sample_code,
-            "group_run": group_run,
-            "mass_g": round(m_val, 4),
-            "v0_ml": round(v0_val, 4),
-            "vt_ml": round(vt_val, 4),
-            "total_height_mm": aor["total_height"],
-            "h_base_mm": aor["base_height"],
-            "cone_height_mm": aor["cone_height_mm"],
-            "diameter_mm": aor["diameter"],
-            "bulk_density_g_ml": ch["bulk_density_g_ml"],
-            "tapped_density_g_ml": ch["tapped_density_g_ml"],
-            "carr_index_pct": ch["carr_index_pct"],
-            "hausner_ratio": ch["hausner_ratio"],
-            "ci_rating": ch["ci_rating"],
-            "hr_rating": ch["hr_rating"],
-            "angle_of_repose_deg": aor["angle_of_repose_deg"],
-            "aor_rating": aor["aor_rating"],
-        }
-        processed_rows.append(row_record)
+        # --- Carr index & Hausner ratio (needs m, V0 and Vf) ---
+        density = (cells["m"], cells["v0"], cells["vf"])
+        if any(v is not None for v in density):
+            if any(v is None for v in density):
+                errors.append(f"Run {idx}: Carr & Hausner needs m, V0 and Vf. This run is left out of Carr index and Hausner ratio.")
+            elif density[2] > density[1] > 0.0 and density[0] > 0.0:
+                # Source: Ph. Eur. 2.9.34 (tapping can only consolidate the powder: V_f <= V_0); AGENTS.md rule 8
+                errors.append(
+                    f"Run {idx}: V_f ({_format_input_float(density[2])} mL) is larger than V_0 "
+                    f"({_format_input_float(density[1])} mL). This run is left out of bulk and tapped "
+                    "density, Carr index and Hausner ratio."
+                )
+            else:
+                try:
+                    ch = analyze_carr_hausner(*density)
+                except ValueError as exc:
+                    errors.append(f"Run {idx}: {exc}")
+                else:
+                    m_val, v0_val, vf_val = density
+                    # Carr index CI = 100 * (V_0 - V_f) / V_0 [%] (unrounded for the batch statistics)
+                    # Source: Ph. Eur. 2.9.36 (Powder flow: compressibility index)
+                    ci = ((v0_val - vf_val) / v0_val) * 100.0
+                    # Hausner ratio HR = V_0 / V_f [-]
+                    # Source: Ph. Eur. 2.9.36 (Powder flow: Hausner ratio)
+                    hr = v0_val / vf_val
+                    vals["ci"].append(ci)
+                    vals["hr"].append(hr)
+                    # Bulk density m / V_0 and tapped density m / V_f [g/mL]
+                    # Source: Ph. Eur. 2.9.34 (Bulk density and tapped density of powders)
+                    vals["bulk"].append(m_val / v0_val)
+                    vals["tapped"].append(m_val / vf_val)
+                    run_nos["ci"].append(idx)
+                    valid_runs.add(idx)
+                    _ = ch
+                    # Source: Ph. Eur. 2.9.36, Table 2.9.36.-2 (ranking starts at a Carr index of 1 %)
+                    if ci < FLOW_CI_MIN_PLAUSIBLE_PCT:
+                        flags.append(f"Run {idx}: Carr index {ci:.1f} % is below {FLOW_CI_MIN_PLAUSIBLE_PCT:g} %.")
 
-        if sample_code not in grouped_raw:
-            grouped_raw[sample_code] = []
-        grouped_raw[sample_code].append({
-            "bd": raw_bd,
-            "td": raw_td,
-            "ci": raw_ci,
-            "hr": raw_hr,
-            "aor": raw_aor,
-        })
+        # --- Angle of repose (needs h_total and d; h_base blank = 0) ---
+        angle = (cells["ht"], cells["hb"], cells["d"])
+        if any(v is not None for v in angle):
+            if cells["ht"] is None or cells["d"] is None:
+                errors.append(f"Run {idx}: Angle needs h_total and d. This run is left out of the angle of repose.")
+            else:
+                h_base = 0.0 if cells["hb"] is None else cells["hb"]
+                try:
+                    aor = analyze_angle_of_repose(cells["ht"], cells["d"], base_height=h_base, unit="mm")
+                except ValueError as exc:
+                    errors.append(f"Run {idx}: {exc} This run is left out of the angle of repose.")
+                else:
+                    h_cone = cells["ht"] - h_base
+                    # Angle of repose alpha = arctan(2 * h_cone / d) = atan2(h_cone, d / 2) [deg] (unrounded)
+                    # Source: Ph. Eur. 2.9.36 (Powder flow: angle of repose)
+                    alpha = math.degrees(math.atan2(h_cone, cells["d"] / 2.0))
+                    vals["aor"].append(alpha)
+                    vals["hcone"].append(h_cone)
+                    run_nos["aor"].append(idx)
+                    valid_runs.add(idx)
+                    _ = aor
+                    # Source: Ph. Eur. 2.9.36, Table 2.9.36.-1 (ranking starts at an angle of repose of 25 deg)
+                    if alpha < FLOW_AOR_MIN_PLAUSIBLE_DEG:
+                        flags.append(f"Run {idx}: angle of repose {alpha:.1f}° is below {FLOW_AOR_MIN_PLAUSIBLE_DEG:g}°.")
 
-    summary_rows = []
-    for sample_code, items in grouped_raw.items():
-        n = len(items)
-        _, bd_mean, bd_sd = _compute_mean_sd([r["bd"] for r in items])
-        _, td_mean, td_sd = _compute_mean_sd([r["td"] for r in items])
-        ci_raw_mean, ci_mean, ci_sd = _compute_mean_sd([r["ci"] for r in items])
-        hr_raw_mean, hr_mean, hr_sd = _compute_mean_sd([r["hr"] for r in items])
-        aor_raw_mean, aor_mean, aor_sd = _compute_mean_sd([r["aor"] for r in items])
+        # --- Flow through an orifice (needs m and t) ---
+        orifice = (cells["fm"], cells["ft"])
+        if any(v is not None for v in orifice):
+            if any(v is None for v in orifice):
+                errors.append(f"Run {idx}: Orifice needs m and t. This run is left out of the orifice flow time.")
+            else:
+                try:
+                    flow = analyze_flow_rate("custom", mass_g=orifice[0], flow_time_s=orifice[1])
+                except ValueError as exc:
+                    errors.append(f"Run {idx}: {exc}")
+                else:
+                    # Flow time per 100 g t_100 = 100 * t / m [s / 100 g]
+                    # Source: Ph. Eur. 2.9.16 (Flowability: time for 100 g of sample to flow)
+                    t100 = (ORIFICE_FIXED_MASS_G * orifice[1]) / orifice[0]
+                    vals["t100"].append(t100)
+                    run_nos["t100"].append(idx)
+                    t100_per_run[-1] = round(t100, 6)
+                    valid_runs.add(idx)
+                    _ = flow
 
-        summary_rows.append({
-            "sample_code": sample_code,
-            "n": n,
-            "bulk_density_mean_g_ml": bd_mean,
-            "bulk_density_sd_g_ml": bd_sd,
-            "tapped_density_mean_g_ml": td_mean,
-            "tapped_density_sd_g_ml": td_sd,
-            "carr_index_mean_pct": ci_mean,
-            "carr_index_sd_pct": ci_sd,
-            "hausner_ratio_mean": hr_mean,
-            "hausner_ratio_sd": hr_sd,
-            "angle_of_repose_mean_deg": aor_mean,
-            "angle_of_repose_sd_deg": aor_sd,
-            "ci_rating": classify_carr_index(ci_raw_mean),
-            "hr_rating": classify_hausner_ratio(hr_raw_mean),
-            "aor_rating": classify_angle_of_repose(aor_raw_mean),
-        })
+    def _mean_or_none(key: str):
+        return None if not vals[key] else round(_compute_mean_sd(vals[key])[0], 6)
 
     return {
-        "row_count": len(processed_rows),
-        "group_count": len(summary_rows),
-        "rows": processed_rows,
-        "summary": summary_rows,
+        "n_valid": len(valid_runs),
+        "errors": errors,
+        "flags": flags,
+        "flag_message": FLOW_OUTSIDE_RANKING_MSG if flags else "",
+        "metrics": {
+            "ci": _flow_metric_summary(vals["ci"], run_nos["ci"], classify_carr_index, 1),
+            "hr": _flow_metric_summary(vals["hr"], run_nos["ci"], classify_hausner_ratio, 3),
+            "aor": _flow_metric_summary(vals["aor"], run_nos["aor"], classify_angle_of_repose, 1),
+        },
+        "stats": {
+            "bulk": _mean_or_none("bulk"),
+            "tapped": _mean_or_none("tapped"),
+            "hcone": _mean_or_none("hcone"),
+            "t100": _mean_or_none("t100"),
+            "t100_n": len(vals["t100"]),
+        },
+        "t100_per_run": t100_per_run,
     }
+
+
+def _csv_text(rows: list[list]) -> str:
+    """Writes rows as RFC 4180 CSV text (comma separated, decimal point)."""
+    buf = io.StringIO()
+    writer = csv.writer(buf, lineterminator="\n")
+    for row in rows:
+        writer.writerow(["" if c is None else c for c in row])
+    return buf.getvalue()
+
+
+def _flow_fmt(value, decimals: int) -> str:
+    return "" if value is None else f"{value:.{decimals}f}"
 
 
 # =============================================================================
@@ -3232,20 +3300,11 @@ HTML_INDEX: str = """<!DOCTYPE html>
       <button type="button" class="tab-btn active" role="tab" id="tab-btn-sieve" aria-selected="true" aria-controls="panel-sieve" data-tab="sieve">
         Sieve Analysis
       </button>
-      <button type="button" class="tab-btn" role="tab" id="tab-btn-carr" aria-selected="false" aria-controls="panel-carr" data-tab="carr">
-        Carr &amp; Hausner
-      </button>
-      <button type="button" class="tab-btn" role="tab" id="tab-btn-angle" aria-selected="false" aria-controls="panel-angle" data-tab="angle">
-        Angle of Repose
-      </button>
-      <button type="button" class="tab-btn" role="tab" id="tab-btn-flow" aria-selected="false" aria-controls="panel-flow" data-tab="flow">
-        Orifice Flow Rate
-      </button>
-      <button type="button" class="tab-btn" role="tab" id="tab-btn-batch" aria-selected="false" aria-controls="panel-batch" data-tab="batch">
-        Batch Flowability CSV
-      </button>
       <button type="button" class="tab-btn" role="tab" id="tab-btn-compare" aria-selected="false" aria-controls="panel-compare" data-tab="compare">
         Sieve Comparison
+      </button>
+      <button type="button" class="tab-btn" role="tab" id="tab-btn-flowability" aria-selected="false" aria-controls="panel-flowability" data-tab="flowability">
+        Flowability Calculations
       </button>
     </nav>
 
@@ -3411,334 +3470,7 @@ HTML_INDEX: str = """<!DOCTYPE html>
     </section>
 
     <!-- =================================================================== -->
-    <!-- TAB 2: CARR'S INDEX & HAUSNER RATIO (Ph. Eur. 2.9.34 / 2.9.36)      -->
-    <!-- =================================================================== -->
-    <section id="panel-carr" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-carr">
-      <div class="card">
-        <div class="card-header">
-          <div>
-            <h2>Bulk / Tapped Density, Carr&rsquo;s Index &amp; Hausner Ratio</h2>
-            <p class="card-desc">Evaluates powder compressibility and flowability according to Ph. Eur. 2.9.34 and Ph. Eur. 2.9.36 Table 2.9.36.-2.</p>
-          </div>
-        </div>
-
-        <div id="error-carr" class="alert alert-error hidden" role="alert"></div>
-
-        <div class="form-grid form-grid-3">
-          <div class="form-field">
-            <label for="carr-mass">Powder Mass m [g]</label>
-            <input type="text" id="carr-mass" inputmode="decimal" placeholder="e.g. 100.4">
-          </div>
-          <div class="form-field">
-            <label for="carr-v0">Poured Volume V<sub>0</sub> [mL]</label>
-            <input type="text" id="carr-v0" inputmode="decimal" placeholder="e.g. 143.0">
-          </div>
-          <div class="form-field">
-            <label for="carr-vf">Tapped Volume V<sub>f</sub> [mL]</label>
-            <input type="text" id="carr-vf" inputmode="decimal" placeholder="e.g. 121.0">
-          </div>
-        </div>
-
-        <div class="action-bar">
-          <button type="button" id="btn-calc-carr" class="btn btn-primary">Calculate</button>
-          <button type="button" id="btn-example-carr" class="btn btn-secondary">Load Example</button>
-        </div>
-      </div>
-
-      <div id="results-carr" class="results-block hidden">
-        <div class="kpi-grid kpi-grid-3">
-          <div class="kpi-card">
-            <span class="kpi-label">Bulk Density &rho;<sub>bulk</sub> [g/mL]</span>
-            <span class="kpi-value" id="carr-ans-bulk">&mdash;</span>
-          </div>
-          <div class="kpi-card">
-            <span class="kpi-label">Tapped Density &rho;<sub>tapped</sub> [g/mL]</span>
-            <span class="kpi-value" id="carr-ans-tapped">&mdash;</span>
-          </div>
-          <div class="kpi-card kpi-highlight">
-            <span class="kpi-label">Carr&rsquo;s Index CI [%]</span>
-            <span class="kpi-value" id="carr-ans-ci">&mdash;</span>
-          </div>
-          <div class="kpi-card kpi-highlight">
-            <span class="kpi-label">Hausner Ratio HR [&minus;]</span>
-            <span class="kpi-value" id="carr-ans-hr">&mdash;</span>
-          </div>
-          <div class="kpi-card">
-            <span class="kpi-label">CI Rating (Ph. Eur. 2.9.36)</span>
-            <span class="kpi-badge-wrap" id="carr-ans-ci-rating">&mdash;</span>
-          </div>
-          <div class="kpi-card">
-            <span class="kpi-label">HR Rating (Ph. Eur. 2.9.36)</span>
-            <span class="kpi-badge-wrap" id="carr-ans-hr-rating">&mdash;</span>
-          </div>
-        </div>
-      </div>
-
-      <div class="card ref-card">
-        <h3>Reference: Ph. Eur. 2.9.36 &mdash; Table 2.9.36.-2 (Scale of Flowability)</h3>
-        <div class="table-scroll">
-          <table class="data-table ref-table">
-            <thead>
-              <tr>
-                <th>Flow Character</th>
-                <th>Compressibility Index (CI) [%]</th>
-                <th>Hausner Ratio (HR) [&minus;]</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr><td><span class="badge badge-good">Excellent</span></td><td>&le; 10 (1&ndash;10)</td><td>1.00&ndash;1.11</td></tr>
-              <tr><td><span class="badge badge-good">Good</span></td><td>11&ndash;15</td><td>1.12&ndash;1.18</td></tr>
-              <tr><td><span class="badge badge-warn">Fair</span></td><td>16&ndash;20</td><td>1.19&ndash;1.25</td></tr>
-              <tr><td><span class="badge badge-warn">Passable</span></td><td>21&ndash;25</td><td>1.26&ndash;1.34</td></tr>
-              <tr><td><span class="badge badge-poor">Poor</span></td><td>26&ndash;31</td><td>1.35&ndash;1.45</td></tr>
-              <tr><td><span class="badge badge-poor">Very poor</span></td><td>32&ndash;37</td><td>1.46&ndash;1.59</td></tr>
-              <tr><td><span class="badge badge-poor">Very, very poor</span></td><td>&gt; 38 (&gt; 37)</td><td>&gt; 1.60 (&gt; 1.59)</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <details class="card media-card" open>
-        <summary class="media-summary">Experiment Guide &mdash; Bulk &amp; Tapped Density</summary>
-        <div class="media-body" id="media-slot-carr">
-          <p class="media-empty">Loading experiment media&hellip;</p>
-        </div>
-      </details>
-    </section>
-
-    <!-- =================================================================== -->
-    <!-- TAB 3: ANGLE OF REPOSE (Ph. Eur. 2.9.36 Table 2.9.36.-1)            -->
-    <!-- =================================================================== -->
-    <section id="panel-angle" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-angle">
-      <div class="card">
-        <div class="card-header">
-          <div>
-            <h2>Angle of Repose</h2>
-            <p class="card-desc">Computes effective cone height h<sub>cone</sub> = h<sub>total</sub> &minus; h<sub>base</sub> and &alpha; = arctan(2 &middot; h<sub>cone</sub> / d) per Ph. Eur. 2.9.36.</p>
-          </div>
-        </div>
-
-        <div id="error-angle" class="alert alert-error hidden" role="alert"></div>
-
-        <div class="form-grid form-grid-4">
-          <div class="form-field">
-            <label for="angle-unit">Length Unit</label>
-            <select id="angle-unit">
-              <option value="cm" selected>Centimeters (cm)</option>
-              <option value="mm">Millimeters (mm)</option>
-            </select>
-          </div>
-          <div class="form-field">
-            <label for="angle-htotal">Total Height h<sub>total</sub> [<span class="angle-unit-lbl">cm</span>]</label>
-            <input type="text" id="angle-htotal" inputmode="decimal" placeholder="e.g. 5.4">
-          </div>
-          <div class="form-field">
-            <label for="angle-hbase">Pedestal Base Height h<sub>base</sub> [<span class="angle-unit-lbl">cm</span>]</label>
-            <input type="text" id="angle-hbase" inputmode="decimal" value="0" placeholder="0">
-          </div>
-          <div class="form-field">
-            <label for="angle-diameter">Base Diameter d [<span class="angle-unit-lbl">cm</span>]</label>
-            <input type="text" id="angle-diameter" inputmode="decimal" placeholder="e.g. 10.0">
-          </div>
-        </div>
-
-        <div class="action-bar">
-          <button type="button" id="btn-calc-angle" class="btn btn-primary">Calculate</button>
-          <button type="button" id="btn-example-angle" class="btn btn-secondary">Load Example</button>
-        </div>
-      </div>
-
-      <div id="results-angle" class="results-block hidden">
-        <div class="kpi-grid kpi-grid-3">
-          <div class="kpi-card">
-            <span class="kpi-label">Effective Cone Height h<sub>cone</sub></span>
-            <span class="kpi-value" id="angle-ans-hcone">&mdash;</span>
-          </div>
-          <div class="kpi-card kpi-highlight">
-            <span class="kpi-label">Angle of Repose &alpha; [&deg;]</span>
-            <span class="kpi-value" id="angle-ans-deg">&mdash;</span>
-          </div>
-          <div class="kpi-card">
-            <span class="kpi-label">Flow Property (Table 2.9.36.-1)</span>
-            <span class="kpi-badge-wrap" id="angle-ans-rating">&mdash;</span>
-          </div>
-        </div>
-      </div>
-
-      <div class="card ref-card">
-        <h3>Reference: Ph. Eur. 2.9.36 &mdash; Table 2.9.36.-1 (Flow Properties &amp; Angle of Repose)</h3>
-        <div class="table-scroll">
-          <table class="data-table ref-table">
-            <thead>
-              <tr>
-                <th>Flow Property</th>
-                <th>Angle of Repose &alpha; [&deg;]</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr><td><span class="badge badge-good">Excellent</span></td><td>25&ndash;30 (&le; 30)</td></tr>
-              <tr><td><span class="badge badge-good">Good</span></td><td>31&ndash;35</td></tr>
-              <tr><td><span class="badge badge-warn">Fair (aid not needed)</span></td><td>36&ndash;40</td></tr>
-              <tr><td><span class="badge badge-warn">Passable (may hang up)</span></td><td>41&ndash;45</td></tr>
-              <tr><td><span class="badge badge-poor">Poor (must agitate, vibrate)</span></td><td>46&ndash;55</td></tr>
-              <tr><td><span class="badge badge-poor">Very poor</span></td><td>56&ndash;65</td></tr>
-              <tr><td><span class="badge badge-poor">Very, very poor</span></td><td>&gt; 66 (&gt; 65)</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <details class="card media-card" open>
-        <summary class="media-summary">Experiment Guide &mdash; Angle of Repose</summary>
-        <div class="media-body" id="media-slot-angle">
-          <p class="media-empty">Loading experiment media&hellip;</p>
-        </div>
-      </details>
-    </section>
-
-    <!-- =================================================================== -->
-    <!-- TAB 4: ORIFICE FLOW RATE (Ph. Eur. 2.9.16 / 2.9.36)                 -->
-    <!-- =================================================================== -->
-    <section id="panel-flow" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-flow">
-      <div class="card">
-        <div class="card-header">
-          <div>
-            <h2>Flow Rate Through an Orifice</h2>
-            <p class="card-desc">Computes mass flow rate (g/s) and standardized flow time per 100 g (s/100g) according to Ph. Eur. 2.9.16 and 2.9.36.</p>
-          </div>
-        </div>
-
-        <div id="error-flow" class="alert alert-error hidden" role="alert"></div>
-
-        <div class="form-grid form-grid-3">
-          <div class="form-field">
-            <label for="flow-method">Measurement Method</label>
-            <select id="flow-method">
-              <option value="fixed_mass" selected>Fixed Mass (100 g) &mdash; measure time t</option>
-              <option value="fixed_time">Fixed Time (10 s) &mdash; measure mass m</option>
-              <option value="custom">Custom (enter both m &amp; t)</option>
-            </select>
-          </div>
-          <div class="form-field hidden" id="flow-mass-group">
-            <label for="flow-mass">Powder Mass m [g]</label>
-            <input type="text" id="flow-mass" inputmode="decimal" placeholder="e.g. 85.0">
-            <span class="field-hint" id="flow-mass-hint">Mass flowing through the orifice.</span>
-          </div>
-          <div class="form-field" id="flow-time-group">
-            <label for="flow-time">Flow Time t [s]</label>
-            <input type="text" id="flow-time" inputmode="decimal" placeholder="e.g. 12.4">
-            <span class="field-hint" id="flow-time-hint">Fixed test mass = 100.0 g (Ph. Eur. 2.9.16).</span>
-          </div>
-        </div>
-
-        <div class="action-bar">
-          <button type="button" id="btn-calc-flow" class="btn btn-primary">Calculate</button>
-          <button type="button" id="btn-example-flow" class="btn btn-secondary">Load Example</button>
-        </div>
-      </div>
-
-      <div id="results-flow" class="results-block hidden">
-        <div class="kpi-grid kpi-grid-4">
-          <div class="kpi-card kpi-highlight">
-            <span class="kpi-label">Flow Rate [g/s]</span>
-            <span class="kpi-value" id="flow-ans-rate">&mdash;</span>
-          </div>
-          <div class="kpi-card kpi-highlight">
-            <span class="kpi-label">Flow Time per 100 g [s/100g]</span>
-            <span class="kpi-value" id="flow-ans-t100">&mdash;</span>
-          </div>
-          <div class="kpi-card">
-            <span class="kpi-label">Mass Used [g]</span>
-            <span class="kpi-value" id="flow-ans-mass">&mdash;</span>
-          </div>
-          <div class="kpi-card">
-            <span class="kpi-label">Time Used [s]</span>
-            <span class="kpi-value" id="flow-ans-time">&mdash;</span>
-          </div>
-        </div>
-      </div>
-
-      <details class="card media-card" open>
-        <summary class="media-summary">Experiment Guide &mdash; Flow Through an Orifice</summary>
-        <div class="media-body" id="media-slot-flow">
-          <p class="media-empty">Loading experiment media&hellip;</p>
-        </div>
-      </details>
-    </section>
-
-    <!-- =================================================================== -->
-    <!-- TAB 5: BATCH FLOWABILITY CSV                                        -->
-    <!-- =================================================================== -->
-    <section id="panel-batch" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-batch">
-      <div class="card">
-        <div class="card-header">
-          <div>
-            <h2>Batch Flowability CSV Analyzer</h2>
-            <p class="card-desc">Upload a multi-run flowability CSV or load the embedded HHU course dataset for automated per-run and grouped Mean &plusmn; SD analysis.</p>
-          </div>
-        </div>
-
-        <div id="error-batch" class="alert alert-error hidden" role="alert"></div>
-
-        <div class="toolbar">
-          <label class="btn btn-secondary file-label">
-            Upload Batch CSV
-            <input type="file" id="batch-csv-input" accept=".csv,text/csv" hidden>
-          </label>
-          <button type="button" id="btn-load-course-csv" class="btn btn-secondary">Load Course Dataset</button>
-          <button type="button" id="btn-analyze-batch" class="btn btn-primary">Analyze Batch CSV</button>
-        </div>
-
-        <div class="form-field">
-          <label for="batch-csv-text">CSV Content Preview / Input</label>
-          <textarea id="batch-csv-text" rows="7" spellcheck="false" placeholder="sample_code,group_run,mass_g,v0_ml,vt_ml,total_height_mm,h_base_mm,diameter_mm"></textarea>
-          <span class="field-hint">Upload a .csv file, click &ldquo;Load Course Dataset&rdquo;, or paste CSV rows directly.</span>
-        </div>
-      </div>
-
-      <div id="results-batch" class="results-block hidden">
-        <div class="kpi-grid kpi-grid-2">
-          <div class="kpi-card kpi-highlight">
-            <span class="kpi-label">Total Runs Analyzed</span>
-            <span class="kpi-value" id="batch-ans-runs">&mdash;</span>
-          </div>
-          <div class="kpi-card kpi-highlight">
-            <span class="kpi-label">Unique Formulations</span>
-            <span class="kpi-value" id="batch-ans-formulations">&mdash;</span>
-          </div>
-        </div>
-
-        <div class="card">
-          <h3>Grouped Formulation Summary (Mean &plusmn; SD)</h3>
-          <div class="table-scroll">
-            <table class="data-table" id="batch-summary-table">
-              <thead id="batch-summary-head"></thead>
-              <tbody id="batch-summary-body"></tbody>
-            </table>
-          </div>
-        </div>
-
-        <div class="card">
-          <h3>Individual Run Results</h3>
-          <div class="table-scroll">
-            <table class="data-table" id="batch-runs-table">
-              <thead id="batch-runs-head"></thead>
-              <tbody id="batch-runs-body"></tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-
-      <details class="card media-card">
-        <summary class="media-summary">Lab Media Gallery</summary>
-        <div class="media-body" id="media-slot-batch">
-          <p class="media-empty">Loading media gallery&hellip;</p>
-        </div>
-      </details>
-    </section>
-
-    <!-- =================================================================== -->
-    <!-- TAB 6: MULTI-BATCH SIEVE COMPARISON                                 -->
+    <!-- TAB 2: MULTI-BATCH SIEVE COMPARISON                                 -->
     <!-- =================================================================== -->
     <section id="panel-compare" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-compare">
       <div class="card">
@@ -3823,6 +3555,88 @@ HTML_INDEX: str = """<!DOCTYPE html>
           </div>
         </div>
       </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 3: FLOWABILITY CALCULATIONS (Ph. Eur. 2.9.16 / 2.9.34 / 2.9.36) -->
+    <!-- =================================================================== -->
+    <section id="panel-flowability" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-flowability">
+      <div class="fl-head">
+        <h2 class="fl-title">Flowability calculations</h2>
+        <div class="toolbar fl-tools">
+          <button type="button" id="fl-btn-example" class="btn btn-secondary">Load example</button>
+          <label class="btn btn-secondary file-label">
+            Import CSV
+            <input type="file" id="fl-csv-input" accept=".csv,text/csv" hidden>
+          </label>
+          <button type="button" id="fl-btn-export-all" class="btn btn-primary">Export</button>
+        </div>
+      </div>
+
+      <div id="error-flowability" class="alert alert-error hidden" role="alert"></div>
+
+      <div class="card">
+        <h3>Batches</h3>
+        <div id="fl-batches" class="fl-chips" role="group" aria-label="Batch"></div>
+      </div>
+
+      <div class="fl-split">
+        <section class="card fl-meas" aria-label="Measurements">
+          <h3>Measurements</h3>
+          <div class="form-field">
+            <label for="fl-name">Batch name</label>
+            <input type="text" id="fl-name" maxlength="120">
+          </div>
+          <div class="fl-seg" role="group" aria-label="Test">
+            <button type="button" data-test="density" class="active" aria-pressed="true">Carr &amp; Hausner</button>
+            <button type="button" data-test="angle" aria-pressed="false">Angle</button>
+            <button type="button" data-test="orifice" aria-pressed="false">Orifice</button>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table editable-table fl-runs">
+              <thead id="fl-runs-head"></thead>
+              <tbody id="fl-runs-body"></tbody>
+            </table>
+          </div>
+          <div id="fl-run-errors" class="alert alert-error hidden" role="alert"></div>
+          <div class="action-bar">
+            <button type="button" id="fl-btn-add" class="btn btn-secondary">Add run</button>
+            <button type="button" id="fl-btn-clear" class="btn btn-secondary">Clear</button>
+            <button type="button" id="fl-btn-export-batch" class="btn btn-secondary">Export as CSV</button>
+          </div>
+          <span class="field-hint" id="fl-source-meas"></span>
+        </section>
+
+        <section class="card fl-result" aria-label="Result">
+          <div class="fl-result-head">
+            <h3 id="fl-result-title">Results</h3>
+            <span class="field-hint" id="fl-source-result"></span>
+          </div>
+          <span class="fl-k">Ph. Eur. 2.9.36 relative ranking. Diamond = mean / bar = &plusmn; SD (from 3 runs) / dots = runs</span>
+          <div class="fl-row" aria-hidden="true">
+            <span class="fl-lab"></span>
+            <div class="fl-hdr"><span>Excellent</span><span>Good</span><span>Fair</span><span>Passable</span><span>Poor</span><span>Very poor</span><span>Very, very poor</span></div>
+            <span class="fl-val"></span>
+          </div>
+          <div id="fl-strips"></div>
+          <p id="fl-flag" class="alert alert-error hidden" role="alert"></p>
+          <div id="fl-stats" class="fl-stats"></div>
+          <h3>All batches</h3>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead><tr><th>Batch</th><th>n</th><th>Carr index</th><th>Hausner ratio</th><th>Angle of repose</th></tr></thead>
+              <tbody id="fl-all-body"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <details class="card media-card">
+        <summary class="media-summary">Experiment Guide</summary>
+        <div class="media-body" id="media-slot-flowability">
+          <p class="media-empty">Loading experiment media&hellip;</p>
+        </div>
+      </details>
     </section>
   </main>
 
@@ -4743,6 +4557,56 @@ body {
   font-size: 0.85rem;
   color: var(--text-muted);
 }
+
+/* Flowability Calculations tab (merged Carr & Hausner, angle of repose, orifice) */
+.fl-head { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; justify-content: space-between; margin-bottom: 16px; }
+.fl-title { margin: 0; font-size: 1.4rem; }
+.fl-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.fl-chip { min-height: 40px; padding: 4px 12px; border-radius: 6px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text); cursor: pointer; font-family: inherit; font-size: 13px; font-weight: 600; }
+.fl-chip.active { background: var(--primary-soft); border-color: var(--primary); }
+.fl-chip .fl-n { font-weight: 400; color: var(--text-muted); }
+.fl-chip-new { border-style: dashed; background: transparent; }
+.fl-split { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
+.fl-meas { flex: 3 1 330px; min-width: 0; }
+.fl-result { flex: 7 1 640px; min-width: 0; }
+.fl-seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid var(--border-strong); border-radius: 6px; overflow: hidden; margin: 12px 0; }
+.fl-seg button { height: 40px; border: none; background: var(--surface); color: var(--text); cursor: pointer; font-family: inherit; font-size: 13px; font-weight: 600; }
+.fl-seg button.active { background: var(--primary); color: #ffffff; }
+.fl-runs .fl-calc { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; }
+.fl-result-head { display: flex; flex-wrap: wrap; gap: 12px; align-items: baseline; justify-content: space-between; }
+.fl-k { display: block; font-size: 12px; font-weight: 600; color: var(--text-muted); margin: 12px 0 6px; }
+.fl-row { display: flex; gap: 12px; align-items: center; margin-bottom: 6px; }
+.fl-lab { flex: 0 0 120px; font-weight: 600; }
+.fl-val { flex: 0 0 170px; display: flex; flex-direction: column; line-height: 1.3; }
+.fl-num { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 16px; font-weight: 700; }
+.fl-cls { font-size: 13px; }
+.fl-nosd { font-size: 12px; color: var(--text-muted); }
+.fl-hdr { flex: 1; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; font-size: 11px; line-height: 1.25; text-align: center; color: #3d4a46; }
+.fl-trk { flex: 1; position: relative; min-width: 0; height: 48px; }
+.fl-bands { position: absolute; left: 0; right: 0; top: 4px; height: 40px; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
+.fl-bands span { display: block; }
+.fl-c0 { background: #0b3c6f; } .fl-c1 { background: #3f78b5; } .fl-c2 { background: #a9c6e3; }
+.fl-c3 { background: #ffffff; box-shadow: inset 0 0 0 1px #aebbb7; }
+.fl-c4 { background: #f4a6b0; } .fl-c5 { background: #d1495b; } .fl-c6 { background: #7f1020; }
+.fl-sd { position: absolute; top: 14px; height: 2px; background: #18211f; box-shadow: 0 0 0 1px #ffffff; }
+.fl-cap { position: absolute; top: 9px; height: 12px; width: 2px; margin-left: -1px; background: #18211f; box-shadow: 0 0 0 1px #ffffff; }
+.fl-mark { position: absolute; padding: 0; border: none; background: transparent; cursor: default; display: flex; align-items: center; justify-content: center; }
+.fl-mark i { display: block; box-sizing: border-box; background: #ffffff; border: 2px solid #18211f; }
+.fl-mean { z-index: 2; top: 4px; width: 22px; height: 22px; margin-left: -11px; }
+.fl-mean i { width: 14px; height: 14px; transform: rotate(45deg); }
+.fl-dot { top: 26px; width: 16px; height: 16px; margin-left: -8px; }
+.fl-dot i { width: 8px; height: 8px; border-radius: 50%; border-width: 1.5px; box-shadow: 0 0 0 1px #ffffff; }
+.fl-mark:hover i, .fl-mark:focus-visible i { background: #18211f; }
+.fl-tip { display: none; position: absolute; z-index: 5; left: 50%; padding: 3px 8px; border-radius: 4px; background: #18211f; color: #ffffff; font: 600 12px/18px ui-monospace, Menlo, Consolas, monospace; white-space: nowrap; pointer-events: none; }
+.fl-mean .fl-tip { top: 46px; }
+.fl-dot .fl-tip { top: 24px; }
+.fl-mark:hover .fl-tip, .fl-mark:focus .fl-tip { display: block; }
+.fl-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; border-top: 1px solid var(--border); padding-top: 16px; margin: 16px 0; }
+.fl-stat span { display: block; }
+.fl-k2 { font-size: 12px; font-weight: 600; color: var(--text-muted); }
+.fl-sv { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 20px; font-weight: 700; }
+.fl-sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; border: 1px solid #55635f; margin-right: 6px; vertical-align: middle; }
+.fl-sel th { font-weight: 700; }
 """
 
 JS_APP: str = """(function () {
@@ -5128,214 +4992,330 @@ JS_APP: str = """(function () {
   }
 
   /* -----------------------------------------------------------------------
-   * TAB 2: CARR'S INDEX & HAUSNER RATIO
+   * TAB 3: FLOWABILITY CALCULATIONS (Carr & Hausner, angle of repose, orifice)
+   * All maths runs on the server (/api/flowability); this code only keeps the
+   * entered runs, draws the Ph. Eur. 2.9.36 relative-ranking scale and exports.
    * --------------------------------------------------------------------- */
-  function loadCarrExample() {
-    clearError("carr");
-    $("carr-mass").value = "100.4";
-    $("carr-v0").value = "143.0";
-    $("carr-vf").value = "121.0";
-  }
-
-  async function calculateCarr() {
-    clearError("carr");
-    const btn = $("btn-calc-carr");
-    btn.disabled = true;
-    try {
-      const data = await postJson("/api/carr_hausner", {
-        mass: $("carr-mass").value.trim(),
-        v0: $("carr-v0").value.trim(),
-        vf: $("carr-vf").value.trim()
-      });
-      const ans = data.answers || {};
-      $("carr-ans-bulk").textContent = ans.bulk != null ? ans.bulk : "—";
-      $("carr-ans-tapped").textContent = ans.tapped != null ? ans.tapped : "—";
-      $("carr-ans-ci").textContent = ans.carr != null ? ans.carr : "—";
-      $("carr-ans-hr").textContent = ans.hausner != null ? ans.hausner : "—";
-      $("carr-ans-ci-rating").innerHTML = renderBadgeHtml(ans.ci_rating || ans.property || "N/A");
-      $("carr-ans-hr-rating").innerHTML = renderBadgeHtml(ans.hr_rating || ans.property || "N/A");
-      $("results-carr").classList.remove("hidden");
-    } catch (err) {
-      showError("carr", err.message || "Carr & Hausner calculation failed.");
-    } finally {
-      btn.disabled = false;
+  const FL_TESTS = {
+    density: {
+      keys: ["m", "v0", "vf"],
+      heads: [["m", "", "in g"], ["V", "0", "in mL"], ["V", "f", "in mL"]],
+      source: "Source: Ph. Eur. 2.9.34 (Bulk and tapped density); Ph. Eur. 2.9.36, Table 2.9.36.-2 (Carr index, Hausner ratio)."
+    },
+    angle: {
+      keys: ["ht", "hb", "d"],
+      heads: [["h", "total", "in mm"], ["h", "base", "in mm"], ["d", "", "in mm"]],
+      source: "Source: Ph. Eur. 2.9.36, Table 2.9.36.-1 (Angle of repose)."
+    },
+    orifice: {
+      keys: ["fm", "ft"],
+      heads: [["m", "", "in g"], ["t", "", "in s"], ["t", "100", "in s / 100 g"]],
+      source: "Source: Ph. Eur. 2.9.16 (Flowability, flow time per 100 g); Ph. Eur. 2.9.36 (Flow through an orifice, no flow classes)."
     }
+  };
+  const FL_METRICS = [["ci", "Carr index", " %"], ["hr", "Hausner ratio", ""], ["aor", "Angle of repose", "°"]];
+  const fl = { batches: [], sel: 0, test: "density", result: null, timer: null, seq: 0, media: null };
+
+  function flBlankRun() {
+    return { m: "", v0: "", vf: "", ht: "", hb: "", d: "", fm: "", ft: "" };
   }
 
-  /* -----------------------------------------------------------------------
-   * TAB 3: ANGLE OF REPOSE
-   * --------------------------------------------------------------------- */
-  function updateAngleUnitLabels() {
-    const unit = $("angle-unit").value;
-    document.querySelectorAll(".angle-unit-lbl").forEach(function (span) {
-      span.textContent = unit;
-    });
+  function flCur() {
+    return fl.batches[fl.sel];
   }
 
-  function loadAngleExample() {
-    clearError("angle");
-    $("angle-unit").value = "mm";
-    updateAngleUnitLabels();
-    $("angle-htotal").value = "54.0";
-    $("angle-hbase").value = "28.0";
-    $("angle-diameter").value = "100.0";
+  function flName(b, i) {
+    return (b && b.name && b.name.trim()) ? b.name.trim() : "Batch " + (i + 1);
   }
 
-  async function calculateAngle() {
-    clearError("angle");
-    const btn = $("btn-calc-angle");
-    btn.disabled = true;
-    try {
-      const unit = $("angle-unit").value;
-      const data = await postJson("/api/angle", {
-        unit: unit,
-        h_total: $("angle-htotal").value.trim(),
-        h_base: $("angle-hbase").value.trim(),
-        diameter: $("angle-diameter").value.trim()
-      });
-      const ans = data.answers || {};
-      const outUnit = ans.unit || unit;
-      $("angle-ans-hcone").textContent = (ans.h_cone != null ? ans.h_cone : "—") + " " + outUnit;
-      $("angle-ans-deg").textContent = ans.angle != null ? ans.angle : "—";
-      $("angle-ans-rating").innerHTML = renderBadgeHtml(ans.property || "N/A");
-      $("results-angle").classList.remove("hidden");
-    } catch (err) {
-      showError("angle", err.message || "Angle of Repose calculation failed.");
-    } finally {
-      btn.disabled = false;
+  // Display position (0-100 %) on 7 equal-width class bands; the edges come from the server.
+  function flPos(v, e) {
+    if (v <= e[0]) return 0;
+    if (v >= e[7]) return 100;
+    for (let i = 0; i < 7; i++) {
+      if (v <= e[i + 1]) return (i + (v - e[i]) / (e[i + 1] - e[i])) * 100 / 7;
     }
+    return 100;
   }
 
-  /* -----------------------------------------------------------------------
-   * TAB 4: ORIFICE FLOW RATE
-   * --------------------------------------------------------------------- */
-  function syncFlowMethodInputs() {
-    clearError("flow");
-    const method = $("flow-method").value;
-    const massGroup = $("flow-mass-group");
-    const timeGroup = $("flow-time-group");
-    const massHint = $("flow-mass-hint");
-    const timeHint = $("flow-time-hint");
-
-    if (method === "fixed_mass") {
-      massGroup.classList.add("hidden");
-      timeGroup.classList.remove("hidden");
-      timeHint.textContent = "Fixed test mass = 100.0 g (Ph. Eur. 2.9.16).";
-    } else if (method === "fixed_time") {
-      massGroup.classList.remove("hidden");
-      timeGroup.classList.add("hidden");
-      massHint.textContent = "Fixed test time = 10.0 s (Ph. Eur. 2.9.36).";
-    } else {
-      massGroup.classList.remove("hidden");
-      timeGroup.classList.remove("hidden");
-      massHint.textContent = "Measured powder mass m [g].";
-      timeHint.textContent = "Measured discharge time t [s].";
-    }
+  function flFmt(v, dp) {
+    return (v === null || v === undefined) ? "—" : Number(v).toFixed(dp);
   }
 
-  function loadFlowExample() {
-    clearError("flow");
-    const method = $("flow-method").value;
-    if (method === "fixed_mass") {
-      $("flow-time").value = "12.5";
-    } else if (method === "fixed_time") {
-      $("flow-mass").value = "80.0";
-    } else {
-      $("flow-mass").value = "75.0";
-      $("flow-time").value = "9.4";
-    }
+  function flHeadHtml(h) {
+    return escapeHtml(h[0]) + (h[1] ? "<sub>" + escapeHtml(h[1]) + "</sub>" : "") + " " + escapeHtml(h[2]);
   }
 
-  async function calculateFlowRate() {
-    clearError("flow");
-    const btn = $("btn-calc-flow");
-    btn.disabled = true;
-    try {
-      const method = $("flow-method").value;
-      const payload = { method: method };
-      if (method === "fixed_mass") {
-        payload.time = $("flow-time").value.trim();
-      } else if (method === "fixed_time") {
-        payload.mass = $("flow-mass").value.trim();
-      } else {
-        payload.mass = $("flow-mass").value.trim();
-        payload.time = $("flow-time").value.trim();
+  function flRenderChips() {
+    const res = fl.result ? fl.result.batches : [];
+    $("fl-batches").innerHTML = fl.batches.map(function (b, i) {
+      const n = res[i] ? res[i].n_valid : 0;
+      const on = i === fl.sel;
+      return '<button type="button" class="fl-chip' + (on ? " active" : "") + '" data-batch="' + i +
+        '" aria-pressed="' + (on ? "true" : "false") + '">' + escapeHtml(flName(b, i)) +
+        ' <span class="fl-n">n=' + n + "</span></button>";
+    }).join("") + '<button type="button" class="fl-chip fl-chip-new" id="fl-btn-new">+ New batch</button>';
+  }
+
+  function flRenderRuns() {
+    const T = FL_TESTS[fl.test];
+    const b = flCur();
+    $("fl-name").value = b.name;
+    $("fl-runs-head").innerHTML = "<tr><th>No.</th>" + T.heads.map(function (h) {
+      return "<th>" + flHeadHtml(h) + "</th>";
+    }).join("") + "</tr>";
+    const res = fl.result && fl.result.batches[fl.sel];
+    $("fl-runs-body").innerHTML = b.runs.map(function (r, i) {
+      let cells = T.keys.map(function (k, j) {
+        const h = T.heads[j];
+        return '<td><input type="text" inputmode="decimal" data-run="' + i + '" data-key="' + k +
+          '" aria-label="Run ' + (i + 1) + " " + escapeHtml(h[0] + h[1] + " " + h[2]) +
+          '" value="' + escapeHtml(r[k]) + '"></td>';
+      }).join("");
+      if (T.keys.length === 2) {
+        const t = res && res.t100_per_run ? res.t100_per_run[i] : null;
+        cells += '<td class="fl-calc" data-t100="' + i + '">' + flFmt(t, 1) + "</td>";
       }
+      return '<tr><th scope="row">' + (i + 1) + "</th>" + cells + "</tr>";
+    }).join("");
+    $("fl-source-meas").textContent = T.source;
+    $("fl-source-result").textContent = T.source;
+    document.querySelectorAll("#panel-flowability .fl-seg button").forEach(function (btn) {
+      const on = btn.getAttribute("data-test") === fl.test;
+      btn.classList.toggle("active", on);
+      btn.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    flRenderMedia();
+  }
 
-      const data = await postJson("/api/flow_rate", payload);
-      const ans = data.answers || {};
-      $("flow-ans-rate").textContent = ans.rate != null ? ans.rate : "—";
-      $("flow-ans-t100").textContent = ans.time_per_100g != null ? ans.time_per_100g : "—";
-      $("flow-ans-mass").textContent = ans.mass_used != null ? ans.mass_used : "—";
-      $("flow-ans-time").textContent = ans.time_used != null ? ans.time_used : "—";
-      $("results-flow").classList.remove("hidden");
+  function flMarkHtml(cls, p, tip) {
+    return '<button type="button" class="fl-mark ' + cls + '" style="left:' + p.toFixed(2) + '%" aria-label="' +
+      escapeHtml(tip) + '"><i aria-hidden="true"></i><span class="fl-tip" aria-hidden="true" style="transform:translateX(-' +
+      p.toFixed(2) + '%)">' + escapeHtml(tip) + "</span></button>";
+  }
+
+  function flStripHtml(label, unit, met, edges, names) {
+    let track = '<div class="fl-bands" aria-hidden="true">' + [0, 1, 2, 3, 4, 5, 6].map(function (i) {
+      return '<span class="fl-c' + i + '"></span>';
+    }).join("") + "</div>";
+    let value = "—";
+    let cls = "not measured";
+    let nosd = "";
+    if (met) {
+      const dp = met.decimals;
+      value = flFmt(met.mean, dp) + (met.sd !== null ? " ± " + flFmt(met.sd, dp) : "") + unit;
+      cls = names[met.class_index];
+      if (met.n === 2) nosd = '<span class="fl-nosd">n = 2, no SD</span>';
+      if (met.sd !== null && met.sd > 0) {
+        const lo = flPos(met.mean - met.sd, edges);
+        const hi = flPos(met.mean + met.sd, edges);
+        track += '<span class="fl-sd" style="left:' + lo.toFixed(2) + "%;width:" + (hi - lo).toFixed(2) + '%"></span>' +
+          '<span class="fl-cap" style="left:' + lo.toFixed(2) + '%"></span>' +
+          '<span class="fl-cap" style="left:' + hi.toFixed(2) + '%"></span>';
+      }
+      track += flMarkHtml("fl-mean", flPos(met.mean, edges), flName(flCur(), fl.sel) + ": " + flFmt(met.mean, dp) + unit);
+      const groups = [];
+      met.runs.forEach(function (r) {
+        const t = flFmt(r.value, dp);
+        const g = groups.find(function (q) { return q.t === t; });
+        if (g) { g.nos.push(r.run); } else { groups.push({ t: t, v: r.value, nos: [r.run] }); }
+      });
+      groups.forEach(function (g) {
+        track += flMarkHtml("fl-dot", flPos(g.v, edges), (g.nos.length > 1 ? "Runs " : "Run ") + g.nos.join(", ") + ": " + g.t + unit);
+      });
+    }
+    return '<div class="fl-row"><span class="fl-lab">' + escapeHtml(label) + '</span><div class="fl-trk">' + track +
+      '</div><span class="fl-val"><span class="fl-num">' + escapeHtml(value) + '</span><span class="fl-cls">' +
+      escapeHtml(cls) + "</span>" + nosd + "</span></div>";
+  }
+
+  function flRenderResult() {
+    const r = fl.result;
+    if (!r || !r.batches[fl.sel]) return;
+    const b = r.batches[fl.sel];
+    $("fl-result-title").textContent = flName(flCur(), fl.sel) + " results";
+    $("fl-strips").innerHTML = FL_METRICS.map(function (m) {
+      return flStripHtml(m[1], m[2], b.metrics[m[0]], r.scale_edges[m[0]], r.class_names);
+    }).join("");
+    const flag = $("fl-flag");
+    if (b.flags.length) {
+      flag.innerHTML = "<strong>" + escapeHtml(b.flags.join(" ")) + "</strong> " + escapeHtml(b.flag_message);
+      flag.classList.remove("hidden");
+    } else {
+      flag.classList.add("hidden");
+    }
+    const errs = $("fl-run-errors");
+    if (b.errors.length) {
+      errs.innerHTML = b.errors.map(function (e) { return "<div>" + escapeHtml(e) + "</div>"; }).join("");
+      errs.classList.remove("hidden");
+    } else {
+      errs.classList.add("hidden");
+    }
+    const s = b.stats;
+    $("fl-stats").innerHTML = [
+      ["Bulk density", flFmt(s.bulk, 3), "g/mL"],
+      ["Tapped density", flFmt(s.tapped, 3), "g/mL"],
+      ["Cone height", flFmt(s.hcone, 1), "mm"],
+      ["Orifice flow time", flFmt(s.t100, 1), s.t100_n ? "s per 100 g / n = " + s.t100_n : "not measured"]
+    ].map(function (x) {
+      return '<div class="fl-stat"><span class="fl-k2">' + x[0] + '</span><span class="fl-sv">' + x[1] +
+        '</span><span class="field-hint">' + escapeHtml(x[2]) + "</span></div>";
+    }).join("");
+    $("fl-all-body").innerHTML = r.batches.map(function (bb, i) {
+      const cell = function (key, unit) {
+        const m = bb.metrics[key];
+        if (!m) return "<td>—</td>";
+        return '<td><span class="fl-sw fl-c' + m.class_index + '" aria-hidden="true"></span>' +
+          flFmt(m.mean, key === "hr" ? 2 : 1) + unit + " " + escapeHtml(r.class_names[m.class_index]) + "</td>";
+      };
+      return "<tr" + (i === fl.sel ? ' class="fl-sel"' : "") + '><th scope="row">' + escapeHtml(bb.name) +
+        "</th><td>" + bb.n_valid + "</td>" + cell("ci", " %") + cell("hr", "") + cell("aor", "°") + "</tr>";
+    }).join("");
+    document.querySelectorAll("#fl-runs-body [data-t100]").forEach(function (td) {
+      td.textContent = flFmt(b.t100_per_run[Number(td.getAttribute("data-t100"))], 1);
+    });
+    flRenderChips();
+  }
+
+  async function flRecalc() {
+    const seq = ++fl.seq;
+    try {
+      const data = await postJson("/api/flowability", { batches: fl.batches });
+      if (seq !== fl.seq) return;
+      fl.result = data;
+      clearError("flowability");
+      flRenderResult();
     } catch (err) {
-      showError("flow", err.message || "Orifice flow rate calculation failed.");
-    } finally {
-      btn.disabled = false;
+      if (seq === fl.seq) showError("flowability", err.message || "Flowability calculation failed.");
     }
   }
 
-  /* -----------------------------------------------------------------------
-   * TAB 5: BATCH FLOWABILITY CSV
-   * --------------------------------------------------------------------- */
-  function handleBatchCsvUpload(event) {
+  function flSchedule() {
+    clearTimeout(fl.timer);
+    fl.timer = setTimeout(flRecalc, 250);
+  }
+
+  function flSetBatches(batches) {
+    fl.batches = (batches || []).map(function (b) {
+      return { name: String(b.name || ""), runs: (b.runs || []).map(function (r) { return Object.assign(flBlankRun(), r); }) };
+    });
+    if (!fl.batches.length) {
+      fl.batches = [{ name: "Batch 1", runs: [flBlankRun(), flBlankRun(), flBlankRun()] }];
+    }
+    fl.sel = 0;
+    fl.result = null;
+    flRenderChips();
+    flRenderRuns();
+    flRecalc();
+  }
+
+  async function flLoadExample() {
+    clearError("flowability");
+    try {
+      const sample = await postJson("/api/sample", { sample: "flowability_batch" });
+      const data = await postJson("/api/flowability_import", { text: sample.csv_text });
+      flSetBatches(data.batches);
+    } catch (err) {
+      showError("flowability", err.message || "Could not load the example.");
+    }
+  }
+
+  function flImportCsv(event) {
     const file = event.target.files && event.target.files[0];
     event.target.value = "";
     if (!file) return;
-    clearError("batch");
-
+    clearError("flowability");
     const reader = new FileReader();
-    reader.onload = function (e) {
-      $("batch-csv-text").value = String(e.target.result || "");
+    reader.onload = async function (e) {
+      try {
+        const data = await postJson("/api/flowability_import", { text: String(e.target.result || "") });
+        flSetBatches(data.batches);
+      } catch (err) {
+        showError("flowability", err.message || "CSV import failed.");
+      }
     };
     reader.onerror = function () {
-      showError("batch", "Failed to read the selected CSV file.");
+      showError("flowability", "Failed to read the selected CSV file.");
     };
     reader.readAsText(file);
   }
 
-  async function loadCourseBatchDataset() {
-    clearError("batch");
-    try {
-      const data = await postJson("/api/sample", { sample: "flowability_batch" });
-      $("batch-csv-text").value = data.csv_text || "";
-    } catch (err) {
-      showError("batch", err.message || "Could not load course flowability dataset.");
+  function flDownload(text, filename) {
+    const url = URL.createObjectURL(new Blob([text], { type: "text/csv;charset=utf-8" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+  }
+
+  async function flExport(all) {
+    clearTimeout(fl.timer);
+    await flRecalc();
+    if (!fl.result || !fl.result.batches[fl.sel]) return;
+    if (all) {
+      flDownload(fl.result.csv_summary, "flowability_all_batches.csv");
+    } else {
+      const safe = flName(flCur(), fl.sel).replace(/[^A-Za-z0-9_-]+/g, "_").slice(0, 60) || "batch";
+      flDownload(fl.result.batches[fl.sel].csv_runs, "flowability_" + safe + ".csv");
     }
   }
 
-  async function analyzeBatchCsv() {
-    clearError("batch");
-    const btn = $("btn-analyze-batch");
-    btn.disabled = true;
-    try {
-      const text = $("batch-csv-text").value;
-      const data = await postJson("/api/flowability_batch", { text: text });
-      const kpis = data.kpis || {};
-      $("batch-ans-runs").textContent = kpis.total_runs != null ? String(kpis.total_runs) : "—";
-      $("batch-ans-formulations").textContent = kpis.formulations != null ? String(kpis.formulations) : "—";
+  function flRenderMedia() {
+    if (!fl.media) return;
+    const key = fl.test === "density" ? "carr" : (fl.test === "angle" ? "angle" : "flow");
+    renderMediaSlot("media-slot-flowability", fl.media.exps[key] || [], fl.media.note);
+  }
 
-      renderDataTable(
-        "batch-summary-head",
-        "batch-summary-body",
-        data.summary_header || [],
-        data.summary_rows || [],
-        true
-      );
-      renderDataTable(
-        "batch-runs-head",
-        "batch-runs-body",
-        data.runs_header || [],
-        data.runs_rows || [],
-        true
-      );
-      $("results-batch").classList.remove("hidden");
-    } catch (err) {
-      showError("batch", err.message || "Batch CSV analysis failed.");
-    } finally {
-      btn.disabled = false;
-    }
+  function initFlowabilityTab() {
+    $("fl-btn-example").addEventListener("click", flLoadExample);
+    $("fl-csv-input").addEventListener("change", flImportCsv);
+    $("fl-btn-export-all").addEventListener("click", function () { flExport(true); });
+    $("fl-btn-export-batch").addEventListener("click", function () { flExport(false); });
+    $("fl-btn-add").addEventListener("click", function () {
+      flCur().runs.push(flBlankRun());
+      flRenderRuns();
+      flSchedule();
+    });
+    $("fl-btn-clear").addEventListener("click", function () {
+      flCur().runs = [flBlankRun(), flBlankRun(), flBlankRun()];
+      flRenderRuns();
+      flSchedule();
+    });
+    $("fl-name").addEventListener("input", function (e) {
+      flCur().name = e.target.value;
+      flRenderChips();
+      $("fl-result-title").textContent = flName(flCur(), fl.sel) + " results";
+      flSchedule();
+    });
+    $("fl-runs-body").addEventListener("input", function (e) {
+      const t = e.target;
+      if (!t.matches("input[data-run]")) return;
+      flCur().runs[Number(t.getAttribute("data-run"))][t.getAttribute("data-key")] = t.value;
+      flSchedule();
+    });
+    $("fl-batches").addEventListener("click", function (e) {
+      const btn = e.target.closest("button");
+      if (!btn) return;
+      if (btn.id === "fl-btn-new") {
+        fl.batches.push({ name: "New batch", runs: [flBlankRun(), flBlankRun(), flBlankRun()] });
+        fl.sel = fl.batches.length - 1;
+      } else {
+        fl.sel = Number(btn.getAttribute("data-batch"));
+      }
+      flRenderChips();
+      flRenderRuns();
+      flRecalc();
+    });
+    document.querySelectorAll("#panel-flowability .fl-seg button").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        fl.test = btn.getAttribute("data-test");
+        flRenderRuns();
+      });
+    });
+    flLoadExample();
   }
 
   /* -----------------------------------------------------------------------
@@ -5434,12 +5414,10 @@ JS_APP: str = """(function () {
         : "The optional media/ folder was not found next to Group_5_tool.py. Place experiment diagrams or photos in a media/ subfolder to display them here.";
 
       renderMediaSlot("media-slot-sieve", exps.sieve || [], missingDirNote);
-      renderMediaSlot("media-slot-carr", exps.carr || [], missingDirNote);
-      renderMediaSlot("media-slot-angle", exps.angle || [], missingDirNote);
-      renderMediaSlot("media-slot-flow", exps.flow || [], missingDirNote);
-      renderMediaSlot("media-slot-batch", data.all_files || [], missingDirNote);
+      fl.media = { exps: exps, note: missingDirNote };
+      flRenderMedia();
     } catch (_err) {
-      ["media-slot-sieve", "media-slot-carr", "media-slot-angle", "media-slot-flow", "media-slot-batch"].forEach(function (id) {
+      ["media-slot-sieve", "media-slot-flowability"].forEach(function (id) {
         renderMediaSlot(id, [], "External media preview is currently unavailable.");
       });
     }
@@ -5447,7 +5425,7 @@ JS_APP: str = """(function () {
 
   /* -----------------------------------------------------------------------
    * SIEVE REPORT EXTRAS (POWDER BALANCE, LIMITS, METADATA & ZIP EXPORT)
-   * AND TAB 6: MULTI-BATCH SIEVE COMPARISON
+   * AND TAB 2: MULTI-BATCH SIEVE COMPARISON
    * --------------------------------------------------------------------- */
   const LIMIT_DEFS_SIEVE = [
     ["d10", "D10 [µm]"],
@@ -6095,28 +6073,11 @@ JS_APP: str = """(function () {
     $("btn-add-sieve-row").addEventListener("click", addSieveRow);
     $("btn-calc-sieve").addEventListener("click", calculateSieve);
 
-    // Tab 2: Carr & Hausner
-    $("btn-calc-carr").addEventListener("click", calculateCarr);
-    $("btn-example-carr").addEventListener("click", loadCarrExample);
-
-    // Tab 3: Angle of Repose
-    $("angle-unit").addEventListener("change", updateAngleUnitLabels);
-    $("btn-calc-angle").addEventListener("click", calculateAngle);
-    $("btn-example-angle").addEventListener("click", loadAngleExample);
-
-    // Tab 4: Orifice Flow Rate
-    $("flow-method").addEventListener("change", syncFlowMethodInputs);
-    $("btn-calc-flow").addEventListener("click", calculateFlowRate);
-    $("btn-example-flow").addEventListener("click", loadFlowExample);
-    syncFlowMethodInputs();
-
-    // Tab 5: Batch Flowability CSV
-    $("batch-csv-input").addEventListener("change", handleBatchCsvUpload);
-    $("btn-load-course-csv").addEventListener("click", loadCourseBatchDataset);
-    $("btn-analyze-batch").addEventListener("click", analyzeBatchCsv);
-
-    // Tab 6: Multi-Batch Sieve Comparison
+    // Tab 2: Multi-Batch Sieve Comparison
     initCompareTab();
+
+    // Tab 3: Flowability Calculations (merged Carr & Hausner, angle of repose, orifice)
+    initFlowabilityTab();
 
     // Quit button
     $("btn-quit").addEventListener("click", quitServer);
@@ -9987,12 +9948,12 @@ def _format_input_float(val: float) -> str:
 def _format_cell(val, col_name: str = "") -> str:
     """
     Converts any table cell value to a safe JSON string with no NaN/Inf values.
-    Replaces missing SD entries with 'N/A (n=1)'.
+    Replaces missing SD entries with 'N/A (n ≤ 2)'.
     """
     col_lower = str(col_name).lower()
     if _is_missing_or_nan(val):
         if "sd" in col_lower or "std" in col_lower or "±" in col_lower:
-            return "N/A (n=1)"
+            return "N/A (n ≤ 2)"
         return "N/A"
     if isinstance(val, (float, np.floating)):
         fval = float(val)
@@ -10000,19 +9961,6 @@ def _format_cell(val, col_name: str = "") -> str:
         formatted = f"{fval:.{decimals}f}".rstrip("0").rstrip(".")
         return "0" if formatted in ("", "-0") else formatted
     return str(val)
-
-
-def _format_mean_sd_pair(mean_val, sd_val, decimals: int = 2) -> str:
-    """
-    Formats paired Mean and SD values as 'Mean ± SD' or 'Mean ± N/A (n=1)' when
-    SD is null/NaN (n = 1 sample).
-    """
-    if _is_missing_or_nan(mean_val):
-        return "N/A"
-    mean_str = _format_num(mean_val, decimals=decimals)
-    if _is_missing_or_nan(sd_val):
-        return f"{mean_str} ± N/A (n=1)"
-    return f"{mean_str} ± {_format_num(sd_val, decimals=decimals)}"
 
 
 def _table_from_dataframe(df: pd.DataFrame) -> tuple[list[str], list[list[str]]]:
@@ -10142,7 +10090,7 @@ def run_read_sieve_csv(inputs: dict) -> dict:
 def run_load_sample(inputs: dict) -> dict:
     """
     API adapter for `/api/sample`.
-    Returns embedded offline sample datasets for Sieve Analysis or Batch Flowability.
+    Returns embedded offline sample datasets for Sieve Analysis or Flowability Calculations.
     """
     raw_sample = _require_key(inputs, ("sample", "name"), "sample")
     if not isinstance(raw_sample, str) or not raw_sample.strip():
@@ -10181,212 +10129,110 @@ def run_load_sample(inputs: dict) -> dict:
     )
 
 
-def run_carr_hausner(inputs: dict) -> dict:
+def run_flowability(inputs: dict) -> dict:
     """
-    API adapter for `/api/carr_hausner`.
-    Validates powder mass, poured volume V0, and tapped volume Vf, then calls
-    `analyze_carr_hausner` (Ph. Eur. 2.9.34 & 2.9.36 Table 2.9.36.-2).
+    API adapter for `/api/flowability` (merged Flowability Calculations tab).
+    Expects {"batches": [{"name": str, "runs": [{m, v0, vf, ht, hb, d, fm, ft}, ...]}, ...]}
+    and returns per-batch results, the scale edges and CSV exports (per batch and all batches).
     """
-    mass_g = parse_finite_float(_require_key(inputs, ("mass", "mass_g"), "mass"), "Powder mass m [g]")
-    v0_ml = parse_finite_float(_require_key(inputs, ("v0", "v0_ml"), "v0"), "Poured volume V0 [mL]")
-    vf_ml = parse_finite_float(_require_key(inputs, ("vf", "vf_ml", "vt_ml"), "vf"), "Tapped volume Vf [mL]")
+    batches = inputs.get("batches")
+    if not isinstance(batches, list) or not batches:
+        raise ValueError("'batches' must be a non-empty list of batches.")
+    if len(batches) > MAX_FLOW_BATCHES:
+        raise ValueError(f"At most {MAX_FLOW_BATCHES} batches are supported (received {len(batches)}).")
 
-    results = analyze_carr_hausner(mass_g, v0_ml, vf_ml)
+    results = []
+    summary_rows = [[
+        "Batch", "n", "Carr index mean [%]", "Carr index SD [%]", "Carr index class",
+        "Hausner ratio mean", "Hausner ratio SD", "Hausner ratio class",
+        "Angle of repose mean [deg]", "Angle of repose SD [deg]", "Angle of repose class",
+        "Bulk density mean [g/mL]", "Tapped density mean [g/mL]", "Orifice flow time mean [s/100 g]",
+    ]]
+    for b_idx, batch in enumerate(batches, start=1):
+        if not isinstance(batch, dict):
+            raise ValueError(f"Batch {b_idx} must be an object with 'name' and 'runs'.")
+        name = batch.get("name", "")
+        if not isinstance(name, str):
+            raise ValueError(f"Batch {b_idx}: name must be text.")
+        name = name.strip()[:MAX_FLOW_NAME_LEN] or f"Batch {b_idx}"
+        res = analyze_flowability_runs(batch.get("runs", []))
+        res["name"] = name
+
+        runs_csv = [["Batch", "Run", "m [g]", "V0 [mL]", "Vf [mL]", "h_total [mm]", "h_base [mm]",
+                     "d [mm]", "orifice m [g]", "orifice t [s]", "t100 [s/100 g]"]]
+        for r_idx, run in enumerate(batch.get("runs", []), start=1):
+            run = run if isinstance(run, dict) else {}
+            runs_csv.append([name, r_idx] + [str(run.get(k, "") or "").strip() for k, _ in FLOW_RUN_FIELDS]
+                            + [_flow_fmt(res["t100_per_run"][r_idx - 1], 2)])
+        for key, label in (("ci", "Carr index [%]"), ("hr", "Hausner ratio"), ("aor", "Angle of repose [deg]")):
+            met = res["metrics"][key]
+            if met is None:
+                continue
+            runs_csv.append([])
+            runs_csv.append([label, "n", "mean", "SD (n >= 3)", "class (Ph. Eur. 2.9.36)"])
+            runs_csv.append([label, met["n"], _flow_fmt(met["mean"], met["decimals"]),
+                             _flow_fmt(met["sd"], met["decimals"]), met["rating"]])
+        res["csv_runs"] = _csv_text(runs_csv)
+
+        met = res["metrics"]
+
+        def _col(key: str, field: str):
+            m = met[key]
+            if m is None:
+                return ""
+            return m["rating"] if field == "rating" else _flow_fmt(m[field], m["decimals"])
+
+        summary_rows.append([
+            name, res["n_valid"],
+            _col("ci", "mean"), _col("ci", "sd"), _col("ci", "rating"),
+            _col("hr", "mean"), _col("hr", "sd"), _col("hr", "rating"),
+            _col("aor", "mean"), _col("aor", "sd"), _col("aor", "rating"),
+            _flow_fmt(res["stats"]["bulk"], 4), _flow_fmt(res["stats"]["tapped"], 4),
+            _flow_fmt(res["stats"]["t100"], 2),
+        ])
+        results.append(res)
 
     return {
         "ok": True,
-        "answers": {
-            "bulk": _format_num(results["bulk_density_g_ml"], 4),
-            "tapped": _format_num(results["tapped_density_g_ml"], 4),
-            "carr": _format_num(results["carr_index_pct"], 2),
-            "hausner": _format_num(results["hausner_ratio"], 3),
-            "ci_rating": str(results["ci_rating"]),
-            "hr_rating": str(results["hr_rating"]),
-            "property": str(results["ci_rating"]),
-        },
+        "class_names": list(FLOW_CLASS_NAMES),
+        "scale_edges": {k: list(v) for k, v in FLOW_SCALE_EDGES.items()},
+        "batches": results,
+        "csv_summary": _csv_text(summary_rows),
     }
 
 
-def run_angle(inputs: dict) -> dict:
+def run_flowability_import(inputs: dict) -> dict:
     """
-    API adapter for `/api/angle`.
-    Validates unit ('cm' or 'mm'), h_total, h_base (default 0), and diameter,
-    then calls `analyze_angle_of_repose` (Ph. Eur. 2.9.36 Table 2.9.36.-1).
-    """
-    raw_unit = inputs.get("unit", "cm")
-    if not isinstance(raw_unit, str):
-        raise ValueError("Unit must be a string ('cm' or 'mm').")
-    unit = raw_unit.strip().lower()
-    if unit not in SUPPORTED_LENGTH_UNITS:
-        raise ValueError(f"Unsupported unit '{raw_unit}'. Expected 'cm' or 'mm'.")
-
-    h_total = parse_finite_float(
-        _require_key(inputs, ("h_total", "total_height", "height"), "h_total"),
-        f"Total height h_total [{unit}]",
-    )
-    raw_hbase = inputs.get("h_base", inputs.get("base_height", 0.0))
-    if raw_hbase is None or (isinstance(raw_hbase, str) and not raw_hbase.strip()):
-        h_base = 0.0
-    else:
-        h_base = parse_finite_float(raw_hbase, f"Pedestal base height h_base [{unit}]")
-
-    diameter = parse_finite_float(
-        _require_key(inputs, ("diameter", "d"), "diameter"),
-        f"Base diameter d [{unit}]",
-    )
-
-    results = analyze_angle_of_repose(
-        total_height=h_total,
-        diameter=diameter,
-        base_height=h_base,
-        unit=unit,
-    )
-
-    return {
-        "ok": True,
-        "answers": {
-            "h_cone": _format_num(results["cone_height"], 2),
-            "unit": results["unit"],
-            "angle": _format_num(results["angle_of_repose_deg"], 2),
-            "property": str(results["aor_rating"]),
-        },
-    }
-
-
-def run_flow_rate(inputs: dict) -> dict:
-    """
-    API adapter for `/api/flow_rate`.
-    Supports 'fixed_mass' (100 g), 'fixed_time' (10 s), and 'custom' (m & t)
-    per Ph. Eur. 2.9.16 and Ph. Eur. 2.9.36.
-    """
-    raw_method = _require_key(inputs, ("method",), "method")
-    if not isinstance(raw_method, str):
-        raise ValueError("Method must be a string ('fixed_mass', 'fixed_time', or 'custom').")
-    method = raw_method.strip().lower()
-    if method not in ("fixed_mass", "fixed_time", "custom"):
-        raise ValueError(
-            f"Unsupported flow rate method '{raw_method}'. Expected 'fixed_mass', 'fixed_time', or 'custom'."
-        )
-
-    if method == "fixed_mass":
-        raw_t = _require_key(inputs, ("time", "flow_time_s", "measured_value", "value"), "time")
-        flow_time_s = parse_finite_float(raw_t, "Flow time t [s]")
-        result = analyze_flow_rate("fixed_mass", measured_value=flow_time_s)
-    elif method == "fixed_time":
-        raw_m = _require_key(inputs, ("mass", "mass_g", "measured_value", "value"), "mass")
-        mass_g = parse_finite_float(raw_m, "Powder mass m [g]")
-        result = analyze_flow_rate("fixed_time", measured_value=mass_g)
-    else:
-        mass_g = parse_finite_float(_require_key(inputs, ("mass", "mass_g"), "mass"), "Powder mass m [g]")
-        flow_time_s = parse_finite_float(
-            _require_key(inputs, ("time", "flow_time_s"), "time"),
-            "Flow time t [s]",
-        )
-        result = analyze_flow_rate("custom", mass_g=mass_g, flow_time_s=flow_time_s)
-
-    return {
-        "ok": True,
-        "answers": {
-            "rate": _format_num(result["flow_rate_g_s"], 2),
-            "time_per_100g": _format_num(result["time_per_100g_s"], 2),
-            "mass_used": _format_num(result["mass_g"], 2),
-            "time_used": _format_num(result["flow_time_s"], 2),
-        },
-    }
-
-
-def run_flowability_batch(inputs: dict) -> dict:
-    """
-    API adapter for `/api/flowability_batch`.
-    Validates batch CSV string, invokes `analyze_flowability_batch`, and returns
-    KPIs, grouped Mean ± SD summary table (with 'N/A (n=1)' when SD is null),
-    and individual run results table.
+    API adapter for `/api/flowability_import`.
+    Reads a flowability CSV (REQUIRED_FLOWABILITY_COLUMNS, optional orifice_mass_g and
+    orifice_time_s) and groups its rows into batches by sample_code. Values stay text;
+    they are validated per run by `analyze_flowability_runs`.
     """
     text = _require_key(inputs, ("text", "csv_text"), "text")
     if not isinstance(text, str) or not text.strip():
-        raise ValueError("Batch CSV text must be a non-empty string.")
-
-    raw_result = analyze_flowability_batch(text)
-    summary_records = raw_result["summary"]
-    run_records = raw_result["rows"]
-
-    summary_header = [
-        "Sample Code",
-        "n",
-        "Bulk Density [g/mL] (Mean ± SD)",
-        "Tapped Density [g/mL] (Mean ± SD)",
-        "Carr's Index [%] (Mean ± SD)",
-        "Hausner Ratio [-] (Mean ± SD)",
-        "CI Rating",
-        "HR Rating",
-        "Angle of Repose [°] (Mean ± SD)",
-        "AoR Rating",
-    ]
-    summary_rows = [
-        [
-            str(rec["sample_code"]),
-            str(rec["n"]),
-            _format_mean_sd_pair(rec["bulk_density_mean_g_ml"], rec["bulk_density_sd_g_ml"], decimals=4),
-            _format_mean_sd_pair(rec["tapped_density_mean_g_ml"], rec["tapped_density_sd_g_ml"], decimals=4),
-            _format_mean_sd_pair(rec["carr_index_mean_pct"], rec["carr_index_sd_pct"], decimals=2),
-            _format_mean_sd_pair(rec["hausner_ratio_mean"], rec["hausner_ratio_sd"], decimals=3),
-            str(rec["ci_rating"]),
-            str(rec["hr_rating"]),
-            _format_mean_sd_pair(rec["angle_of_repose_mean_deg"], rec["angle_of_repose_sd_deg"], decimals=2),
-            str(rec["aor_rating"]),
-        ]
-        for rec in summary_records
-    ]
-
-    runs_header = [
-        "Sample Code",
-        "Group / Run",
-        "Mass [g]",
-        "V0 [mL]",
-        "Vt [mL]",
-        "h_cone [mm]",
-        "d [mm]",
-        "Bulk Density [g/mL]",
-        "Tapped Density [g/mL]",
-        "Carr's Index [%]",
-        "Hausner Ratio [-]",
-        "CI Rating",
-        "HR Rating",
-        "Angle of Repose [°]",
-        "AoR Rating",
-    ]
-    runs_rows = [
-        [
-            str(rec["sample_code"]),
-            str(rec["group_run"]),
-            _format_num(rec["mass_g"], 2),
-            _format_num(rec["v0_ml"], 1),
-            _format_num(rec["vt_ml"], 1),
-            _format_num(rec["cone_height_mm"], 1),
-            _format_num(rec["diameter_mm"], 1),
-            _format_num(rec["bulk_density_g_ml"], 4),
-            _format_num(rec["tapped_density_g_ml"], 4),
-            _format_num(rec["carr_index_pct"], 2),
-            _format_num(rec["hausner_ratio"], 3),
-            str(rec["ci_rating"]),
-            str(rec["hr_rating"]),
-            _format_num(rec["angle_of_repose_deg"], 2),
-            str(rec["aor_rating"]),
-        ]
-        for rec in run_records
-    ]
-
-    return {
-        "ok": True,
-        "kpis": {
-            "total_runs": int(raw_result["row_count"]),
-            "formulations": int(raw_result["group_count"]),
-        },
-        "summary_header": summary_header,
-        "summary_rows": summary_rows,
-        "runs_header": runs_header,
-        "runs_rows": runs_rows,
-    }
+        raise ValueError("Flowability CSV text must be a non-empty string.")
+    df = _read_csv_table(text, REQUIRED_FLOWABILITY_COLUMNS)
+    batches: dict[str, list[dict]] = {}
+    for line_no, (_, row) in enumerate(df.iterrows(), start=2):
+        code = str(row["sample_code"]).strip()
+        if not code:
+            raise ValueError(f"CSV line {line_no}: 'sample_code' cannot be empty.")
+        runs = batches.setdefault(code[:MAX_FLOW_NAME_LEN], [])
+        runs.append({
+            "m": str(row["mass_g"]).strip(),
+            "v0": str(row["v0_ml"]).strip(),
+            "vf": str(row["vt_ml"]).strip(),
+            "ht": str(row["total_height_mm"]).strip(),
+            "hb": str(row["h_base_mm"]).strip(),
+            "d": str(row["diameter_mm"]).strip(),
+            "fm": str(row.get("orifice_mass_g", "")).strip(),
+            "ft": str(row.get("orifice_time_s", "")).strip(),
+        })
+        if len(batches) > MAX_FLOW_BATCHES or len(runs) > MAX_FLOW_RUNS:
+            raise ValueError(
+                f"CSV exceeds {MAX_FLOW_BATCHES} batches or {MAX_FLOW_RUNS} runs per batch."
+            )
+    return {"ok": True, "batches": [{"name": k, "runs": v} for k, v in batches.items()]}
 
 
 def run_sieve_report(inputs: dict) -> dict:
@@ -10698,16 +10544,14 @@ def run_compare(inputs: dict) -> dict:
     }
 
 
-# Route dispatch table mapping all 13 calculation, comparison, report & graph API endpoints
+# Route dispatch table mapping all calculation, comparison, report & graph API endpoints
 CALCULATIONS = {
     "/api/sieve": run_sieve,
     "/api/sieve_report": run_sieve_report,
     "/api/read_sieve_csv": run_read_sieve_csv,
     "/api/sample": run_load_sample,
-    "/api/carr_hausner": run_carr_hausner,
-    "/api/angle": run_angle,
-    "/api/flow_rate": run_flow_rate,
-    "/api/flowability_batch": run_flowability_batch,
+    "/api/flowability": run_flowability,
+    "/api/flowability_import": run_flowability_import,
     "/api/compare": run_compare,
     "/api/graph_query": run_graph_query,
     "/api/graph_reference": run_graph_reference,
