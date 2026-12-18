@@ -121,8 +121,8 @@ Not tested:
 ## Next steps
 
 1. Decide how the page reports the `warnings` of the Sieve Comparison tab (see "Decisions of 2026-12-18").
-2. Changes the user asked for on 2026-12-18, not started. Suggested order:
-   - Every tab starts empty. **Done on 2026-12-18, not committed yet.** The sieve table starts with the mesh sizes of `DEFAULT_SIEVE_MESH_UM` in `web/app.js` and empty weights; the Flowability tab starts with one empty batch. Checked in a headless Chrome: empty at start, every load button fills its tab, no JavaScript error, no failed request. Seen on the way and not changed: an error message of the Sieve Analysis tab appears above the table, so after a click on "Calculate" at a window height of 900 px it is outside the visible part of the page.
+2. Changes the user asked for on 2026-12-18. The first one is done, the other three are not started. Suggested order:
+   - Every tab starts empty. **Done on 2026-12-18 (commit `7d5273d`).** The sieve table starts with the mesh sizes of `DEFAULT_SIEVE_MESH_UM` in `web/app.js` and empty weights; the Flowability tab starts with one empty batch. Checked in a headless Chrome: empty at start, every load button fills its tab, no JavaScript error, no failed request. Seen on the way and not changed: an error message of the Sieve Analysis tab appears above the table, so after a click on "Calculate" at a window height of 900 px it is outside the visible part of the page.
    - Flowability tab with one valid run: show the value of that run only, no mean marker and no "mean" wording. Page only; the CSV exports stay.
    - Fresher, more professional look: blue instead of green for the interface, fewer or more angular cards. The colours that carry meaning (flow classes, badges, errors) and the graph colours stay unless the user says otherwise. Show before and after screenshots first.
    - The run table of the Flowability tab must fit without horizontal scrolling (open point 8). Do this after the new look.
@@ -162,7 +162,7 @@ Expected today: 21 failed, 164 passed, 4 xfailed. The 21 failures are explained 
 
 It was done with Playwright scripts driving a headless Chrome. They were temporary and are not kept. The list under "Browser click-through" above says what to cover. The Claude Chrome extension did not answer during that session, so it was not used.
 
-The click-through was not repeated after the changes of 2026-12-18. Only the Sieve Comparison and the Sieve Analysis tab were opened once in a headless Chrome, while the warning box still existed: no JavaScript error, no failed request. A headless Chrome of Playwright is in `~/Library/Caches/ms-playwright`; `playwright-core` must be installed outside the repository (for example in a temporary folder) to drive it.
+The full click-through was not repeated after the changes of 2026-12-18. Two shorter checks were done in a headless Chrome, both without a JavaScript error or a failed request: the Sieve Comparison and the Sieve Analysis tab were opened once while the warning box still existed; and after "every tab starts empty" all three tabs were checked at start, with every load button, with "Calculate" on the empty sieve table and with "Clear" (with Plotly.js only, no uploads or exports). A headless Chrome of Playwright is in `~/Library/Caches/ms-playwright`; `playwright-core` must be installed outside the repository (for example in a temporary folder) to drive it.
 
 ## Notes
 
