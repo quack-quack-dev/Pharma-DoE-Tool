@@ -107,6 +107,10 @@ class LocalHTTPServer(ThreadingHTTPServer):
     """Web server whose worker threads end together with the tool."""
 
     daemon_threads = True
+    # How many new connections may wait until the server gets to them. The page consists of
+    # 14 files that a browser requests at the same moment; with Python's default of 5,
+    # some of those connections are refused and the page starts without some of its scripts.
+    request_queue_size = 128
 
 
 class RequestHandler(BaseHTTPRequestHandler):

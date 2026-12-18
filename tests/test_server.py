@@ -118,3 +118,23 @@ def test_other_websites_cannot_send_commands(address, headers):
 def test_own_page_may_send_commands(address):
     status, answer = post(address + "/api/sample", b'{"sample": "sieve_pd01"}', {"Origin": address})
     assert status == 200 and answer["ok"] is True
+
+
+def test_many_requests_at_the_same_moment_are_all_answered(address):
+    # A browser asks for all page files at once when the page opens.
+    # None of these connections may be refused, or the page starts without some of its scripts.
+    answers = []
+
+    def fetch(path):
+        try:
+            answers.append(get(address + path)[0])
+        except Exception as error:
+            answers.append(repr(error))
+
+    paths = [path for path in WEB_FILES if path != "/"] * 5
+    threads = [threading.Thread(target=fetch, args=(path,)) for path in paths]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    assert answers == [200] * len(paths)
