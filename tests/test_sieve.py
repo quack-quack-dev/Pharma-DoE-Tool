@@ -77,3 +77,24 @@ def test_powder_balance():
 def test_powder_balance_flags_more_than_5_percent_loss():
     report = call("/api/sieve_report", {"rows": ROWS, "initial_mass": "110"})
     assert report["balance"]["exceeds_loss_limit"] is True
+
+
+def test_more_powder_retained_than_put_in_is_flagged_everywhere():
+    # Bug B6: 100 g on the sieves from 90 g of sample used to be flagged only on the page
+    report = call("/api/sieve_report", {"rows": ROWS, "initial_mass": "90"})
+    assert report["balance"]["retained_exceeds_initial"] is True
+    assert report["balance"]["lost"] == pytest.approx(-10.0)     # the numbers are shown unchanged
+    assert "retained mass is larger than the initial mass" in "\n".join(report["meta_lines"])
+
+
+def test_compare_table_flags_more_powder_retained_than_put_in():
+    csv_text = "mesh_um,empty_g,full_g,initial_mass_g\n1000,100,110,90\n500,100,140,\n250,100,140,\n0,100,110,\n"
+    result = call("/api/compare", {"files": [{"name": "batch.csv", "text": csv_text}]})
+    recovery = dict(zip(result["table_header"], result["table_rows"][0]))["Recovery [%]"]
+    assert recovery == "111.1 (retained > initial)"
+    assert "check the weights" in result["detail"][0]["extra"][0]
+
+
+def test_plausible_balance_has_no_flag():
+    report = call("/api/sieve_report", {"rows": ROWS, "initial_mass": "100"})
+    assert report["balance"]["retained_exceeds_initial"] is False

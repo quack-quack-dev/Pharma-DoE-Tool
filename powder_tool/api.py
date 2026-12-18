@@ -80,6 +80,7 @@ from .sieve import (
     _rows_to_lists,
     _xmax_and_mode,
     analyze_sieve_data,
+    balance_warning,
     load_sieve_csv,
 )
 
@@ -507,6 +508,7 @@ def run_sieve_report(inputs: dict) -> dict:
             "recovery_pct": None if bal is None else bal["recovery_pct"],
             "loss_pct": None if bal is None else bal["loss_pct"],
             "exceeds_loss_limit": False if bal is None else bool(bal["exceeds_loss_limit"]),
+            "retained_exceeds_initial": False if bal is None else bal["retained_exceeds_initial"],
         },
         "limit_header": ["Parameter", "Value", "Limit", "Status"],
         "limit_rows": limit_rows,
@@ -615,7 +617,11 @@ def run_compare(inputs: dict) -> dict:
             if bal is None:
                 row += ["N/A", "N/A", "N/A"]
             else:
-                rec_str = f"{bal['recovery_pct']:.1f}" + (" (>5% loss)" if bal["exceeds_loss_limit"] else "")
+                rec_str = f"{bal['recovery_pct']:.1f}"
+                if bal["retained_exceeds_initial"]:
+                    rec_str += " (retained > initial)"
+                elif bal["exceeds_loss_limit"]:
+                    rec_str += " (>5% loss)"
                 row += [f"{bal['initial']:.2f}", f"{bal['lost']:.2f}", rec_str]
         if has_ch:
             if "carr" not in fl:
@@ -719,7 +725,7 @@ def run_compare(inputs: dict) -> dict:
         t_head, t_rows = _table_from_dataframe(b["df"])
         extra: list[str] = []
         if b["bal"] is not None:
-            loss_warn = " [>5% Ph. Eur. 2.9.38 loss warning]" if b["bal"]["exceeds_loss_limit"] else ""
+            loss_warn = f" [{balance_warning(b['bal'])}]" if balance_warning(b["bal"]) else ""
             extra.append(
                 f"Initial {b['bal']['initial']:.2f} g | lost {b['bal']['lost']:.2f} g | "
                 f"recovery {b['bal']['recovery_pct']:.1f} %{loss_warn}"

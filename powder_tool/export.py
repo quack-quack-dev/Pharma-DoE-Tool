@@ -10,6 +10,7 @@ import json
 import re
 import zipfile
 
+from .sieve import balance_warning
 from .numeric import parse_finite_float
 
 
@@ -52,7 +53,7 @@ def _meta_lines(
         f" | relative span: {metrics['relative_span']:.3f} | retained mass: {metrics['total_mass_g']:.2f} g",
     ]
     if bal is not None:
-        loss_flag = " [>5% Ph. Eur. 2.9.38 loss warning]" if bal["exceeds_loss_limit"] else ""
+        loss_flag = f" [{balance_warning(bal)}]" if balance_warning(bal) else ""
         lines.append(
             f"Initial mass: {bal['initial']:.2f} g | lost: {bal['lost']:.2f} g"
             f" | recovery: {bal['recovery_pct']:.1f} %{loss_flag}"

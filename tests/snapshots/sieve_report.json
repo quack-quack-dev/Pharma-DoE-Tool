@@ -5,7 +5,8 @@
   "loss_pct": 41.9,
   "lost": 41.9,
   "recovery_pct": 58.1,
-  "retained": 58.1
+  "retained": 58.1,
+  "retained_exceeds_initial": false
  },
  "limit_header": [
   "Parameter",

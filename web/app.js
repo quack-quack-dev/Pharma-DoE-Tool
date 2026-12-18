@@ -960,11 +960,11 @@
         "<td>" + b.recovery_pct.toFixed(1) + "</td>" +
         "<td>" + (b.exceeds_loss_limit
           ? '<span class="badge badge-poor">Exceeds 5% loss limit</span>'
-          : (b.lost < 0
+          : (b.retained_exceeds_initial
             ? '<span class="badge badge-warn">Check weights (retained &gt; initial)</span>'
             : '<span class="badge badge-good">Within 5% limit</span>')) +
         "</td></tr></tbody></table></div>";
-      if (b.lost < 0) {
+      if (b.retained_exceeds_initial) {
         html += '<p class="field-hint">Retained mass exceeds the initial mass &mdash; please check the weights.</p>';
       } else if (b.exceeds_loss_limit) {
         html += '<p class="field-hint">Warning: Powder loss (' + b.loss_pct.toFixed(1) + '%) exceeds the 5% analytical sieving limit specified in Ph. Eur. 2.9.38.</p>';

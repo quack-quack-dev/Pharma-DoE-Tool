@@ -503,7 +503,19 @@ def _compute_powder_balance(retained_g: float, initial_g: float | None) -> dict 
         "loss_pct": loss_pct,
         # Source: Ph. Eur. 2.9.38 — sieving mass loss should not exceed 5% of initial mass
         "exceeds_loss_limit": loss_pct > PH_EUR_MAX_SIEVING_LOSS_PCT,
+        # More powder on the sieves than was put in is impossible: a weighing or typing mistake.
+        # The results are still shown, with a warning, because the sieve data itself may be right.
+        "retained_exceeds_initial": lost_g < 0.0,
     }
+
+
+def balance_warning(bal: dict) -> str:
+    """Returns the warning text for a powder balance, or "" when it is plausible."""
+    if bal["retained_exceeds_initial"]:
+        return "retained mass is larger than the initial mass: check the weights"
+    if bal["exceeds_loss_limit"]:
+        return ">5% Ph. Eur. 2.9.38 loss warning"
+    return ""
 
 
 def _collect_limit_values(metrics: dict, bal: dict | None, flow: dict | None = None) -> dict:
