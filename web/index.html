@@ -14,7 +14,7 @@
     <div class="header-inner">
       <div class="header-brand">
         <h1>Group 5 &mdash; Powder Characterization Tool</h1>
-        <p class="subtitle">Statistics &amp; DoE &middot; HHU D&uuml;sseldorf &middot; Ph. Eur. 2.9.16 / 2.9.34 / 2.9.36 / 2.9.38 &amp; ISO 9276-1</p>
+        <p class="subtitle">Statistics &amp; DoE &middot; HHU D&uuml;sseldorf &middot; Ph. Eur. 2.9.16, 2.9.34, 2.9.36, 2.9.38 &amp; ISO 9276-1</p>
       </div>
       <div class="header-actions">
         <span class="status-pill" aria-label="Application status">
@@ -47,7 +47,7 @@
         <div class="card-header">
           <div>
             <h2>Particle Size Distribution by Sieving</h2>
-            <p class="card-desc">Enter sieve weights from largest mesh aperture (top sieve) down to the pan (0 &micro;m), or import a CSV file.</p>
+            <p class="card-desc">Enter sieve weights from largest mesh aperture (top sieve) down to the pan (0 &micro;m), or upload a CSV file.</p>
           </div>
         </div>
 
@@ -84,7 +84,7 @@
           <table class="data-table editable-table" id="sieve-input-table">
             <thead>
               <tr>
-                <th>Stage</th>
+                <th>Sieve</th>
                 <th>Mesh Size [&micro;m]</th>
                 <th>Empty Sieve [g]</th>
                 <th>Sieve + Residue [g]</th>
@@ -106,7 +106,7 @@
           <div class="form-field">
             <label for="sieve-initial">Initial Sample Mass [g]</label>
             <input type="text" id="sieve-initial" inputmode="decimal" placeholder="e.g. 100.0">
-            <span class="field-hint">Enables powder retained vs. lost balance and Ph. Eur. 2.9.38 (&le; 5% loss) check.</span>
+            <span class="field-hint">Enables powder retained vs. lost balance and Ph. Eur. 2.9.38 (&le; 5 % loss) check.</span>
           </div>
         </div>
         <details class="opt-details">
@@ -158,7 +158,7 @@
             <span class="kpi-value" id="sieve-ans-span">&mdash;</span>
           </div>
           <div class="kpi-card">
-            <span class="kpi-label">Relative Span [&minus;]</span>
+            <span class="kpi-label">Relative Span [-]</span>
             <span class="kpi-value" id="sieve-ans-relspan">&mdash;</span>
           </div>
           <div class="kpi-card">
@@ -226,7 +226,8 @@
         <div class="form-grid form-grid-2">
           <div class="form-field">
             <label for="cmp-xmax">Upper Size Limit x<sub>max</sub> [&micro;m]</label>
-            <input type="text" id="cmp-xmax" inputmode="decimal" value="2000">
+            <input type="text" id="cmp-xmax" inputmode="decimal" value="2000" placeholder="e.g. 2000">
+            <span class="field-hint">Assumed upper bound above top sieve (must exceed largest mesh size).</span>
           </div>
           <div class="form-field">
             <label for="cmp-interp">Quantile Interpolation Mode</label>
@@ -234,6 +235,7 @@
               <option value="linear" selected>Linear (Ph. Eur. 2.9.38)</option>
               <option value="log">Logarithmic (ISO 9276-1)</option>
             </select>
+            <span class="field-hint">Interpolation applied on cumulative undersize curve Q<sub>3</sub>(x).</span>
           </div>
         </div>
         <div id="cmp-limits-slot"></div>
@@ -294,14 +296,14 @@
     <!-- =================================================================== -->
     <section id="panel-flowability" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-flowability">
       <div class="fl-head">
-        <h2 class="fl-title">Flowability calculations</h2>
+        <h2 class="fl-title">Flowability Calculations</h2>
         <div class="toolbar fl-tools">
           <button type="button" id="fl-btn-example" class="btn btn-secondary">Load example</button>
           <label class="btn btn-secondary file-label">
-            Import CSV
+            Upload Flowability CSV
             <input type="file" id="fl-csv-input" accept=".csv,text/csv" hidden>
           </label>
-          <button type="button" id="fl-btn-export-all" class="btn btn-primary">Export</button>
+          <button type="button" id="fl-btn-export-all" class="btn btn-primary">Export all batches as CSV</button>
         </div>
       </div>
 
@@ -354,10 +356,7 @@
         </section>
 
         <section class="card fl-result" aria-label="Result">
-          <div class="fl-result-head">
-            <h3 id="fl-result-title">Results</h3>
-            <span class="field-hint" id="fl-source-result"></span>
-          </div>
+          <h3 id="fl-result-title">Results</h3>
           <span class="fl-k">Ph. Eur. 2.9.36 relative ranking. Diamond = mean (from 2 runs) / bar = &plusmn; SD (from 3 runs) / dots = runs</span>
           <div class="fl-row" aria-hidden="true">
             <span class="fl-lab"></span>

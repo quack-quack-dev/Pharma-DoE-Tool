@@ -627,12 +627,12 @@
   // Builds the badge of the powder-loss check; the server decides which of the three cases applies.
   function lossCheckBadgeHtml(balance) {
     if (balance.exceeds_loss_limit) {
-      return '<span class="badge badge-poor">Exceeds 5% loss limit</span>';
+      return '<span class="badge badge-poor">Exceeds 5 % loss limit</span>';
     }
     if (balance.retained_exceeds_initial) {
       return '<span class="badge badge-warn">Check weights (retained &gt; initial)</span>';
     }
-    return '<span class="badge badge-good">Within 5% limit</span>';
+    return '<span class="badge badge-good">Within 5 % limit</span>';
   }
 
   // Builds the bar and the table that show how much powder was retained and how much was lost.
@@ -651,7 +651,7 @@
       "</div>" +
       '<div class="table-scroll"><table class="data-table"><thead><tr>' +
       "<th>Initial mass [g]</th><th>Retained [g]</th><th>Lost [g]</th><th>Recovery [%]</th>" +
-      "<th>Ph. Eur. 2.9.38 Loss Check (&le; 5%)</th>" +
+      "<th>Ph. Eur. 2.9.38 Loss Check (&le; 5 %)</th>" +
       "</tr></thead><tbody><tr>" +
       "<td>" + balance.initial.toFixed(2) + "</td>" +
       "<td>" + balance.retained.toFixed(2) + "</td>" +
@@ -663,7 +663,7 @@
       html += '<p class="field-hint">Retained mass exceeds the initial mass &mdash; please check the weights.</p>';
     } else if (balance.exceeds_loss_limit) {
       html += '<p class="field-hint">Warning: Powder loss (' + balance.loss_pct.toFixed(1) +
-        "%) exceeds the 5% analytical sieving limit specified in Ph. Eur. 2.9.38.</p>";
+        " %) exceeds the 5 % analytical sieving limit specified in Ph. Eur. 2.9.38.</p>";
     }
     return html;
   }
@@ -1430,7 +1430,7 @@
    * ===================================================================== */
 
   // The three tests. keys: names of the run values sent to the server.
-  // heads: column headers as [symbol, subscript, unit text]. source: reference shown below the tables.
+  // heads: column headers as [symbol, subscript, unit text]. source: reference shown once, below the run table.
   const FLOW_TESTS = {
     density: {
       keys: ["m", "v0", "vf"],
@@ -1564,7 +1564,7 @@
       const isSelected = batchIndex === flowState.selectedIndex;
       return '<button type="button" class="fl-chip' + (isSelected ? " active" : "") + '" data-batch="' + batchIndex +
         '" aria-pressed="' + (isSelected ? "true" : "false") + '">' + escapeHtml(flowBatchName(batch, batchIndex)) +
-        ' <span class="fl-n">n=' + validRuns + "</span></button>";
+        ' <span class="fl-n">n = ' + validRuns + "</span></button>";
     }).join("") + '<button type="button" class="fl-chip fl-chip-new" id="fl-btn-new">+ New batch</button>';
   }
 
@@ -1599,7 +1599,6 @@
       return flowRunRowHtml(run, runIndex, test, batchResult);
     }).join("");
     $("fl-source-meas").textContent = FLOW_TESTS[flowState.test].source;
-    $("fl-source-result").textContent = FLOW_TESTS[flowState.test].source;
     document.querySelectorAll("#fl-tests button").forEach(function (button) {
       const isChosen = button.getAttribute("data-test") === flowState.test;
       button.classList.toggle("active", isChosen);

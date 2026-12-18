@@ -19,7 +19,7 @@ Same features and same numbers as v1.3, in a smaller and clearer codebase:
 - `Group_5_tool.py` is a 46-line start file. The Python code lives in `powder_tool/` (about 4,200 lines, one topic per file), the page in `web/`, Plotly.js in `vendor/`.
 - The twelve bugs B1 to B12 from `REFACTOR_PLAN.md` are fixed.
 - Dead code, self-defence code and the duplicated formulas are gone: each formula and each Ph. Eur. class limit exists once.
-- `tests/` holds 226 tests: snapshots of every calculation, hand-calculated formulas, the `AGENTS.md` rules, bad input, and the web server.
+- `tests/` holds 279 tests (226 after the refactor, 53 for the orifice modes): snapshots of every calculation, hand-calculated formulas, the `AGENTS.md` rules, bad input, and the web server.
 - Every scientific `# Source:` comment was kept. Comments that named no science became plain comments.
 
 ## Final checks on 2026-12-18
@@ -96,6 +96,50 @@ The user decided all four on 2026-12-18. Tests are in `tests/test_flowability.py
 
 **The page does not show `warnings`.** A yellow warning box for both tabs was built and checked in a browser, and then removed again at the user's request on the same day. For points 3 and 4 the page is therefore silent at the moment: a batch with V_f > V_0 shows "N/A" without a reason on the page. The user has not yet said how this should be shown, or whether the flowability values should stay in the Sieve Comparison tab at all. Ask before building a new message.
 
+## Orifice test with three modes (2026-12-18)
+
+In the Flowability Calculations tab the Orifice test has a choice "Input mode" with three options, visible at the same time: **Mass constant** (mass once above the run table, default 100 g, time per run), **Time constant** (time once, default 10 s, mass per run) and **Free input** (both per run, as before). The mode belongs to the batch.
+
+- **One formula.** In a constant mode the server writes the constant into every run that has a reading (`runs_with_orifice_constant` in `powder_tool/flowability.py`) and then evaluates the runs like free input with `flow_time_per_100g`. There is no second formula. The result in every mode is the flow time per 100 g (Ph. Eur. 2.9.16); no mass flow rate in g/s and no flow class is shown.
+- **Source.** The two defaults (`web/app.js`) and the one-decimal reading (`ORIFICE_READING_DECIMALS`) carry `Source: Ph. Eur. 2.9.36 (Flow through an orifice)`, from the passage the user quoted. No table or page number.
+- **Nearest tenth.** In the two constant modes a reading with more than one decimal is refused with a message that names the run; the run is left out. Nothing is rounded. Free input has no such rule. The constant itself may have any number of decimals.
+- **Bad constant.** A missing, unreadable, zero or negative constant gives one message that names the field ("Orifice constant mass" / "Orifice constant time"); the orifice test of that batch is not evaluated, the other tests are. An empty constant without any reading gives no message.
+- **New batch.** A new, empty batch ("+ New batch", the batch at start) starts in Mass constant with 100 g. A batch from a CSV file has the mode of its file; a file without a mode (every old file, the example) is Free input.
+- **Switching the mode** deletes nothing. A value that is not a column in the new mode is kept and comes back with its mode. Switching from a constant mode to Free input writes the constant into the runs that have a reading and no value of their own there.
+- **CSV.** The per-batch export ("Export as CSV") has a new column `orifice mode` (`free`, `mass`, `time`); in a constant mode the constant stands in every run that has a reading. **This file can now be imported again** (before, it could not: other column names and result blocks below the runs). The import file accepts the optional column `orifice_mode`; with `mass` or `time` the constant is read from `orifice_mass_g` / `orifice_time_s` and must be the same in every line of the batch. The summary export of all batches holds no runs and cannot be imported.
+- **Snapshots.** `flowability.json` (new column in `csv_runs`) and `flowability_import.json` (`"orifice_mode": "free"` per batch) changed. No calculated number changed.
+- **Tests.** `tests/test_orifice_modes.py` (53 tests): same result as the constant typed into every run, bad constants, one decimal, CSV round trip per mode, old files.
+- **Browser.** Checked in a headless Chrome: all three modes, bad constants, switching, export and re-import of each mode (the second export is identical to the first), run table without horizontal scrolling at 1440, 1280 and 1024 px in all three modes, no JavaScript error, no failed request.
+- The blind QA suite was not rerun after this change.
+
+## Consistency review of the page (2026-12-18)
+
+Fixed, page only (`web/`), no calculation, number or source text changed:
+
+- Heading "Flowability Calculations" written like its tab.
+- The source line of the Flowability tab is shown once, under the run table (before also beside the results title).
+- "Import CSV" is "Upload Flowability CSV", like "Upload Sieve CSV" in the other tabs; the sieve card says "upload a CSV file".
+- "Export" at the top of the Flowability tab is "Export all batches as CSV" (it was not clear how it differs from "Export as CSV" of one batch).
+- Per cent with a space everywhere on the page ("5 %", as in "58.1 %").
+- The first column of the sieve input table is "Sieve", like in the summary table (before "Stage").
+- "n = 4" on the batch buttons, like "n = 3" elsewhere.
+- The standards in the page header are separated like in the footer.
+- The Sieve Comparison tab shows the same two hints under x_max and the interpolation mode as the Sieve Analysis tab.
+- "Relative Span [-]" in the result box, like "[-]" in the tables.
+
+Judgment calls, **not changed, waiting for the user**:
+
+1. Capital letters: the two sieve tabs use Title Case for buttons and headings, the Flowability tab and the result headings of the comparison use sentence case ("Load example", "Add run", "All batches", "Reference batch"). Table headers differ too ("Mesh Size" in the input table, "Mesh size" in the summary).
+2. Button styles: "+ Add Sieve Row" and "Clear List" are purple, "Add run" and "Clear" grey; the primary button is the main action in the sieve tabs and "Export" in the Flowability tab; the ZIP downloads have their own large green style.
+3. "Plots" or "graphs": "Download Plots + Metadata (ZIP)" and "Download All Graphs (ZIP)" for the same kind of file. "Sample" or "example" for the built-in data.
+4. Units: "[µm]" in the sieve tabs, "in g" in the run table, none in the header of "All batches".
+5. The Hausner ratio has 3 decimals on the scale and 2 in the "All batches" table.
+6. A missing value is "—" in two tabs and "N/A" in the comparison table (belongs to the undecided `warnings` question).
+7. Layout of the Flowability tab: heading outside a card and no description; the two sieve tabs have the heading and a description inside the first card. The Experiment Guide is open in the Sieve Analysis tab, closed in the Flowability tab and missing in the comparison.
+8. Sources: inside hints and select options in the sieve tabs, a "Source:" line in the Flowability tab, inside a heading for the summary table after a calculation.
+9. Texts that come from Python and are also in exports and snapshots: "Cumulative undersize Q3 - all batches" (plain hyphen, no subscript), "(>5% loss)", "Relative Span [−]" in the report.
+10. Where errors appear: above the toolbar in the Sieve Analysis tab (can be outside the visible part), under the heading and under the run table in the Flowability tab.
+
 ## Open points
 
 These were found but not changed, because each one changes what the user sees and should be decided first. The numbers are the old ones; 1 to 4 are decided (see above).
@@ -132,13 +176,13 @@ Not tested:
 
 ## How to continue in a new session
 
-1. Read this file and `REFACTOR_PLAN.md`. All work of the refactor is committed on `KIIA-refactor-cleanup`; the working tree is clean.
+1. Read this file and `REFACTOR_PLAN.md`. All work is committed on `KIIA-refactor-cleanup`, including the orifice modes and the consistency fixes of 2026-12-18 (two commits, see the two sections above "Open points"); the working tree is clean.
 2. Set up Python once. The system Pythons on the development Mac have none of the packages:
 
    ```bash
    python3 -m venv .venv
    .venv/bin/pip install numpy pandas matplotlib -r requirements-dev.txt
-   .venv/bin/python -m pytest            # expected: 226 passed
+   .venv/bin/python -m pytest            # expected: 279 passed
    .venv/bin/python Group_5_tool.py      # starts the tool
    ```
 
