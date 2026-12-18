@@ -393,7 +393,9 @@ def run_flowability(inputs: dict) -> dict:
                      "d [mm]", "orifice m [g]", "orifice t [s]", "t100 [s/100 g]"]]
         for r_idx, run in enumerate(batch.get("runs", []), start=1):
             run = run if isinstance(run, dict) else {}
-            runs_csv.append([name, r_idx] + [str(run.get(k, "") or "").strip() for k, _ in FLOW_RUN_FIELDS]
+            # A missing value becomes an empty cell; the number 0 stays "0"
+            cells = ["" if run.get(k) is None else str(run[k]).strip() for k, _ in FLOW_RUN_FIELDS]
+            runs_csv.append([name, r_idx] + cells
                             + [_flow_fmt(res["t100_per_run"][r_idx - 1], 2)])
         for key, label in (("ci", "Carr index [%]"), ("hr", "Hausner ratio"), ("aor", "Angle of repose [deg]")):
             met = res["metrics"][key]

@@ -97,3 +97,10 @@ def test_hausner_ratio_classes(hausner_ratio, expected):
 ])
 def test_angle_of_repose_classes(angle, expected):
     assert classify_angle_of_repose(angle) == expected
+
+
+def test_a_measured_zero_is_exported_as_zero():
+    # Bug B3: a base height of 0 mm sent as a number was exported as an empty cell
+    batch = one_batch({"ht": 50, "hb": 0, "d": 100})
+    data_row = batch["csv_runs"].splitlines()[1]
+    assert data_row == "Test,1,,,,50,0,100,,,"
