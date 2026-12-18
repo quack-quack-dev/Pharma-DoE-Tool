@@ -96,7 +96,38 @@ Not tested:
 3. Start one built executable by hand on each system.
 4. Merge into `main` after approval.
 
-## Notes for the next session
+## How to continue in a new session
 
-- `pytest` needs a Python with `numpy`, `pandas`, `matplotlib` and `pytest`. The system Pythons on the development Mac have none of them; use a virtual environment.
+1. Read this file and `REFACTOR_PLAN.md`. All work of the refactor is committed on `KIIA-refactor-cleanup`; the working tree is clean.
+2. Set up Python once. The system Pythons on the development Mac have none of the packages:
+
+   ```bash
+   python3 -m venv .venv
+   .venv/bin/pip install numpy pandas matplotlib -r requirements-dev.txt
+   .venv/bin/python -m pytest            # expected: 212 passed
+   .venv/bin/python Group_5_tool.py      # starts the tool
+   ```
+
+   `.venv/` is ignored by git.
+3. Ask the user for the four decisions under "Open points" (points 1 to 4) before changing any of them.
+4. **Do not push.** On 2026-12-18 the user was asked whether to push `KIIA-refactor-cleanup` to GitHub and said no. Ask again before any push.
+
+### Repeating the blind QA
+
+The blind test suite lies outside the repository, in the folder `blind_qa/` next to the repository folder. To run it against the current code (about 8 minutes):
+
+```bash
+.venv/bin/python ../blind_qa/make_stripped_copy.py ../blind_qa/tool_copy
+cd ../blind_qa/tool_copy
+BLIND_TOOL_DIR="$PWD" ../../Pharma-DoE-Tool/.venv/bin/python -m pytest .. -q -rfx -p no:cacheprovider
+```
+
+Expected today: 14 failed, 171 passed, 4 xfailed. The 14 failures are explained under "Blind QA" above. A different result means that the behaviour changed.
+
+### Repeating the browser click-through
+
+It was done with Playwright scripts driving a headless Chrome. They were temporary and are not kept. The list under "Browser click-through" above says what to cover. The Claude Chrome extension did not answer during that session, so it was not used.
+
+## Notes
+
 - The remote is still `quack-quack-pimper/Pharma-DoE-Tool`. The earlier handoff says the account was renamed to `quack-quack-dev`; check the remote address before pushing.
