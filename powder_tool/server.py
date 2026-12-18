@@ -47,7 +47,15 @@ WEB_FILES = {
     "/style.css": ("style.css", "text/css; charset=utf-8"),
     "/app.js": ("app.js", "application/javascript; charset=utf-8"),
     "/graphs.css": ("graphs.css", "text/css; charset=utf-8"),
-    "/graphs.js": ("graphs.js", "application/javascript; charset=utf-8"),
+    "/graphs/core.js": ("graphs/core.js", "application/javascript; charset=utf-8"),
+    "/graphs/style.js": ("graphs/style.js", "application/javascript; charset=utf-8"),
+    "/graphs/figures.js": ("graphs/figures.js", "application/javascript; charset=utf-8"),
+    "/graphs/graph.js": ("graphs/graph.js", "application/javascript; charset=utf-8"),
+    "/graphs/graph-interaction.js": ("graphs/graph-interaction.js", "application/javascript; charset=utf-8"),
+    "/graphs/graph-inspector.js": ("graphs/graph-inspector.js", "application/javascript; charset=utf-8"),
+    "/graphs/export.js": ("graphs/export.js", "application/javascript; charset=utf-8"),
+    "/graphs/drawer.js": ("graphs/drawer.js", "application/javascript; charset=utf-8"),
+    "/graphs/api.js": ("graphs/api.js", "application/javascript; charset=utf-8"),
 }
 
 # Matplotlib must not draw two figures at the same time, so calculations run one after another.

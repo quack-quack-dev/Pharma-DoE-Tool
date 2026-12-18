@@ -4,13 +4,14 @@ answer instead of a crash, and only the tool's own page may send commands.
 """
 
 import json
+import re
 import threading
 import urllib.error
 import urllib.request
 
 import pytest
 
-from powder_tool.server import LocalHTTPServer, RequestHandler
+from powder_tool.server import LocalHTTPServer, RequestHandler, WEB_FILES
 
 
 @pytest.fixture(scope="module")
@@ -38,11 +39,19 @@ def post(url: str, body: bytes, headers: dict = None):
         return error.code, json.loads(error.read())
 
 
-@pytest.mark.parametrize("path", ["/", "/style.css", "/app.js", "/graphs.css", "/graphs.js"])
-def test_page_files_are_served(address, path):
-    status, data = get(address + path)
-    assert status == 200
-    assert len(data) > 1000
+def test_every_page_file_is_served(address):
+    for path in WEB_FILES:
+        status, data = get(address + path)
+        assert status == 200, path
+        assert len(data) > 1000, path
+
+
+def test_every_script_named_in_the_page_is_served(address):
+    page = get(address + "/")[1].decode("utf-8")
+    scripts = re.findall(r'<script src="([^"]+)"', page)
+    assert len(scripts) >= 3
+    for path in scripts:
+        assert get(address + path)[0] == 200, path
 
 
 def test_plotly_is_shipped_with_the_tool(address):

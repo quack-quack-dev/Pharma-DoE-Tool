@@ -56,7 +56,7 @@ jobs:
         run: |
           python -m compileall -q Group_5_tool.py powder_tool
           node --check web/app.js
-          node --check web/graphs.js
+          for script in web/graphs/*.js; do node --check "$script"; done
 
       - name: Build standalone offline executable with PyInstaller
         shell: bash
