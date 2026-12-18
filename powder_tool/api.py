@@ -83,6 +83,7 @@ from .sieve import (
     analyze_sieve_data,
     balance_warning,
     load_sieve_csv,
+    suggested_x_max,
 )
 
 
@@ -316,6 +317,8 @@ def run_read_sieve_csv(inputs: dict) -> dict:
         "ok": True,
         "rows": rows,
         "initial_mass": None if initial_mass is None else _format_input_float(initial_mass),
+        # The page raises its "upper size limit" field to this value if the file has larger sieves
+        "x_max_um": _format_input_float(suggested_x_max(mesh[0])),
         "formulation": details,
     }
 

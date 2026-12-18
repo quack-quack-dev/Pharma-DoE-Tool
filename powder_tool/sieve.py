@@ -175,6 +175,14 @@ def validate_sieve_data(
     }
 
 
+def suggested_x_max(coarsest_sieve_um: float) -> float:
+    """
+    Upper size limit that fits a sieve stack: the default 2000 µm, or 25 % above
+    the coarsest sieve when that sieve is too large for the default.
+    """
+    return max(DEFAULT_X_MAX_UM, coarsest_sieve_um * 1.25)
+
+
 def load_sieve_csv(csv_text: str) -> tuple[list[float], list[float], list[float]]:
     """
     Parses and validates a sieve analysis CSV string containing columns
@@ -194,7 +202,7 @@ def load_sieve_csv(csv_text: str) -> tuple[list[float], list[float], list[float]
         full_list.append(parse_finite_float(row["full_g"], f"CSV line {line_no} 'full_g'"))
 
     # Source: Ph. Eur. 2.9.38 / ISO 9276-1 — ensure upper boundary strictly exceeds coarsest sieve aperture without ULP collapse
-    x_max_auto = max(DEFAULT_X_MAX_UM, mesh_list[0] * 1.25)
+    x_max_auto = suggested_x_max(mesh_list[0])
     if not math.isfinite(x_max_auto):
         raise ValueError(
             f"Coarsest mesh size ({mesh_list[0]} µm) is too large to compute a finite upper boundary x_max_um."

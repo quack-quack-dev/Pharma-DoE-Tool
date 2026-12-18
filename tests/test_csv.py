@@ -40,3 +40,20 @@ def test_semicolon_flowability_file_is_read_like_the_comma_file():
     normal_result = call("/api/flowability", {"batches": normal_batches})["batches"]
     german_result = call("/api/flowability", {"batches": german_batches})["batches"]
     assert [b["metrics"] for b in german_result] == [b["metrics"] for b in normal_result]
+
+
+# ----- Bug B9: a file with sieves of 2000 µm or more loaded fine, then "Calculate" failed -----
+
+LARGE_SIEVES = "mesh_um,empty_g,full_g\n2500,100,110\n1000,100,140\n0,100,150\n"
+
+
+def test_upload_suggests_an_upper_size_limit_that_fits_the_file():
+    answer = call("/api/read_sieve_csv", {"text": LARGE_SIEVES})
+    assert answer["x_max_um"] == "3125"       # 25 % above the 2500 µm sieve
+    result = call("/api/sieve", {"rows": answer["rows"], "x_max_um": answer["x_max_um"]})
+    assert result["ok"] is True
+
+
+def test_usual_sieve_stack_keeps_the_default_limit():
+    answer = call("/api/read_sieve_csv", {"text": sample_text("sieve_PD01.csv")})
+    assert answer["x_max_um"] == "2000"

@@ -220,6 +220,22 @@
     }
   }
 
+  // The upper size limit must be larger than the coarsest sieve. If an uploaded
+  // file has larger sieves than the current limit allows, raise it and say so.
+  function fitUpperSizeLimit(coarsestSieve, suggestedLimit) {
+    const field = $("sieve-xmax");
+    const note = $("sieve-xmax-note");
+    const current = Number(field.value.trim().replace(",", "."));
+    if (current > Number(coarsestSieve)) {
+      note.classList.add("hidden");
+      return;
+    }
+    field.value = suggestedLimit;
+    note.textContent = "Raised to " + suggestedLimit + " µm, because the uploaded file contains a " +
+      coarsestSieve + " µm sieve.";
+    note.classList.remove("hidden");
+  }
+
   function handleSieveCsvUpload(event) {
     const file = event.target.files && event.target.files[0];
     event.target.value = "";
@@ -232,6 +248,7 @@
         const text = String(e.target.result || "");
         const data = await postJson("/api/read_sieve_csv", { text: text });
         setSieveTableRows(data.rows);
+        fitUpperSizeLimit(data.rows[0][0], data.x_max_um);
 
         const initEl = $("sieve-initial");
         if (initEl) {
@@ -1006,6 +1023,7 @@
     }
   }
 
+  const MAX_COMPARE_FILES = 10;   // same limit as MAX_BATCH_FILES on the server
   let cmpFiles = [];
   let cmpGraph = null;
   const cmpStore = { combined: [], individual: [], detail: [] };
@@ -1366,7 +1384,14 @@
       clearError("compare");
       try {
         const added = await readUploadedCsvFiles(selected);
-        cmpFiles = cmpFiles.concat(added).slice(0, 10);
+        e.target.value = "";
+        if (cmpFiles.length + added.length > MAX_COMPARE_FILES) {
+          showError("compare", "At most " + MAX_COMPARE_FILES + " files can be compared at once. " +
+            cmpFiles.length + " file(s) are already loaded, so the " + added.length +
+            " selected file(s) were not added.");
+          return;
+        }
+        cmpFiles = cmpFiles.concat(added);
         renderCompareFileList();
         e.target.value = "";
         setCompareStatus(added.length + " file(s) loaded - comparing ...");
