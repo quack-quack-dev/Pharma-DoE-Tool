@@ -286,6 +286,14 @@ class RequestHandler(BaseHTTPRequestHandler):
         if not isinstance(inputs, dict):
             self.send_error_json(400, "JSON request body must be a JSON object.")
             return None
+        # JSON can spell a character as "\ud83d\ude00". Only one half of such a pair is not a
+        # character and could not be written to a file later, so it is refused here.
+        if "\\ud" in text.lower():
+            try:
+                json.dumps(inputs, ensure_ascii=False).encode("utf-8")
+            except UnicodeEncodeError:
+                self.send_error_json(400, "The request contains a damaged character in a text field.")
+                return None
         return inputs
 
     def log_message(self, format: str, *args) -> None:

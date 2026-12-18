@@ -154,3 +154,11 @@ def test_a_damaged_report_zip_gives_a_readable_error(address):
     assert status == 200
     assert answer["ok"] is False
     assert "ZIP" in answer["error"]
+
+
+def test_half_a_character_in_a_text_gives_a_readable_error(address):
+    # "\ud800" is only one half of a two-part character and cannot be written to a file
+    body = b'{"rows": [[1000, 100, 110], [0, 100, 160]], "formulation": {"Formulation": "\\ud800"}}'
+    status, answer = post(address + "/api/sieve_report", body)
+    assert status == 400
+    assert "character" in answer["error"]
