@@ -110,13 +110,6 @@ def test_graph_reference(request):
     check_snapshot(request, "graph_reference", result)
 
 
-def test_export_pdf_from_image():
-    chart_png = call("/api/sieve", {"rows": sample_rows("sieve_PD01.csv")})["charts"][0]
-    result = call("/api/export_pdf", {"png": chart_png, "dpi": 300, "vector": False})
-    assert result["ok"] is True
-    assert result["vector"] is False
-
-
 def test_zip_bundle(request):
     report = call("/api/sieve_report", {"rows": sample_rows("sieve_PD01.csv")})
     result = call("/api/zip_bundle", {

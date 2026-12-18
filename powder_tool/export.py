@@ -158,7 +158,10 @@ def run_export_pdf(inputs: dict) -> dict:
         png_bytes = base64.b64decode(png_b64, validate=True)
     except (ValueError, TypeError) as exc:
         raise ValueError("PNG fallback image is not valid base64.") from exc
-    pdf = _pdf_from_png(png_bytes, dpi)
+    try:
+        pdf = _pdf_from_png(png_bytes, dpi)
+    except Exception as exc:  # Pillow raises several error types for damaged image files
+        raise ValueError(f"The graph image could not be read as a PNG file ({type(exc).__name__}).") from exc
     method = f"Pillow (raster, {dpi:g} dpi)"
     if notes:
         method += " — vector converter unavailable: " + "; ".join(notes)
