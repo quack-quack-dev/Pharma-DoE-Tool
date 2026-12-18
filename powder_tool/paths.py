@@ -1,53 +1,57 @@
-"""Where the tool finds its own folders (next to the script, or inside the packaged executable)."""
+"""
+Where the tool finds its own folders.
+
+The tool runs in two ways: as a Python script (Group_5_tool.py) or as a
+packaged executable built with PyInstaller. In both cases every folder is
+found relative to the running program, never through a fixed absolute path
+(AGENTS.md rule 2).
+"""
 
 from __future__ import annotations
 
-from pathlib import Path
 import sys
+from pathlib import Path
+
+# This file lies in powder_tool/, one level below the start file Group_5_tool.py
+PROJECT_DIR = Path(__file__).resolve().parent.parent
 
 
-def _get_executable_base_dir() -> Path:
+def executable_base_dir() -> Path:
     """
-    Resolves the external directory containing the running script or frozen binary.
-    If executed from inside a macOS .app bundle (.../Name.app/Contents/MacOS/binary),
-    resolves to the parent folder beside Name.app so optional external media/ folders
-    placed next to the application are discovered automatically.
+    Returns the folder a user sees the program in: the folder of Group_5_tool.py,
+    or the folder of the packaged executable. A media/ folder placed there is found.
     """
-    # Source: Python Standard Library (pathlib, sys) & PyInstaller Runtime Information (sys.frozen)
-    if getattr(sys, "frozen", False):
-        exe_dir = Path(sys.executable).resolve().parent
-        if (
-            exe_dir.name == "MacOS"
-            and exe_dir.parent.name == "Contents"
-            and exe_dir.parent.parent.suffix.lower() == ".app"
-        ):
-            return exe_dir.parent.parent.parent
-        return exe_dir
-    # This file lies in powder_tool/, one level below the start file Group_5_tool.py
-    return Path(__file__).resolve().parent.parent
-
-
-def _get_bundled_media_dir() -> Path | None:
-    """
-    Returns the bundled media/ directory extracted by PyInstaller (sys._MEIPASS / 'media')
-    when running as a frozen executable, or None in standard Python script mode.
-    """
-    # Source: PyInstaller Bootloader Specification (sys._MEIPASS temporary bundle root)
+    # PyInstaller sets sys.frozen in a packaged executable
     if not getattr(sys, "frozen", False):
+        return PROJECT_DIR
+
+    executable_dir = Path(sys.executable).resolve().parent
+    # A macOS app is a folder: Name.app/Contents/MacOS/<program>. The user sees the folder around Name.app.
+    inside_mac_app = (
+        executable_dir.name == "MacOS"
+        and executable_dir.parent.name == "Contents"
+        and executable_dir.parent.parent.suffix.lower() == ".app"
+    )
+    if inside_mac_app:
+        return executable_dir.parent.parent.parent
+    return executable_dir
+
+
+def bundled_media_dir() -> Path | None:
+    """Returns the media/ folder packed into the executable, or None when running as a script."""
+    # A packaged executable unpacks its files into a temporary folder named in sys._MEIPASS
+    unpacked_dir = getattr(sys, "_MEIPASS", None)
+    if not getattr(sys, "frozen", False) or not unpacked_dir:
         return None
-    meipass = getattr(sys, "_MEIPASS", None)
-    if not meipass:
-        return None
-    return Path(meipass).resolve() / "media"
+    return Path(unpacked_dir).resolve() / "media"
 
 
 def get_resource_dir(name: str) -> Path:
     """
     Returns a folder that belongs to the tool itself (web/, vendor/, sample_data/):
-    next to Group_5_tool.py, or inside the PyInstaller bundle (sys._MEIPASS) when
-    running as a packaged executable.
+    next to Group_5_tool.py, or inside the packaged executable.
     """
-    meipass = getattr(sys, "_MEIPASS", None)
-    if getattr(sys, "frozen", False) and meipass:
-        return Path(meipass).resolve() / name
-    return Path(__file__).resolve().parent.parent / name
+    unpacked_dir = getattr(sys, "_MEIPASS", None)
+    if getattr(sys, "frozen", False) and unpacked_dir:
+        return Path(unpacked_dir).resolve() / name
+    return PROJECT_DIR / name

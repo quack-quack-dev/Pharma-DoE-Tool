@@ -1,53 +1,20 @@
-"""Finds the explanatory pictures and videos in the media/ folder."""
+"""
+Finds the explanatory pictures, videos and PDF files in the media/ folder.
+
+The web page asks for the list of files (`list_available_media`) and then loads
+single files (`resolve_media_file`). A missing media/ folder is not an error:
+the page then simply shows no pictures.
+"""
 
 from __future__ import annotations
 
 from pathlib import Path
-from urllib.parse import quote
-from urllib.parse import unquote
-import sys
+from urllib.parse import quote, unquote
 
-from .paths import _get_bundled_media_dir, _get_executable_base_dir
+from .paths import bundled_media_dir, executable_base_dir
 
-
-def _resolve_default_media_dir() -> Path:
-    """
-    Resolves the default media/ directory dynamically relative to the script or
-    PyInstaller executable: prefers an external media/ folder beside the binary
-    when present, falling back to bundled sys._MEIPASS/media in frozen mode.
-    """
-    # Source: Group 5 Dynamic Relative Path & Offline Bundle Specification (Rule #2)
-    external_media = _get_executable_base_dir() / "media"
-    try:
-        if external_media.is_dir():
-            return external_media
-    except OSError:
-        pass
-
-    bundled_media = _get_bundled_media_dir()
-    if bundled_media is not None:
-        try:
-            if bundled_media.is_dir():
-                return bundled_media
-        except OSError:
-            pass
-
-    return external_media
-
-
-# Source: Python Standard Library (pathlib) & PyInstaller Runtime Specification — dynamic relative paths
-# Always resolves media/ relative to the script or executable (never hardcoded absolute paths).
-SCRIPT_DIR: Path = _get_executable_base_dir()
-
-
-MEDIA_DIR: Path = _resolve_default_media_dir()
-
-
-_INITIAL_MEDIA_DIR: Path = MEDIA_DIR
-
-
-# Source: IANA Media Types (RFC 6838) — offline MIME mapping for external media/ assets
-ALLOWED_MEDIA_TYPES: dict[str, str] = {
+# File endings that may be shown, with the content type the browser needs
+ALLOWED_MEDIA_TYPES = {
     ".svg": "image/svg+xml; charset=utf-8",
     ".png": "image/png",
     ".jpg": "image/jpeg",
@@ -59,137 +26,110 @@ ALLOWED_MEDIA_TYPES: dict[str, str] = {
     ".pdf": "application/pdf",
 }
 
+VIDEO_SUFFIXES = (".mp4", ".webm")
 
+# A file belongs to an experiment when its name starts with one of these words,
+# or when it lies in a folder with one of these names.
 # Source: Group 5 Experiment Module Mapping (Ph. Eur. 2.9.16, 2.9.34, 2.9.36, 2.9.38)
-EXPERIMENT_MEDIA_PREFIXES: dict[str, tuple[str, ...]] = {
+EXPERIMENT_MEDIA_PREFIXES = {
     "sieve": ("sieve_analysis", "sieve"),
     "carr": ("carr_hausner", "carr", "density", "hausner"),
     "angle": ("angle_of_repose", "angle", "repose"),
     "flow": ("orifice_flow", "flow_rate", "orifice", "flow"),
-    "batch": ("batch_flowability", "batch"),
 }
 
 
-def _media_kind_for_suffix(suffix: str) -> str:
-    """Maps a validated lowercase file extension to a UI rendering category."""
-    if suffix in (".mp4", ".webm"):
-        return "video"
-    if suffix == ".pdf":
-        return "pdf"
-    return "image"
-
-
-def _humanize_media_label(rel_posix: str) -> str:
-    """Creates a clean display label from a relative media path."""
-    stem = Path(rel_posix).stem.replace("_", " ").replace("-", " ").strip()
-    return " ".join(word.capitalize() for word in stem.split()) if stem else rel_posix
-
+# =============================================================================
+# Where the media files lie
+# =============================================================================
 
 def get_media_roots() -> list[Path]:
     """
-    Returns ordered candidate media/ root directories (highest priority first):
-      - If MEDIA_DIR was explicitly reassigned (e.g., in tests), uses [MEDIA_DIR].
-      - In frozen PyInstaller mode, checks external media/ beside the executable
-        (or beside the macOS .app bundle) first so optional user-added files override
-        or extend defaults, then falls back to bundled sys._MEIPASS/media so single-file
-        executables work 100% standalone with zero external folders.
-      - In standard Python script mode, checks [SCRIPT_DIR / 'media'].
+    Returns the folders that may hold media files, the most important first:
+    the media/ folder next to the script or executable (a user can add files
+    there), then the media/ folder packed into the executable.
     """
-    # Source: Group 5 Dynamic Relative Path & PyInstaller Packaging Specification (Rule #2)
-    if MEDIA_DIR != _INITIAL_MEDIA_DIR:
-        return [MEDIA_DIR]
+    roots = [executable_base_dir() / "media"]
+    bundled = bundled_media_dir()
+    if bundled is not None and bundled != roots[0]:
+        roots.append(bundled)
+    return roots
 
-    if getattr(sys, "frozen", False):
-        roots: list[Path] = []
-        external_media = _get_executable_base_dir() / "media"
-        roots.append(external_media)
-        bundled_media = _get_bundled_media_dir()
-        if bundled_media is not None and bundled_media != external_media:
-            roots.append(bundled_media)
-        return roots
 
-    return [_get_executable_base_dir() / "media"]
+def existing_media_roots() -> list[Path]:
+    """Returns those media folders that really exist, without doubles."""
+    existing = []
+    for root in get_media_roots():
+        try:
+            resolved = root.resolve()
+            if resolved.is_dir() and resolved not in existing:
+                existing.append(resolved)
+        except OSError:
+            continue
+    return existing
 
+
+def is_hidden(relative_path: Path) -> bool:
+    """True when the file or one of its folders starts with a dot (for example .DS_Store)."""
+    for part in relative_path.parts:
+        if part.startswith("."):
+            return True
+    return False
+
+
+# =============================================================================
+# Serving one file
+# =============================================================================
 
 def resolve_media_file(rel_path: str) -> tuple[Path, str] | None:
     """
-    Resolves a requested relative path strictly inside active media/ roots
-    (external media/ beside script/executable, falling back to bundled
-    sys._MEIPASS/media in PyInstaller frozen mode) without hardcoded absolute
-    paths. Blocks directory traversal, symlinks escaping media/, and disallowed
-    file extensions.
+    Finds the file for a requested path such as "sieve_analysis.svg".
+
+    Returns (full path, content type), or None when the file does not exist or
+    may not be shown. Only files inside a media folder with an allowed ending
+    are served; "../", absolute paths, backslashes and hidden files are refused.
     """
-    if not isinstance(rel_path, str) or not rel_path:
+    if not rel_path:
         return None
 
+    # The browser sends special characters encoded ("%2e%2e" is ".."), so decode before checking
     decoded = unquote(rel_path)
     if "\x00" in decoded or "\\" in decoded or decoded.startswith("/"):
         return None
-
-    rel_candidate = Path(decoded)
-    if rel_candidate.is_absolute() or ".." in rel_candidate.parts:
+    relative = Path(decoded)
+    if relative.is_absolute() or ".." in relative.parts or is_hidden(relative):
         return None
 
-    # Hide dotfiles / hidden path segments consistently with list_available_media()
-    if any(part.startswith(".") for part in rel_candidate.parts):
-        return None
-
-    for raw_root in get_media_roots():
+    for media_root in existing_media_roots():
         try:
-            media_root = raw_root.resolve()
-            if not media_root.is_dir():
-                continue
-            candidate = (media_root / rel_candidate).resolve()
-            # Strict containment check prevents any path traversal or symlink escape
+            candidate = (media_root / relative).resolve()
+            # Raises ValueError when a link leads out of the media folder
             candidate.relative_to(media_root)
+            if not candidate.is_file():
+                continue
         except (OSError, ValueError):
             continue
 
-        if not candidate.is_file():
-            continue
-
-        suffix = candidate.suffix.lower()
-        content_type = ALLOWED_MEDIA_TYPES.get(suffix)
-        if content_type is None:
-            continue
-
-        return candidate, content_type
-
+        content_type = ALLOWED_MEDIA_TYPES.get(candidate.suffix.lower())
+        if content_type is not None:
+            return candidate, content_type
     return None
 
 
-def list_available_media() -> dict:
+# =============================================================================
+# Listing all files
+# =============================================================================
+
+def find_media_files(media_roots: list[Path]) -> list[Path]:
     """
-    Scans active media/ directory roots dynamically relative to the running script
-    or PyInstaller bundle and categorizes discovered offline media files by
-    experiment tab. Never crashes if media/ is absent or unreadable.
+    Returns the relative paths of all media files in the given folders, sorted by name.
+    Hidden files and files with other endings are skipped. A file found in an
+    earlier folder hides a file with the same relative path in a later one.
     """
-    experiments: dict[str, list[dict]] = {key: [] for key in EXPERIMENT_MEDIA_PREFIXES}
-    all_files: list[dict] = []
-    valid_roots: list[Path] = []
-
-    for raw_root in get_media_roots():
+    found = {}  # lower-case relative path -> relative path
+    for media_root in media_roots:
         try:
-            resolved_root = raw_root.resolve()
-            if resolved_root.is_dir() and resolved_root not in valid_roots:
-                valid_roots.append(resolved_root)
-        except OSError:
-            continue
-
-    if not valid_roots:
-        return {
-            "ok": True,
-            "media_dir_exists": False,
-            "experiments": experiments,
-            "all_files": all_files,
-        }
-
-    seen_rel_paths: set[str] = set()
-    discovered_items: list[tuple[str, Path, Path]] = []
-
-    for media_root in valid_roots:
-        try:
-            entries = sorted(media_root.rglob("*"), key=lambda p: p.as_posix().lower())
+            entries = sorted(media_root.rglob("*"), key=lambda path: path.as_posix().lower())
         except OSError:
             entries = []
 
@@ -197,50 +137,71 @@ def list_available_media() -> dict:
             try:
                 if not entry.is_file():
                     continue
-                resolved = entry.resolve()
-                rel_path = resolved.relative_to(media_root)
+                # Raises ValueError when a link leads out of the media folder
+                relative = entry.resolve().relative_to(media_root)
             except (OSError, ValueError):
                 continue
-
-            # Skip hidden files or dotfiles (e.g., .DS_Store)
-            if any(part.startswith(".") for part in rel_path.parts):
+            if is_hidden(relative) or relative.suffix.lower() not in ALLOWED_MEDIA_TYPES:
                 continue
+            found.setdefault(relative.as_posix().lower(), relative)
 
-            suffix = resolved.suffix.lower()
-            if suffix not in ALLOWED_MEDIA_TYPES:
-                continue
+    return [found[name] for name in sorted(found)]
 
-            rel_posix = rel_path.as_posix()
-            dedup_key = rel_posix.lower()
-            if dedup_key in seen_rel_paths:
-                continue
-            seen_rel_paths.add(dedup_key)
-            discovered_items.append((rel_posix, rel_path, resolved))
 
-    discovered_items.sort(key=lambda tup: tup[0].lower())
+def media_kind(suffix: str) -> str:
+    """Says how the web page shows a file with this ending: "image", "video" or "pdf"."""
+    if suffix in VIDEO_SUFFIXES:
+        return "video"
+    if suffix == ".pdf":
+        return "pdf"
+    return "image"
 
-    for rel_posix, rel_path, resolved in discovered_items:
-        suffix = resolved.suffix.lower()
+
+def media_label(relative: Path) -> str:
+    """Makes a readable title from a file name: "angle_of_repose.svg" -> "Angle Of Repose"."""
+    words = relative.stem.replace("_", " ").replace("-", " ").split()
+    if not words:
+        return relative.as_posix()
+    return " ".join(word.capitalize() for word in words)
+
+
+def experiments_of(relative: Path) -> list[str]:
+    """Returns the experiments ("sieve", "carr", ...) a media file belongs to."""
+    file_name = relative.stem.lower()
+    folders = [part.lower() for part in relative.parts[:-1]]
+    matching = []
+    for experiment, prefixes in EXPERIMENT_MEDIA_PREFIXES.items():
+        for prefix in prefixes:
+            if file_name.startswith(prefix) or prefix in folders:
+                matching.append(experiment)
+                break
+    return matching
+
+
+def list_available_media() -> dict:
+    """
+    Answer of /api/media: all media files, and the same files sorted by experiment.
+    Never fails: without a media/ folder the lists are empty and "media_dir_exists" is False.
+    """
+    media_roots = existing_media_roots()
+    experiments = {experiment: [] for experiment in EXPERIMENT_MEDIA_PREFIXES}
+    all_files = []
+
+    for relative in find_media_files(media_roots):
+        file_name = relative.as_posix()
         item = {
-            "filename": rel_posix,
-            "label": _humanize_media_label(rel_posix),
-            "kind": _media_kind_for_suffix(suffix),
-            "url": "/media/" + quote(rel_posix, safe="/"),
+            "filename": file_name,
+            "label": media_label(relative),
+            "kind": media_kind(relative.suffix.lower()),
+            "url": "/media/" + quote(file_name, safe="/"),
         }
         all_files.append(item)
-
-        stem_lower = resolved.stem.lower()
-        parts_lower = [p.lower() for p in rel_path.parts[:-1]]
-        for exp_key, prefixes in EXPERIMENT_MEDIA_PREFIXES.items():
-            if any(
-                stem_lower.startswith(pref) or pref in parts_lower
-                for pref in prefixes
-            ):
-                experiments[exp_key].append(item)
+        for experiment in experiments_of(relative):
+            experiments[experiment].append(item)
 
     return {
         "ok": True,
-        "media_dir_exists": True,
+        "media_dir_exists": bool(media_roots),
         "experiments": experiments,
         "all_files": all_files,
     }
