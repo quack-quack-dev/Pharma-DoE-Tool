@@ -829,18 +829,39 @@ body {
    15. Flowability tab (Carr index, Hausner ratio, angle of repose, orifice flow)
    ========================================================================== */
 
-.fl-head {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  align-items: flex-end;
-  justify-content: space-between;
-  margin-bottom: 16px;
+/* The three buttons at the top are the last part of the first card; an error appears directly below them. */
+.fl-tools {
+  margin-bottom: 0;
 }
 
-.fl-title {
+.fl-tools-error {
+  margin: 14px 0 0;
+}
+
+/* A button whose action is running: the look of a disabled button (an upload button is a label). */
+.fl-busy {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* The "Batches" card is a narrow strip directly above the Measurements and Results cards. */
+.fl-batches-card {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  align-items: center;
+  padding: 10px 16px;
+  margin-bottom: 12px;
+}
+
+.fl-batches-card h3 {
   margin: 0;
-  font-size: 1.4rem;
+}
+
+/* The batch buttons stand to the right of the title and wrap there. */
+.fl-batches-card .fl-chips {
+  flex: 1 1 0;
+  min-width: 0;
 }
 
 .fl-chips {
@@ -850,7 +871,7 @@ body {
 }
 
 .fl-chip {
-  min-height: 40px;
+  min-height: 32px;
   padding: 4px 12px;
   border-radius: 6px;
   border: 1px solid var(--border-strong);
@@ -872,9 +893,21 @@ body {
   color: var(--text-muted);
 }
 
+/* "+ New batch" is an add button (grey, like "Add run") in the size of the batch buttons. */
 .fl-chip-new {
-  border-style: dashed;
-  background: transparent;
+  min-height: 32px;
+  padding: 4px 12px;
+  border-radius: 6px;
+  font-size: 13px;
+}
+
+/* The sources of the tab, one line per test, below the two cards. */
+.fl-sources {
+  margin: -8px 0 20px;
+}
+
+.fl-sources p {
+  margin: 0;
 }
 
 .fl-split {
@@ -981,8 +1014,9 @@ body {
   margin-bottom: 6px;
 }
 
+/* Wide enough for the longest label on one line ("Angle of repose / °"). */
 .fl-lab {
-  flex: 0 0 120px;
+  flex: 0 0 150px;
   font-weight: 600;
 }
 

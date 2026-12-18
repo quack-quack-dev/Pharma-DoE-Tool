@@ -127,125 +127,31 @@ Fixed, page only (`web/`), no calculation, number or source text changed:
 - The Sieve Comparison tab shows the same two hints under x_max and the interpolation mode as the Sieve Analysis tab.
 - "Relative Span [-]" in the result box, like "[-]" in the tables.
 
-Judgment calls: **decided by the user on 2026-12-18, not built yet.** The next task is to build them with the prompt below.
+## Judgment calls built in the Flowability tab (2026-12-18)
 
-**Scope: the Flowability Calculations tab only.** The user said on 2026-12-18 that they are not responsible for the Sieve Analysis and Sieve Comparison tabs (group work). Nothing in those two tabs is to be changed in this task. The user knows that the tabs will then differ from each other (for example "m / g" in the Flowability tab and "[µm]" in the sieve tabs) and accepted this.
+The ten judgment calls of the consistency review were decided by the user and built on 2026-12-18. The user approved the layout and the commit on 2026-12-18 (no push). Changed files: `web/index.html`, `web/app.js`, `web/style.css`. No Python file, no test and no snapshot changed.
 
-| # | Topic | Decision |
+**Scope: the Flowability Calculations tab only.** The user is not responsible for the Sieve Analysis and Sieve Comparison tabs (group work). The tabs now differ from each other on purpose (for example "m / g" in the Flowability tab and "[µm]" in the sieve tabs).
+
+| # | Topic | What was built |
 |---|---|---|
-| 1 | Capital letters | Sentence case for buttons, headings, labels and table headers. |
-| 2 | Button styles | The same kind of action has the same style; add and clear buttons grey; the dark green primary style only for the main action of the tab. |
-| 3 | Words | "graphs" instead of "plots", "example" instead of "sample" for the built-in data. |
-| 4 | Units | Not brackets. Write quantity / unit: "m / g", "t / s". |
-| 5 | Hausner ratio decimals | No change (3 on the scale, 2 in "All batches"). |
-| 6 | Missing value | "N/A" instead of "—". |
-| 7a | Layout | Heading and a short description inside the first card; the "Batches" card smaller and closer to the Measurements and Results cards. |
-| 7b | Experiment Guide | Closed at start. |
-| 8 | Sources | One place, one wording pattern ("Source: ..."); content unchanged. The user asked to recheck the content against the original texts: the tool's developer assistant has no access to the pharmacopoeia or the ISO standard, so it can only list the sources for the user to check. |
-| 9 | Texts that come from Python | No change. |
-| 10 | Errors and loading | An error appears next to the button or field that caused it. New: a "Loading ..." message while an action takes long. |
+| 1 | Capital letters | Sentence case: "Flowability calculations" (heading), "Upload flowability CSV", "Experiment guide". The tab name in the shared tab bar stays "Flowability Calculations", so heading and tab name differ in one letter. |
+| 2 | Button styles | Dark green only for "Export all batches as CSV" (chosen as the main action, because the calculation has no button). "+ New batch" is a grey button like "Add run" (before: dashed outline). The chosen test and input mode keep their green marking: that shows a choice, not an action. |
+| 3 | Words | Nothing to change: the tab already said "example" and never "plots". |
+| 4 | Units | Run table "m / g", "V0 / mL", "Vf / mL", "h_total / mm", "h_base / mm", "d / mm", "t / s"; orifice constant "Mass m / g, the same for every run". User's answers: the flow time is written in words, "Flow time per 100 g / s" (the symbol t100 is gone from the page); no unit is "Hausner ratio / –"; per cent and degree stand in the label and the table header ("Carr index / %", "Angle of repose / °") and the numbers stand alone ("12.1 ± 5.7", "12.1 Good"); the four result boxes keep the unit under the number ("g/mL", "mm", "s per 100 g / n = 3"). A tooltip on the scale still says "Run 1: 12.1 %". CSV columns unchanged. |
+| 5 | Hausner ratio decimals | No change. |
+| 6 | Missing value | "N/A" instead of "—": scale value, result boxes, "All batches" cells and the calculated flow-time column of a run without a reading. A new batch shows "N/A" with "not measured". |
+| 7a | Layout | First card: heading, one-line description, the three buttons. "Batches" is a narrow strip (title left of the batch buttons, buttons 32 px instead of 40 px high, 12 px above the two cards instead of 20 px). |
+| 7b | Experiment guide | Closed at start (unchanged). |
+| 8 | Sources | One block below the two cards (`.fl-sources` in `web/index.html`), four lines that each start with "Source:". The wording of each source is unchanged. The line under the run table (it changed with the test) is gone; the legend of the scale lost "Ph. Eur. 2.9.36", which is now the fourth line "Source: Ph. Eur. 2.9.36 (relative ranking)." The content was not checked against the pharmacopoeia; the user got the list to check. |
+| 9 | Texts from Python | No change. |
+| 10 | Errors and loading | Two error places: `error-flowability` directly below the three top buttons (load example, upload, "Export all batches as CSV") and `error-flowability-runs` between the run table and its buttons (calculation while typing, "Export as CSV"). Both disappear with the next successful calculation. `runFlowAction()` in `web/app.js` disables the clicked button until its action has ended and shows "Loading ..." beside it when the action takes longer than 300 ms (`FLOW_LOADING_DELAY_MS`); nothing is shown for the calculation while typing. |
 
-More on number 9. It covers more than the three texts first named. In the Sieve Comparison tab Python writes: the graph headings ("Cumulative undersize Q3 - all batches", "Mass share per size class - all batches"), every header of the comparison table (`compare_table_header` in `powder_tool/api.py`, for example "Relative span [-]"), the cell text "(>5% loss)", and the six labels of the boxes under "Show individually" ("Relative Span [−]", not in the report as written earlier). All of them stay as they are.
+Checked on 2026-12-18: `pytest` 279 passed, `node --check web/app.js`, no snapshot changed. Headless Chrome at 1440, 1280 and 1024 px, the tab empty and with the example, all three tests and all three orifice modes: no JavaScript error, no failed request, no request to an outside address, run table without horizontal scrolling. Loading message and both error places tested with delayed and failing answers. Screenshots of the Sieve Analysis and Sieve Comparison tabs before and after, empty and with the example: identical pixel for pixel, except the clock time in the "created ..." line of the Sieve Analysis example.
 
-Dropped by the scope: the user asked for the loading message with the Sieve Comparison tab as the example ("Compare / plot batches"). That tab is out of scope now; ask before building it there.
+Left alone because the code is shared with the sieve tabs: the texts inside the Experiment guide ("Open PDF Document: ...", "No media files found ..."), `showError()` and the button styles themselves.
 
-### Prompt for the next session
-
-```
-Work in this repository on the branch KIIA-refactor-cleanup. Read AGENTS.md and
-HANDOFF.md first (section "Consistency review of the page", the table of
-decisions). Do not push and do not commit without asking me.
-
-Build the decisions below. Where a point says "ask", ask me before you build it.
-
-SCOPE
-
-Only the Flowability Calculations tab. I am not responsible for the Sieve
-Analysis and Sieve Comparison tabs: do not change anything the user sees in
-those two tabs, also not through shared files (web/style.css, web/app.js,
-the page header, the tab bar, the footer). If a decision cannot be built
-without touching them, stop and ask.
-
-DECISIONS
-
-1. Capital letters: sentence case in the Flowability tab, for buttons,
-   headings, labels and table headers ("Upload flowability CSV"). Names,
-   abbreviations and symbols keep their spelling (Ph. Eur., CSV, Carr,
-   Hausner). The tab bar is shared, so the tab name "Flowability
-   Calculations" stays; tell me what you do with the heading of the tab,
-   which was made equal to the tab name on 2026-12-18, or ask.
-
-2. Button styles: the same kind of action has the same style. Add and clear
-   buttons are grey (the secondary style). The dark green primary style is
-   only for the main action of the tab. Tell me which button that is, or
-   ask. Use only styles that exist.
-
-3. Words: "graphs" instead of "plots" and "example" instead of "sample" for
-   the built-in data, wherever the Flowability tab says otherwise.
-
-4. Units: write quantity / unit, for example "m / g", "t / s", "V0 / mL".
-   No brackets and no "in g". This applies to what the tab shows: the run
-   table, the constant of the orifice test, the result boxes and the header
-   of the "All batches" table. Do not change the column names of CSV
-   exports and imports; old files must still load. Ask me how to write
-   these three cases before you build them: the flow time per 100 g (today
-   "t100 in s / 100 g"), values without a unit, and per cent.
-
-5. Hausner ratio decimals: no change.
-
-6. Missing value: show "N/A" instead of "—" where a result is missing or
-   was not measured. Tell me what you do with the empty result boxes of a
-   new batch, or ask.
-
-7a. Layout: heading and a short description inside the first card, like the
-    two sieve tabs have it. Make the "Batches" card smaller and put it
-    closer to the Measurements and Results cards. Show me a screenshot of
-    your proposal before you finish it.
-
-7b. The Experiment Guide is closed at start (it already is; keep it so).
-
-8. Sources: the tab shows its sources in one place, with the wording
-   pattern "Source: ...". The content of a source stays as it is. You do
-   not have the pharmacopoeia: do not check a source from memory. Give me a
-   list of every source the tab shows and that the flowability code cites,
-   say where the same source is cited differently, and mark what I should
-   check against the original text. If I give you a passage, compare it and
-   report differences; do not correct a source on your own.
-
-9. Texts that come from Python: no change.
-
-10. Errors: an error message appears next to the button or field that
-    caused it, visible after the click without scrolling.
-    Loading message: when an action of the tab takes long (load example,
-    CSV upload, export), show "Loading ..." near the button until the
-    result or an error is there. Not for actions that finish at once, and
-    not for the calculation that runs while the user types. The button
-    cannot be clicked a second time while it is loading.
-
-LIMITS
-
-This is not the new look. Do not change the colours, the fonts or the card
-style, except what points 2 and 7a need. Do not change any calculation, any
-number or the content of any scientific source. Do not rename CSV columns.
-Do not change any text that Python writes. Follow AGENTS.md.
-
-CHECK
-
-Run pytest (expected: 279 passed), and node --check on every changed file in
-web/. No snapshot should change in this task. If one does, stop and show me
-the difference before you update it.
-
-In a browser at 1440, 1280 and 1024 px: the Flowability tab empty and with
-the example, all three tests and all three orifice modes. Confirm: no
-JavaScript error, no failed request, the run table fits without horizontal
-scrolling, the loading message appears and disappears. Take screenshots of
-the Sieve Analysis and Sieve Comparison tabs before and after, empty and
-with the example, and confirm that they are identical. Show me before and
-after screenshots of every place you changed.
-
-At the end, update HANDOFF.md, tell me what you decided yourself, and ask
-me before you commit.
-```
+Still open here: the user asked for the loading message with the Sieve Comparison tab as the example ("Compare / plot batches"). That tab is out of scope; ask before building it there. The blind QA suite was not rerun (page only, no Python change).
 
 ## Open points
 
@@ -271,7 +177,7 @@ Not tested:
 
 ## Next steps
 
-0. **Next task:** build the decided judgment calls in the Flowability tab with the prompt in "Consistency review of the page".
+0. The judgment calls in the Flowability tab are built and committed (section "Judgment calls built in the Flowability tab"). No next task is fixed: ask the user.
 1. Decide how the page reports the `warnings` of the Sieve Comparison tab (see "Decisions of 2026-12-18").
 2. Changes the user asked for on 2026-12-18. The first two and the run table are done. The new look is not started, and the user said on 2026-12-18 that it is not the next thing to do: do not start it without asking. Suggested order:
    - Every tab starts empty. **Done on 2026-12-18 (commit `7d5273d`).** The sieve table starts with the mesh sizes of `DEFAULT_SIEVE_MESH_UM` in `web/app.js` and empty weights; the Flowability tab starts with one empty batch. Checked in a headless Chrome: empty at start, every load button fills its tab, no JavaScript error, no failed request. Seen on the way and not changed: an error message of the Sieve Analysis tab appears above the table, so after a click on "Calculate" at a window height of 900 px it is outside the visible part of the page.
@@ -284,7 +190,7 @@ Not tested:
 
 ## How to continue in a new session
 
-1. Read this file and `REFACTOR_PLAN.md`. All work is committed on `KIIA-refactor-cleanup`, including the orifice modes and the consistency fixes of 2026-12-18 (two commits, see the two sections above "Open points"); the working tree is clean.
+1. Read this file and `REFACTOR_PLAN.md`. All work is committed on `KIIA-refactor-cleanup`, including the judgment calls built in the Flowability tab on 2026-12-18; the working tree is clean.
 2. Set up Python once. The system Pythons on the development Mac have none of the packages:
 
    ```bash

@@ -295,23 +295,31 @@
     <!-- TAB 3: FLOWABILITY CALCULATIONS (Ph. Eur. 2.9.16 / 2.9.34 / 2.9.36) -->
     <!-- =================================================================== -->
     <section id="panel-flowability" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-flowability">
-      <div class="fl-head">
-        <h2 class="fl-title">Flowability Calculations</h2>
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>Flowability calculations</h2>
+            <p class="card-desc">Enter the runs of each batch, or upload a CSV file. The results are calculated while you type.</p>
+          </div>
+        </div>
+
         <div class="toolbar fl-tools">
           <button type="button" id="fl-btn-example" class="btn btn-secondary">Load example</button>
-          <label class="btn btn-secondary file-label">
-            Upload Flowability CSV
+          <label class="btn btn-secondary file-label" id="fl-csv-label">
+            Upload flowability CSV
             <input type="file" id="fl-csv-input" accept=".csv,text/csv" hidden>
           </label>
           <button type="button" id="fl-btn-export-all" class="btn btn-primary">Export all batches as CSV</button>
+          <span id="fl-loading-tools" class="field-hint hidden" role="status">Loading ...</span>
         </div>
+
+        <!-- Errors of the three buttons above appear here, directly below them -->
+        <div id="error-flowability" class="alert alert-error fl-tools-error hidden" role="alert"></div>
       </div>
 
-      <div id="error-flowability" class="alert alert-error hidden" role="alert"></div>
-
-      <div class="card">
-        <h3>Batches</h3>
-        <div id="fl-batches" class="fl-chips" role="group" aria-label="Batch"></div>
+      <div class="card fl-batches-card">
+        <h3 id="fl-batches-title">Batches</h3>
+        <div id="fl-batches" class="fl-chips" role="group" aria-labelledby="fl-batches-title"></div>
       </div>
 
       <div class="fl-split">
@@ -347,17 +355,19 @@
             </table>
           </div>
           <div id="fl-run-errors" class="alert alert-error hidden" role="alert"></div>
+          <!-- Errors of the calculation and of "Export as CSV" appear here, between the run table and the buttons -->
+          <div id="error-flowability-runs" class="alert alert-error hidden" role="alert"></div>
           <div class="action-bar">
             <button type="button" id="fl-btn-add" class="btn btn-secondary">Add run</button>
             <button type="button" id="fl-btn-clear" class="btn btn-secondary">Clear</button>
             <button type="button" id="fl-btn-export-batch" class="btn btn-secondary">Export as CSV</button>
+            <span id="fl-loading-batch" class="field-hint hidden" role="status">Loading ...</span>
           </div>
-          <span class="field-hint" id="fl-source-meas"></span>
         </section>
 
         <section class="card fl-result" aria-label="Result">
           <h3 id="fl-result-title">Results</h3>
-          <span class="fl-k">Ph. Eur. 2.9.36 relative ranking. Diamond = mean (from 2 runs) / bar = &plusmn; SD (from 3 runs) / dots = runs</span>
+          <span class="fl-k">Relative ranking. Diamond = mean (from 2 runs) / bar = &plusmn; SD (from 3 runs) / dots = runs</span>
           <div class="fl-row" aria-hidden="true">
             <span class="fl-lab"></span>
             <div class="fl-hdr"><span>Excellent</span><span>Good</span><span>Fair</span><span>Passable</span><span>Poor</span><span>Very poor</span><span>Very, very poor</span></div>
@@ -369,15 +379,23 @@
           <h3>All batches</h3>
           <div class="table-scroll">
             <table class="data-table">
-              <thead><tr><th>Batch</th><th>n</th><th>Carr index</th><th>Hausner ratio</th><th>Angle of repose</th></tr></thead>
+              <thead><tr><th>Batch</th><th>n</th><th>Carr index / %</th><th>Hausner ratio / &ndash;</th><th>Angle of repose / &deg;</th></tr></thead>
               <tbody id="fl-all-body"></tbody>
             </table>
           </div>
         </section>
       </div>
 
+      <!-- The one place where the tab names its sources: one line per test -->
+      <div class="fl-sources">
+        <p class="field-hint">Source: Ph. Eur. 2.9.34 (Bulk and tapped density); Ph. Eur. 2.9.36, Table 2.9.36.-2 (Carr index, Hausner ratio).</p>
+        <p class="field-hint">Source: Ph. Eur. 2.9.36, Table 2.9.36.-1 (Angle of repose).</p>
+        <p class="field-hint">Source: Ph. Eur. 2.9.16 (Flowability, flow time per 100 g); Ph. Eur. 2.9.36 (Flow through an orifice, no flow classes).</p>
+        <p class="field-hint">Source: Ph. Eur. 2.9.36 (relative ranking).</p>
+      </div>
+
       <details class="card media-card">
-        <summary class="media-summary">Experiment Guide</summary>
+        <summary class="media-summary">Experiment guide</summary>
         <div class="media-body" id="media-slot-flowability">
           <p class="media-empty">Loading experiment media&hellip;</p>
         </div>

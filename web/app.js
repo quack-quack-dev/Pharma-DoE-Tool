@@ -1430,27 +1430,23 @@
    * ===================================================================== */
 
   // The three tests. keys: names of the run values sent to the server.
-  // heads: column headers as [symbol, subscript, unit text]. source: reference shown once, below the run table.
+  // heads: column headers as [quantity, subscript, unit], shown as "quantity / unit" ("m / g").
+  // The sources of the three tests are shown once for the whole tab, in web/index.html (class "fl-sources").
   const FLOW_TESTS = {
     density: {
       keys: ["m", "v0", "vf"],
-      heads: [["m", "", "in g"], ["V", "0", "in mL"], ["V", "f", "in mL"]],
-      source: "Source: Ph. Eur. 2.9.34 (Bulk and tapped density); " +
-        "Ph. Eur. 2.9.36, Table 2.9.36.-2 (Carr index, Hausner ratio)."
+      heads: [["m", "", "g"], ["V", "0", "mL"], ["V", "f", "mL"]]
     },
     angle: {
       keys: ["ht", "hb", "d"],
-      heads: [["h", "total", "in mm"], ["h", "base", "in mm"], ["d", "", "in mm"]],
-      source: "Source: Ph. Eur. 2.9.36, Table 2.9.36.-1 (Angle of repose)."
+      heads: [["h", "total", "mm"], ["h", "base", "mm"], ["d", "", "mm"]]
     },
     orifice: {
       // The input columns of this test depend on the orifice mode of the batch: see flowTestColumns().
       keys: ["fm", "ft"],
-      heads: [["m", "", "in g"], ["t", "", "in s"]],
+      heads: [["m", "", "g"], ["t", "", "s"]],
       // Calculated column behind the input columns (flow time per 100 g).
-      calcHead: ["t", "100", "in s / 100 g"],
-      source: "Source: Ph. Eur. 2.9.16 (Flowability, flow time per 100 g); " +
-        "Ph. Eur. 2.9.36 (Flow through an orifice, no flow classes)."
+      calcHead: ["Flow time per 100 g", "", "s"]
     }
   };
   // Constants of the orifice test that a new batch starts with. The user can change them.
@@ -1463,19 +1459,24 @@
   // Source: Ph. Eur. 2.9.36 (Flow through an orifice)
   const ORIFICE_CONSTANT_MODES = {
     mass: {
-      field: "orifice_mass_g", column: 1, label: "Mass m in g, the same for every run",
+      field: "orifice_mass_g", column: 1, label: "Mass m / g, the same for every run",
       hint: "Enter the time of each run to one decimal (nearest tenth of a second)."
     },
     time: {
-      field: "orifice_time_s", column: 0, label: "Time t in s, the same for every run",
+      field: "orifice_time_s", column: 0, label: "Time t / s, the same for every run",
       hint: "Enter the mass of each run to one decimal (nearest tenth of a gram)."
     }
   };
   // Orifice mode of a new, empty batch. A batch read from a CSV file has the mode of its file
   // ("free" for a file without a mode).
   const ORIFICE_MODE_OF_NEW_BATCH = "mass";
-  // The three results shown on the ranking scale: [key in the server answer, label, unit].
-  const FLOW_METRICS = [["ci", "Carr index", " %"], ["hr", "Hausner ratio", ""], ["aor", "Angle of repose", "°"]];
+  // The three results shown on the ranking scale: [key in the server answer, label as "quantity / unit",
+  // unit behind a value in a tooltip]. The Hausner ratio has no unit ("–").
+  const FLOW_METRICS = [
+    ["ci", "Carr index / %", " %"], ["hr", "Hausner ratio / –", ""], ["aor", "Angle of repose / °", "°"]
+  ];
+  // "Loading ..." is shown when an action of a button takes longer than this (milliseconds).
+  const FLOW_LOADING_DELAY_MS = 300;
   // Everything this tab has to remember.
   const flowState = {
     batches: [],        // entered batches: { name, runs, orifice_mode, orifice_mass_g, orifice_time_s },
@@ -1545,14 +1546,14 @@
     return 100;
   }
 
-  // Formats a number with a fixed count of decimals; a dash if there is no value.
+  // Formats a number with a fixed count of decimals; "N/A" if there is no value.
   function formatFlowNumber(value, decimals) {
-    return (value === null || value === undefined) ? "—" : Number(value).toFixed(decimals);
+    return (value === null || value === undefined) ? "N/A" : Number(value).toFixed(decimals);
   }
 
-  // Builds the HTML of one column header from [symbol, subscript, unit text].
+  // Builds the HTML of one column header from [quantity, subscript, unit]: "quantity / unit".
   function flowHeadHtml(head) {
-    return escapeHtml(head[0]) + (head[1] ? "<sub>" + escapeHtml(head[1]) + "</sub>" : "") + " " +
+    return escapeHtml(head[0]) + (head[1] ? "<sub>" + escapeHtml(head[1]) + "</sub>" : "") + " / " +
       escapeHtml(head[2]);
   }
 
@@ -1565,7 +1566,7 @@
       return '<button type="button" class="fl-chip' + (isSelected ? " active" : "") + '" data-batch="' + batchIndex +
         '" aria-pressed="' + (isSelected ? "true" : "false") + '">' + escapeHtml(flowBatchName(batch, batchIndex)) +
         ' <span class="fl-n">n = ' + validRuns + "</span></button>";
-    }).join("") + '<button type="button" class="fl-chip fl-chip-new" id="fl-btn-new">+ New batch</button>';
+    }).join("") + '<button type="button" class="btn btn-secondary fl-chip-new" id="fl-btn-new">+ New batch</button>';
   }
 
   // Builds one row of the runs table: the run number and one input field per measured value.
@@ -1598,7 +1599,6 @@
     $("fl-runs-body").innerHTML = batch.runs.map(function (run, runIndex) {
       return flowRunRowHtml(run, runIndex, test, batchResult);
     }).join("");
-    $("fl-source-meas").textContent = FLOW_TESTS[flowState.test].source;
     document.querySelectorAll("#fl-tests button").forEach(function (button) {
       const isChosen = button.getAttribute("data-test") === flowState.test;
       button.classList.toggle("active", isChosen);
@@ -1704,12 +1704,13 @@
   }
 
   // Builds one ranking scale (7 class bands, markers, value and class name) for one result.
-  // The mean diamond is drawn from 2 valid runs, the SD bar from 3.
+  // The mean diamond is drawn from 2 valid runs, the SD bar from 3. The label names the unit
+  // ("Carr index / %"), so the value is shown without it; a tooltip still says "12.1 %".
   function flowStripHtml(label, unit, metric, edges, classNames) {
     let track = '<div class="fl-bands" aria-hidden="true">' + [0, 1, 2, 3, 4, 5, 6].map(function (bandIndex) {
       return '<span class="fl-c' + bandIndex + '"></span>';
     }).join("") + "</div>";
-    let value = "—";
+    let value = "N/A";
     let className = "not measured";
     let noSdNote = "";
     if (metric) {
@@ -1718,11 +1719,11 @@
       // metric.n counts the valid runs of this result, not the rows of the table.
       if (metric.n === 1) {
         // One valid run is not a mean: show its value and its dot only, without the mean marker.
-        value = formatFlowNumber(metric.runs[0].value, decimals) + unit;
+        value = formatFlowNumber(metric.runs[0].value, decimals);
         noSdNote = '<span class="fl-nosd">n = 1, single run</span>';
       } else {
         value = formatFlowNumber(metric.mean, decimals) +
-          (metric.sd !== null ? " ± " + formatFlowNumber(metric.sd, decimals) : "") + unit;
+          (metric.sd !== null ? " ± " + formatFlowNumber(metric.sd, decimals) : "");
         if (metric.n === 2) {
           noSdNote = '<span class="fl-nosd">n = 2, no SD</span>';
         }
@@ -1778,13 +1779,14 @@
 
   // Builds one cell of the "all batches" table: colour mark, value and class name of one result.
   // The value is the mean of the valid runs; with one valid run it is the value of that run.
-  function flowSummaryCellHtml(batchResult, metricKey, unit, classNames) {
+  // The unit stands in the table header.
+  function flowSummaryCellHtml(batchResult, metricKey, classNames) {
     const metric = batchResult.metrics[metricKey];
     if (!metric) {
-      return "<td>—</td>";
+      return "<td>N/A</td>";
     }
     return '<td><span class="fl-sw fl-c' + metric.class_index + '" aria-hidden="true"></span>' +
-      formatFlowNumber(metric.mean, metricKey === "hr" ? 2 : 1) + unit + " " +
+      formatFlowNumber(metric.mean, metricKey === "hr" ? 2 : 1) + " " +
       escapeHtml(classNames[metric.class_index]) + "</td>";
   }
 
@@ -1793,9 +1795,9 @@
     $("fl-all-body").innerHTML = result.batches.map(function (batchResult, batchIndex) {
       return "<tr" + (batchIndex === flowState.selectedIndex ? ' class="fl-sel"' : "") + '><th scope="row">' +
         escapeHtml(batchResult.name) + "</th><td>" + batchResult.n_valid + "</td>" +
-        flowSummaryCellHtml(batchResult, "ci", " %", result.class_names) +
-        flowSummaryCellHtml(batchResult, "hr", "", result.class_names) +
-        flowSummaryCellHtml(batchResult, "aor", "°", result.class_names) + "</tr>";
+        flowSummaryCellHtml(batchResult, "ci", result.class_names) +
+        flowSummaryCellHtml(batchResult, "hr", result.class_names) +
+        flowSummaryCellHtml(batchResult, "aor", result.class_names) + "</tr>";
     }).join("");
   }
 
@@ -1826,32 +1828,74 @@
     renderFlowBatchChips();
   }
 
+  // The two places for an error message of this tab, each next to what caused it:
+  // "flowability" below the three buttons at the top, "flowability-runs" below the run table.
+  function showFlowError(errorKey, message) {
+    showError(errorKey, message);
+    // The message is brought into view if it is outside the visible part of the page.
+    $("error-" + errorKey).scrollIntoView({ block: "nearest" });
+  }
+
+  // Runs the action of one button that can take long (load example, CSV upload, export).
+  // control: the button, or the file field of an upload button. Until the action has ended
+  // the control cannot be used a second time; "Loading ..." appears next to it when the
+  // action takes longer than FLOW_LOADING_DELAY_MS.
+  async function runFlowAction(control, loadingId, action) {
+    if (control.disabled) {
+      return;
+    }
+    const loadingText = $(loadingId);
+    // An upload button is a label around its file field: the label gets the look of a disabled button.
+    const shownButton = control.closest("label") || control;
+    control.disabled = true;
+    shownButton.classList.add("fl-busy");
+    const timer = setTimeout(function () {
+      loadingText.classList.remove("hidden");
+    }, FLOW_LOADING_DELAY_MS);
+    try {
+      await action();
+    } finally {
+      clearTimeout(timer);
+      loadingText.classList.add("hidden");
+      shownButton.classList.remove("fl-busy");
+      control.disabled = false;
+    }
+  }
+
   // Sends all batches to the server and shows the answer; an answer that arrives late (outdated) is ignored.
-  async function recalculateFlow() {
+  // errorKey: where an error is shown (default: below the run table, because typing caused it).
+  // Returns false when the calculation failed.
+  async function recalculateFlow(errorKey) {
     const requestNumber = ++flowState.requestCount;
     try {
       const data = await postJson("/api/flowability", { batches: flowState.batches });
       if (requestNumber !== flowState.requestCount) {
-        return;
+        return true;
       }
       flowState.result = data;
       clearError("flowability");
+      clearError("flowability-runs");
       renderFlowResult();
+      return true;
     } catch (err) {
       if (requestNumber === flowState.requestCount) {
-        showError("flowability", err.message || "Flowability calculation failed.");
+        showFlowError(errorKey || "flowability-runs", err.message || "Flowability calculation failed.");
       }
+      return false;
     }
   }
 
   // Starts the calculation a quarter of a second after the last key press (not on every single key).
   function scheduleFlowRecalc() {
     clearTimeout(flowState.timer);
-    flowState.timer = setTimeout(recalculateFlow, 250);
+    flowState.timer = setTimeout(function () {
+      recalculateFlow();
+    }, 250);
   }
 
   // Replaces all batches (after loading the example or a CSV file), shows the first one and calculates.
-  function setFlowBatches(batches) {
+  // errorKey: where an error of the calculation is shown. Ends when the results are shown.
+  async function setFlowBatches(batches, errorKey) {
     flowState.batches = (batches || []).map(function (batch) {
       // The server names the orifice mode of every batch it reads and the constant of that mode.
       // The other constant starts with its default, in case the user changes the mode later.
@@ -1872,7 +1916,7 @@
     flowState.result = null;
     renderFlowBatchChips();
     renderFlowRuns();
-    recalculateFlow();
+    await recalculateFlow(errorKey);
   }
 
   // Loads the built-in example batch.
@@ -1881,40 +1925,51 @@
     try {
       const sample = await postJson("/api/sample", { sample: "flowability_batch" });
       const data = await postJson("/api/flowability_import", { text: sample.csv_text });
-      setFlowBatches(data.batches);
+      await setFlowBatches(data.batches, "flowability");
     } catch (err) {
-      showError("flowability", err.message || "Could not load the example.");
+      showFlowError("flowability", err.message || "Could not load the example.");
     }
   }
 
+  // Reads a file chosen by the user as text.
+  function readFlowFileText(file) {
+    return new Promise(function (resolve, reject) {
+      const reader = new FileReader();
+      reader.onload = function () {
+        resolve(String(reader.result || ""));
+      };
+      reader.onerror = function () {
+        reject(new Error("Failed to read the selected CSV file."));
+      };
+      reader.readAsText(file);
+    });
+  }
+
   // Runs when the user picks a flowability CSV file: reads it and lets the server check and split it.
-  function handleFlowCsvUpload(event) {
-    const file = event.target.files && event.target.files[0];
-    event.target.value = "";
+  async function handleFlowCsvUpload(event) {
+    const fileField = event.target;
+    const file = fileField.files && fileField.files[0];
+    fileField.value = "";
     if (!file) {
       return;
     }
     clearError("flowability");
-    const reader = new FileReader();
-    reader.onload = async function (loadEvent) {
+    await runFlowAction(fileField, "fl-loading-tools", async function () {
       try {
-        const data = await postJson("/api/flowability_import", { text: String(loadEvent.target.result || "") });
-        setFlowBatches(data.batches);
+        const data = await postJson("/api/flowability_import", { text: await readFlowFileText(file) });
+        await setFlowBatches(data.batches, "flowability");
       } catch (err) {
-        showError("flowability", err.message || "CSV import failed.");
+        showFlowError("flowability", err.message || "CSV import failed.");
       }
-    };
-    reader.onerror = function () {
-      showError("flowability", "Failed to read the selected CSV file.");
-    };
-    reader.readAsText(file);
+    });
   }
 
   // Downloads a CSV file: the summary of all batches, or the runs of the current batch.
+  // An error appears next to the button that was clicked.
   async function exportFlowCsv(allBatches) {
     clearTimeout(flowState.timer);
-    await recalculateFlow();
-    if (!flowState.result || !flowState.result.batches[flowState.selectedIndex]) {
+    const calculated = await recalculateFlow(allBatches ? "flowability" : "flowability-runs");
+    if (!calculated || !flowState.result || !flowState.result.batches[flowState.selectedIndex]) {
       return;
     }
     const csvType = "text/csv;charset=utf-8";
@@ -1981,13 +2036,19 @@
 
   // Connects the buttons and input fields of the Flowability tab and shows one empty batch.
   function initFlowabilityTab() {
-    $("fl-btn-example").addEventListener("click", loadFlowExample);
-    $("fl-csv-input").addEventListener("change", handleFlowCsvUpload);
-    $("fl-btn-export-all").addEventListener("click", function () {
-      exportFlowCsv(true);
+    $("fl-btn-example").addEventListener("click", function (event) {
+      runFlowAction(event.currentTarget, "fl-loading-tools", loadFlowExample);
     });
-    $("fl-btn-export-batch").addEventListener("click", function () {
-      exportFlowCsv(false);
+    $("fl-csv-input").addEventListener("change", handleFlowCsvUpload);
+    $("fl-btn-export-all").addEventListener("click", function (event) {
+      runFlowAction(event.currentTarget, "fl-loading-tools", function () {
+        return exportFlowCsv(true);
+      });
+    });
+    $("fl-btn-export-batch").addEventListener("click", function (event) {
+      runFlowAction(event.currentTarget, "fl-loading-batch", function () {
+        return exportFlowCsv(false);
+      });
     });
     $("fl-btn-add").addEventListener("click", function () {
       currentFlowBatch().runs.push(blankFlowRun());
