@@ -755,7 +755,14 @@ def run_compare(inputs: dict) -> dict:
     sio = io.StringIO()
     writer = csv.writer(sio, delimiter=";")
     writer.writerow(header)
-    writer.writerows([[re.sub(r"^(-?\d+)\.(\d+)$", r"\1,\2", cell) for cell in r] for r in rows])
+    # German Excel expects a decimal comma. The number at the start of every value cell is
+    # converted ("141.0" and also "16.0 (Fair)"); batch names and formulation details are text.
+    text_columns = {i for i, title in enumerate(header) if title in ("Batch", "Formulation details")}
+    for row in rows:
+        writer.writerow([
+            cell if i in text_columns else re.sub(r"^(-?\d+)\.(\d+)", r"\1,\2", cell)
+            for i, cell in enumerate(row)
+        ])
     zip_files["comparison_table.csv"] = ("\ufeff" + sio.getvalue()).encode("utf-8")
     zip_files["metadata.txt"] = ("\n".join(footer) + "\n").encode("utf-8")
 

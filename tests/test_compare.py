@@ -1,5 +1,8 @@
 """Tests of the Sieve Comparison tab (several CSV files side by side)."""
 
+import csv
+import io
+
 import pytest
 
 from helpers import call, sample_text, unzip
@@ -43,3 +46,18 @@ def test_error_in_one_file_names_that_file():
     ]
     with pytest.raises(ValueError, match="^broken: "):
         call("/api/compare", {"files": files})
+
+
+def test_german_excel_table_uses_decimal_commas_everywhere():
+    # Bug B5: "141,0" and "16.0 (Fair)" used to be mixed in the same file
+    files = [{"name": "1.5 mm batch.csv", "text": sample_text("dummy_batch_A.csv")}]
+    result = call("/api/compare", {"files": files})
+    table = unzip(result["zip"])["comparison_table.csv"].decode("utf-8-sig")
+    header, row = list(csv.reader(io.StringIO(table), delimiter=";"))
+    values = dict(zip(header, row))
+    assert values["Batch"] == "1.5 mm batch"            # a name is text and stays as it is
+    assert values["Carr index [%]"] == "16,0 (Fair)"
+    assert values["Hausner ratio [-]"] == "1,190 (Fair)"
+    for title, cell in values.items():
+        if title not in ("Batch", "Formulation details"):
+            assert "." not in cell.split(" ")[0], f"{title}: {cell}"
