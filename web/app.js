@@ -1555,7 +1555,7 @@
     renderFlowMedia();
   }
 
-  // Builds one marker on the ranking scale (mean or single run) with a tooltip text.
+  // Builds one marker on the ranking scale (mean diamond or run dot) with a tooltip text.
   function flowMarkHtml(markClass, position, tooltip) {
     return '<button type="button" class="fl-mark ' + markClass + '" style="left:' + position.toFixed(2) +
       '%" aria-label="' + escapeHtml(tooltip) + '"><i aria-hidden="true"></i>' +
@@ -1600,6 +1600,7 @@
   }
 
   // Builds one ranking scale (7 class bands, markers, value and class name) for one result.
+  // The mean diamond is drawn from 2 valid runs, the SD bar from 3.
   function flowStripHtml(label, unit, metric, edges, classNames) {
     let track = '<div class="fl-bands" aria-hidden="true">' + [0, 1, 2, 3, 4, 5, 6].map(function (bandIndex) {
       return '<span class="fl-c' + bandIndex + '"></span>';
@@ -1609,16 +1610,23 @@
     let noSdNote = "";
     if (metric) {
       const decimals = metric.decimals;
-      value = formatFlowNumber(metric.mean, decimals) +
-        (metric.sd !== null ? " ± " + formatFlowNumber(metric.sd, decimals) : "") + unit;
       className = classNames[metric.class_index];
-      if (metric.n === 2) {
-        noSdNote = '<span class="fl-nosd">n = 2, no SD</span>';
+      // metric.n counts the valid runs of this result, not the rows of the table.
+      if (metric.n === 1) {
+        // One valid run is not a mean: show its value and its dot only, without the mean marker.
+        value = formatFlowNumber(metric.runs[0].value, decimals) + unit;
+        noSdNote = '<span class="fl-nosd">n = 1, single run</span>';
+      } else {
+        value = formatFlowNumber(metric.mean, decimals) +
+          (metric.sd !== null ? " ± " + formatFlowNumber(metric.sd, decimals) : "") + unit;
+        if (metric.n === 2) {
+          noSdNote = '<span class="fl-nosd">n = 2, no SD</span>';
+        }
+        track += flowSdBandHtml(metric, edges);
+        const meanTooltip = flowBatchName(currentFlowBatch(), flowState.selectedIndex) + ": " +
+          formatFlowNumber(metric.mean, decimals) + unit;
+        track += flowMarkHtml("fl-mean", scalePosition(metric.mean, edges), meanTooltip);
       }
-      track += flowSdBandHtml(metric, edges);
-      const meanTooltip = flowBatchName(currentFlowBatch(), flowState.selectedIndex) + ": " +
-        formatFlowNumber(metric.mean, decimals) + unit;
-      track += flowMarkHtml("fl-mean", scalePosition(metric.mean, edges), meanTooltip);
       track += flowRunDotsHtml(metric, edges, unit);
     }
     return '<div class="fl-row"><span class="fl-lab">' + escapeHtml(label) + '</span><div class="fl-trk">' + track +
@@ -1664,7 +1672,8 @@
     }).join("");
   }
 
-  // Builds one cell of the "all batches" table: colour mark, mean value and class name of one result.
+  // Builds one cell of the "all batches" table: colour mark, value and class name of one result.
+  // The value is the mean of the valid runs; with one valid run it is the value of that run.
   function flowSummaryCellHtml(batchResult, metricKey, unit, classNames) {
     const metric = batchResult.metrics[metricKey];
     if (!metric) {
