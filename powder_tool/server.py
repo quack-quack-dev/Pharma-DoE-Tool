@@ -117,6 +117,7 @@ class RequestHandler(BaseHTTPRequestHandler):
     """Answers every request of the browser. No request may crash the tool (AGENTS.md rule 3)."""
 
     def send_answer(self, status: int, content_type: str, data: bytes, cache: bool = False) -> None:
+        """Sends one complete answer (status, headers and content) to the browser."""
         try:
             self.send_response(status)
             self.send_header("Content-Type", content_type)
@@ -130,9 +131,11 @@ class RequestHandler(BaseHTTPRequestHandler):
             return  # the browser tab was closed in the meantime
 
     def send_text(self, status: int, message: str) -> None:
+        """Sends a short plain-text answer, used for "not found" messages."""
         self.send_answer(status, "text/plain; charset=utf-8", message.encode("utf-8"))
 
     def send_json(self, status: int, payload: dict) -> None:
+        """Sends a dict as JSON. NaN and Infinity are not valid JSON and give an error answer instead."""
         try:
             body = json.dumps(payload, allow_nan=False).encode("utf-8")
         except (TypeError, ValueError) as exc:
@@ -141,6 +144,7 @@ class RequestHandler(BaseHTTPRequestHandler):
         self.send_answer(status, "application/json; charset=utf-8", body)
 
     def send_error_json(self, status: int, message: str) -> None:
+        """Sends an error message in the form the page expects: {"ok": false, "error": ...}."""
         self.send_json(status, {"ok": False, "error": message})
 
     def request_comes_from_own_page(self) -> bool:
@@ -161,6 +165,7 @@ class RequestHandler(BaseHTTPRequestHandler):
         return urlsplit(origin).netloc in own_hosts
 
     def do_GET(self) -> None:
+        """Answers a request for a file: the page, a picture, Plotly.js, or the two small info lists."""
         path = self.path.split("?", 1)[0]
 
         if path == "/api/media":
@@ -177,6 +182,7 @@ class RequestHandler(BaseHTTPRequestHandler):
             self.send_text(404, "Page not found")
 
     def send_plotly(self) -> None:
+        """Sends vendor/plotly.min.js, or a one-line stand-in when the file is missing."""
         content_type = "application/javascript; charset=utf-8"
         plotly = load_plotly()
         if plotly is None:
@@ -186,6 +192,7 @@ class RequestHandler(BaseHTTPRequestHandler):
             self.send_answer(200, content_type, plotly, cache=True)
 
     def send_media_file(self, relative_path: str) -> None:
+        """Sends one picture, video or PDF from the media/ folder."""
         resolved = resolve_media_file(relative_path)
         if resolved is None:
             self.send_text(404, "Media file not found")
@@ -199,6 +206,7 @@ class RequestHandler(BaseHTTPRequestHandler):
         self.send_answer(200, content_type, data)
 
     def send_web_file(self, file_name: str, content_type: str) -> None:
+        """Sends one file of the page from the web/ folder."""
         try:
             data = (get_resource_dir("web") / file_name).read_bytes()
         except OSError:
@@ -207,6 +215,7 @@ class RequestHandler(BaseHTTPRequestHandler):
         self.send_answer(200, content_type, data)
 
     def do_POST(self) -> None:
+        """Answers a calculation request: checks the sender, reads the JSON body and runs the function from api.py."""
         path = self.path.split("?", 1)[0]
 
         if not self.request_comes_from_own_page():

@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - LEO-prototype-merge
+      - KIIA-refactor-cleanup
       - main
     tags:
       - "v*"
@@ -57,6 +58,12 @@ jobs:
           python -m compileall -q Group_5_tool.py powder_tool
           node --check web/app.js
           for script in web/graphs/*.js; do node --check "$script"; done
+
+      - name: Run the test suite
+        shell: bash
+        run: |
+          python -m pip install -r requirements-dev.txt
+          python -m pytest -q
 
       - name: Build standalone offline executable with PyInstaller
         shell: bash
