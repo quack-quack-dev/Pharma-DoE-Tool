@@ -6,22 +6,18 @@ State of the work on 2026-12-18. How to run and use the tool is in `README.md`; 
 
 **Next task: test the tool and the executables**, with the prompt in the section "Prompt for the next session: test the tool and the executables".
 
-**Begin with step 5a of that prompt: the failed build.** Find out which values differ in the 5 failed snapshot tests, show the user the difference, and change no snapshot and no calculation before the user has decided. Everything else in the prompt comes after 5a.
+**Step 5a of that prompt (the failed build) is done, see "The failed build of 2026-12-18" below.** Continue with part 1 of the prompt, then the rest of part 2, then part 3.
 
 Where things stand:
 
 - `KIIA-refactor-cleanup` is on GitHub since 2026-12-18 (commit `238aadf`). The user approved that one push. Ask before every further push and every commit.
-- **One commit is local only:** the update of this file after the push. The user said on 2026-12-18: commit, but do not push yet. Push it together with the next change, after asking.
-- The push started the build workflow for Windows and macOS: run 50401156900. **Both jobs failed in the step "Run the test suite", so no executable was built.** On both systems the same 5 of 279 tests failed, all in `tests/test_snapshots.py`: `test_sieve` (PD01 linear, PD01 log, reference linear), `test_compare_three_batches` and `test_compare_two_batches_log`. The 9 flowability and other snapshot tests passed. The workflow ran Python 3.12 with numpy 2.5.5, pandas 3.1.2 and matplotlib 3.11.2; the development Mac runs Python 3.9 with older versions, and there all 279 pass. The cause was not looked into: the log shows only "AssertionError", not which value differs. **This is the first thing to find out** (which values of the sieve snapshots differ with the newer packages, and by how much). Do not update the snapshots to make the build pass before the user has seen the difference.
-
-  ```bash
-  gh run view 50401156900 -R quack-quack-dev/Pharma-DoE-Tool --log-failed
-  ```
-
-  To repeat the failure on the Mac, make a second environment with Python 3.12 and the newest packages outside the repository and run `pytest tests/test_snapshots.py -vv` there.
-
+- **The failed build of 2026-12-18 (run 50401156900), found and fixed on the same day.** Both jobs failed in "Run the test suite" with the same 5 snapshot tests (`test_sieve` three times, `test_compare_three_batches`, `test_compare_two_batches_log`). Repeated outside the repository with Python 3.13, numpy 2.5.5, pandas 3.1.2 and matplotlib 3.11.2 (no Python 3.12 is installed on the Mac).
+  - **What differed:** only the field `signature` (8 lines in 5 snapshot files). No calculated result differed at the 10 significant digits of the snapshots.
+  - **Cause:** since Python 3.12 the built-in `sum()` adds floats more accurately. The cumulative Q3 is calculated with `sum()` in `powder_tool/sieve.py`, so the last digit of some unrounded Q3 values differs between Python 3.9 and 3.12 (at most 3e-14 percentage points). The signature (`grid_signature` in `powder_tool/graph_data.py`) is a hash of these unrounded values, so it differs completely. numpy, pandas and matplotlib are not involved: with a one-by-one addition the new Python gives the old signatures.
+  - **Fix, decided by the user:** the snapshot comparison leaves the signature out (`simplify()` in `tests/helpers.py` writes `"<signature>"`, like `"<png>"`); the 8 lines in the snapshots hold this placeholder. New test `test_curve_signature_is_a_fingerprint_of_the_curve` in `tests/test_sieve.py`. No tool code and no calculated value changed. `pytest`: 280 passed with Python 3.9 and with Python 3.13 and the newest packages.
+  - Not chosen: a signature from rounded values, or `math.fsum` for the Q3 sum.
 - The repository moved to `quack-quack-dev/Pharma-DoE-Tool`. The local remote still says `quack-quack-pimper`; pushing works through GitHub's redirect. The remote address was not changed.
-- Nothing is uncommitted. `pytest`: 279 passed (macOS, Python 3.9).
+- Nothing is uncommitted. `pytest`: 280 passed (macOS, Python 3.9).
 
 Ready on the development Mac:
 

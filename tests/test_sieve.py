@@ -12,6 +12,8 @@ The test powder: 100 g on four stages.
      pan (0)     10              0
 """
 
+import re
+
 import pytest
 
 from helpers import call, sample_text
@@ -132,3 +134,19 @@ def test_relative_span_is_rounded_only_once():
 def test_relative_span_exactly_on_an_acceptance_limit_is_inside():
     assert check_limits({"relative_span": 1.5000000000000004}, {"relative_span": (None, 1.5)})[1] == "Within limits"
     assert check_limits({"relative_span": 1.50004}, {"relative_span": (None, 1.5)})[1] == "Outside limits"
+
+
+def test_curve_signature_is_a_fingerprint_of_the_curve():
+    # The snapshots leave the signature out (its value depends on the Python version),
+    # so it is tested here: 16 hex characters, the same for the same curve, different
+    # when a Q3 value, the interpolation mode or x_max changes.
+    from powder_tool.graph_data import grid_signature
+
+    x = [0.0, 100.0, 500.0, 2000.0]
+    q3 = [0.0, 20.0, 80.0, 100.0]
+    signature = grid_signature(x, q3, "linear", 2000.0)
+    assert re.fullmatch(r"[0-9a-f]{16}", signature)
+    assert grid_signature(list(x), list(q3), "linear", 2000.0) == signature
+    assert grid_signature(x, [0.0, 20.0, 80.5, 100.0], "linear", 2000.0) != signature
+    assert grid_signature(x, q3, "log", 2000.0) != signature
+    assert grid_signature(x, q3, "linear", 2500.0) != signature

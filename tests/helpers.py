@@ -54,6 +54,11 @@ def simplify(value, key: str = ""):
     """
     Makes a result comparable: images become "<png>", ZIP archives become a list
     of their files, times are hidden and numbers are rounded to 10 digits.
+
+    The curve fingerprint "signature" becomes "<signature>". It is built from
+    the unrounded Q3 values, and their last digit depends on the Python version
+    (since Python 3.12 the built-in sum() adds floats more accurately). It is
+    tested in tests/test_sieve.py instead.
     """
     if isinstance(value, dict):
         return {k: simplify(v, k) for k, v in value.items()}
@@ -64,6 +69,8 @@ def simplify(value, key: str = ""):
     if isinstance(value, float):
         return float(f"{value:.{SIGNIFICANT_DIGITS}g}")
     if isinstance(value, str):
+        if key == "signature":
+            return "<signature>"
         if key == "zip":
             return {name: simplify_file(name, data) for name, data in sorted(unzip(value).items())}
         if key == "pdf":
