@@ -1,0 +1,67 @@
+"""The sample data sets of /api/sample are read from the folder sample_data/."""
+
+import pytest
+
+import powder_tool.api as api
+from helpers import SAMPLE_DIR, call, sample_text
+
+SAMPLES = [
+    ("sieve_pd01", "sieve_PD01.csv"),
+    ("sieve_reference", "sieve_reference.csv"),
+    ("flowability_batch", "flowability_complete_dataset.csv"),
+]
+
+
+@pytest.mark.parametrize("sample, file_name", SAMPLES)
+def test_sample_answer_equals_the_file_content(sample, file_name):
+    result = call("/api/sample", {"sample": sample})
+    assert result["ok"] is True
+    assert result["sample"] == sample
+    assert result["csv_text"] == sample_text(file_name)
+    assert "\r" not in result["csv_text"]            # the page always gets plain "\n" line ends
+    # Same characters as in the file on disk, whatever line endings it is stored with
+    file_bytes = (SAMPLE_DIR / file_name).read_bytes()
+    assert result["csv_text"] == file_bytes.decode("utf-8").replace("\r\n", "\n")
+
+
+@pytest.mark.parametrize("sample, file_name", SAMPLES[:2])
+def test_sieve_sample_rows_match_the_csv_lines(sample, file_name):
+    result = call("/api/sample", {"sample": sample})
+    data_lines = result["csv_text"].strip().split("\n")[1:]
+    assert len(result["rows"]) == len(data_lines) == 9
+    for row, line in zip(result["rows"], data_lines):
+        assert [float(cell) for cell in row] == [float(cell) for cell in line.split(",")]
+
+
+def test_flowability_sample_can_be_imported():
+    sample = call("/api/sample", {"sample": "flowability_batch"})
+    assert "rows" not in sample
+    batches = call("/api/flowability_import", {"text": sample["csv_text"]})["batches"]
+    assert len(batches) == 5
+    assert sum(len(batch["runs"]) for batch in batches) == 13
+
+
+@pytest.mark.parametrize("sample, file_name", SAMPLES)
+def test_missing_sample_file_gives_a_clear_error(sample, file_name, monkeypatch, tmp_path):
+    monkeypatch.setattr(api, "get_resource_dir", lambda name: tmp_path / name)
+    with pytest.raises(ValueError, match=f"Sample file '{file_name}' is missing"):
+        call("/api/sample", {"sample": sample})
+
+
+def test_sample_is_read_from_the_sample_data_folder(monkeypatch, tmp_path):
+    folder = tmp_path / "sample_data"
+    folder.mkdir()
+    (folder / "sieve_PD01.csv").write_text("mesh_um,empty_g,full_g\n500,100,110\n0,100,105\n", encoding="utf-8")
+    monkeypatch.setattr(api, "get_resource_dir", lambda name: tmp_path / name)
+    assert call("/api/sample", {"sample": "sieve_pd01"})["rows"] == [["500", "100", "110"], ["0", "100", "105"]]
+
+
+@pytest.mark.parametrize("payload, message", [
+    ({"sample": "no_such_sample"}, "Unknown sample 'no_such_sample'"),
+    ({"sample": ""}, "non-empty string"),
+    ({"sample": 5}, "non-empty string"),
+    ({}, "Missing required input field: sample"),
+])
+def test_unknown_or_missing_sample_name_is_refused(payload, message):
+    with pytest.raises(ValueError, match=message):
+        call("/api/sample", payload)
