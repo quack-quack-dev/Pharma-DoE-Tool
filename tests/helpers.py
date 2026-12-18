@@ -13,7 +13,7 @@ import re
 import zipfile
 from pathlib import Path
 
-from Group_5_tool import CALCULATIONS
+from powder_tool.api import CALCULATIONS
 
 REPO_DIR = Path(__file__).resolve().parent.parent
 SAMPLE_DIR = REPO_DIR / "sample_data"

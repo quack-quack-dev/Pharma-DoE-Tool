@@ -7,7 +7,7 @@ Rule 8: no standard deviation for 2 or fewer valid runs; V_f must not exceed V_0
 
 import pytest
 
-from Group_5_tool import parse_finite_float
+from powder_tool.numeric import parse_finite_float
 from helpers import call
 
 GOOD_RUN = {"m": "100", "v0": "100", "vf": "80"}

@@ -8,7 +8,7 @@ Ph. Eur. 2.9.36 (Carr index, Hausner ratio, angle of repose, Tables
 
 import pytest
 
-from Group_5_tool import classify_angle_of_repose, classify_carr_index, classify_hausner_ratio
+from powder_tool.flowability import classify_angle_of_repose, classify_carr_index, classify_hausner_ratio
 from helpers import call
 
 

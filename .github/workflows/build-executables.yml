@@ -51,24 +51,12 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install numpy pandas matplotlib pyinstaller
 
-      - name: Master Law syntax & embedded JS check
+      - name: Syntax check of the Python and JavaScript files
         shell: bash
         run: |
-          python -m py_compile Group_5_tool.py
-          python - <<'PY'
-          import pathlib
-          import subprocess
-          import tempfile
-          import Group_5_tool
-
-          tmp_js = pathlib.Path(tempfile.gettempdir()) / "group5_ci_check.js"
-          tmp_js.write_text(Group_5_tool.JS_APP, encoding="utf-8")
-          try:
-              subprocess.run(["node", "--check", str(tmp_js)], check=True)
-          finally:
-              tmp_js.unlink(missing_ok=True)
-          print("Master Law py_compile + node --check passed.")
-          PY
+          python -m compileall -q Group_5_tool.py powder_tool
+          node --check web/app.js
+          node --check web/graphs.js
 
       - name: Build standalone offline executable with PyInstaller
         shell: bash
@@ -78,7 +66,11 @@ jobs:
           import subprocess
           import sys
 
-          add_data_arg = f"media{os.pathsep}media"
+          # Folders the executable needs at run time: pictures and the web page
+          data_folders = ["media", "web"]
+          add_data_args = []
+          for folder in data_folders:
+              add_data_args += ["--add-data", f"{folder}{os.pathsep}{folder}"]
           cmd = [
               sys.executable,
               "-m",
@@ -88,8 +80,7 @@ jobs:
               "--onefile",
               "--name",
               "Group_5_tool",
-              "--add-data",
-              add_data_arg,
+              *add_data_args,
               "--hidden-import",
               "matplotlib.backends.backend_agg",
               "--exclude-module",
