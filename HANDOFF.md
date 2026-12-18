@@ -2,13 +2,52 @@
 
 State of the work on 2026-12-18. How to run and use the tool is in `README.md`; the permanent rules are in `AGENTS.md`.
 
+## Start here
+
+**Next task: test the tool and the executables**, with the prompt in the section "Prompt for the next session: test the tool and the executables".
+
+**Begin with step 5a of that prompt: the failed build.** Find out which values differ in the 5 failed snapshot tests, show the user the difference, and change no snapshot and no calculation before the user has decided. Everything else in the prompt comes after 5a.
+
+Where things stand:
+
+- `KIIA-refactor-cleanup` is on GitHub since 2026-12-18 (commit `238aadf`). The user approved that one push. Ask before every further push and every commit.
+- **One commit is local only:** the update of this file after the push. The user said on 2026-12-18: commit, but do not push yet. Push it together with the next change, after asking.
+- The push started the build workflow for Windows and macOS: run 50401156900. **Both jobs failed in the step "Run the test suite", so no executable was built.** On both systems the same 5 of 279 tests failed, all in `tests/test_snapshots.py`: `test_sieve` (PD01 linear, PD01 log, reference linear), `test_compare_three_batches` and `test_compare_two_batches_log`. The 9 flowability and other snapshot tests passed. The workflow ran Python 3.12 with numpy 2.5.5, pandas 3.1.2 and matplotlib 3.11.2; the development Mac runs Python 3.9 with older versions, and there all 279 pass. The cause was not looked into: the log shows only "AssertionError", not which value differs. **This is the first thing to find out** (which values of the sieve snapshots differ with the newer packages, and by how much). Do not update the snapshots to make the build pass before the user has seen the difference.
+
+  ```bash
+  gh run view 50401156900 -R quack-quack-dev/Pharma-DoE-Tool --log-failed
+  ```
+
+  To repeat the failure on the Mac, make a second environment with Python 3.12 and the newest packages outside the repository and run `pytest tests/test_snapshots.py -vv` there.
+
+- The repository moved to `quack-quack-dev/Pharma-DoE-Tool`. The local remote still says `quack-quack-pimper`; pushing works through GitHub's redirect. The remote address was not changed.
+- Nothing is uncommitted. `pytest`: 279 passed (macOS, Python 3.9).
+
+Ready on the development Mac:
+
+| What | Where |
+|---|---|
+| Python with all packages | `.venv/` in the repository (`.venv/bin/python -m pytest`) |
+| Start the tool without opening a browser | `.venv/bin/python Group_5_tool.py --no-browser` (address `http://127.0.0.1:8765/`) |
+| Blind QA suite | `../blind_qa/`, commands under "Repeating the blind QA" |
+| Headless Chrome | `~/Library/Caches/ms-playwright/chromium_headless_shell-1223/chrome-headless-shell-mac-arm64/chrome-headless-shell` |
+| Driver for it | not kept: `npm i playwright-core` in a temporary folder outside the repository, then `chromium.launch({ executablePath: ... })` |
+| GitHub | `gh` is logged in |
+
+Things that cost time in the last sessions:
+
+- A Sieve Analysis result shows the line "created <date and time>". Two screenshots of it are never identical; compare everything else.
+- A test script that delays or replaces an answer of the server (`page.route`) must wait for the answer before it removes the route, or it stops with "Route is already handled".
+- The tool answers on port 8765; if a tool is still running there, a second one takes another port and prints it. Stop a server with "Quit Server" or by its process number.
+- The ids the Flowability tab offers to a test script: buttons `fl-btn-example`, `fl-btn-export-all`, `fl-btn-export-batch`, `fl-btn-add`, `fl-btn-clear`, `fl-btn-new`; file field `fl-csv-input`; tests `#fl-tests [data-test="density|angle|orifice"]`; modes `#fl-orifice-modes [data-orifice-mode="mass|time|free"]`; errors `error-flowability`, `error-flowability-runs`, `fl-run-errors`; loading messages `fl-loading-tools`, `fl-loading-batch`.
+
 ## Branches
 
 | Branch | State |
 |---|---|
 | `main` | Old stable baseline with five tabs, one file. Not touched. |
 | `KIIA-prototype` | Tool version v1.3 in one 11,149-line file (`abbda64`). Starting point of the refactor. |
-| `KIIA-refactor-cleanup` | **Current work.** The refactor described in `REFACTOR_PLAN.md`. Local only, not pushed yet. |
+| `KIIA-refactor-cleanup` | **Current work.** The refactor described in `REFACTOR_PLAN.md`. On GitHub since 2026-12-18. |
 
 Merging into `main` needs explicit approval (`AGENTS.md` rule 7).
 
@@ -155,7 +194,7 @@ Still open here: the user asked for the loading message with the Sieve Compariso
 
 ## Prompt for the next session: test the tool and the executables
 
-Written on 2026-12-18 at the user's request. The user wants the branch on GitHub.
+Written on 2026-12-18 at the user's request. The branch was pushed on the same day, after this prompt was first written; the prompt below is the version for the state after the push.
 
 ```
 Work in this repository on the branch KIIA-refactor-cleanup. Read AGENTS.md and
@@ -170,7 +209,12 @@ test for it. If you are not sure whether something is a bug, list it and ask.
 I am responsible for the Flowability Calculations tab; ask before you change
 anything the user sees in the two sieve tabs.
 
-PART 1: TEST THE TOOL ON THIS COMPUTER
+ORDER
+
+Start with step 5a (the failed build on GitHub). Report its result to me
+before you go on. Then do part 1, then the rest of part 2, then part 3.
+
+PART 1: TEST THE TOOL ON THIS COMPUTER (after step 5a)
 
 1. .venv/bin/python -m pytest (expected: 279 passed) and node --check on
    web/app.js and every file in web/graphs/.
@@ -190,10 +234,21 @@ PART 1: TEST THE TOOL ON THIS COMPUTER
    (page, CSV, graphs), V_f > V_0 rejected by run number, no absolute path
    and no network access in the code.
 
-PART 2: SHOULD THE EXECUTABLES BUILD? (before any push)
+PART 2: THE EXECUTABLES
 
-Read .github/workflows/build-executables.yml and check these points. Report
-each one as "fine", "will fail" or "not sure":
+The branch is on GitHub and the build workflow has run once (run
+50401156900). Both jobs failed in the test step: 5 sieve and comparison
+snapshot tests fail with Python 3.12 and the newest numpy, pandas and
+matplotlib (see "Start here" in HANDOFF.md).
+
+5a. THE FIRST STEP OF THE WHOLE TASK, before part 1. Find out which values differ in the 5 failed snapshot tests and by how
+    much: repeat the failure in a Python 3.12 environment outside the
+    repository. Show me the difference and explain the cause in plain
+    words. Do not update a snapshot and do not change a calculation before
+    I have decided. Then ask before you fix and push again.
+
+After part 1, read .github/workflows/build-executables.yml and check these points.
+Report each one as "fine", "fails" or "not sure":
 
 5. The workflow uses Python 3.12 on Windows and macOS. The tests have only
    run on macOS with Python 3.9. Run pytest once with Python 3.12 if one is
@@ -216,20 +271,15 @@ each one as "fine", "will fail" or "not sure":
    there: file paths, line endings of the CSV files and snapshots, text
    encoding, the port, and the 4 files expected in media/. List the risks.
 
-PART 3: GITHUB
+PART 3: THE BUILT FILES
 
-10. Check the remote first: git remote -v shows quack-quack-pimper, and an
-    earlier note says the account was renamed to quack-quack-dev. Check
-    whether KIIA-refactor-cleanup is already on GitHub (git ls-remote).
-11. If it is not pushed: tell me the results of parts 1 and 2 and ask me
-    whether to push. A push to this branch starts the workflow.
-12. After the push, watch the workflow run with gh until both jobs
-    (Windows, macOS) have ended. If a job fails, read its log, explain the
-    cause in plain words, and ask before you fix and push again.
-13. When both jobs pass: download the two artifacts, start the macOS one on
-    this Mac by hand (unzip, start, open the page, Quit Server) and report.
-    Tell me that the Windows file still has to be started once by a person
+10. When both jobs have passed: download the two artifacts into a temporary
+    folder, start the macOS one on this Mac by hand (unzip, start, open the
+    page, load the Flowability example, Quit Server) and report.
+11. Tell me that the Windows file still has to be started once by a person
     on a Windows computer, and what they should click to check it.
+12. Every further push starts the workflow again. Ask me before each push,
+    then watch the run with gh until both jobs have ended.
 
 AT THE END
 
@@ -256,20 +306,20 @@ Steps of `REFACTOR_PLAN.md` that were not done:
 
 Not tested:
 
-- The executables. The workflow now also runs `pytest` and builds on this branch, but it has not run since these changes, because the branch is not pushed. The tests have only run on macOS with Python 3.9 so far.
+- The executables. The workflow also runs `pytest` and builds on this branch; its first run since these changes (50401156900) failed in the test step on both systems (see "Start here"), so no executable has been built from this code yet. The tests have only run on macOS with Python 3.9 so far; the workflow uses Python 3.12.
 - Vector PDF export (`cairosvg` is not installed on the development computer; the image PDF was tested).
 - Windows, and a real Chrome with a user profile (the click-through used a headless Chrome).
 
 ## Next steps
 
-0. The judgment calls in the Flowability tab are built and committed (section "Judgment calls built in the Flowability tab"). No next task is fixed: ask the user.
+0. **Next task:** test the tool and the executables (see "Start here"). The judgment calls in the Flowability tab are built and committed.
 1. Decide how the page reports the `warnings` of the Sieve Comparison tab (see "Decisions of 2026-12-18").
 2. Changes the user asked for on 2026-12-18. The first two and the run table are done. The new look is not started, and the user said on 2026-12-18 that it is not the next thing to do: do not start it without asking. Suggested order:
    - Every tab starts empty. **Done on 2026-12-18 (commit `7d5273d`).** The sieve table starts with the mesh sizes of `DEFAULT_SIEVE_MESH_UM` in `web/app.js` and empty weights; the Flowability tab starts with one empty batch. Checked in a headless Chrome: empty at start, every load button fills its tab, no JavaScript error, no failed request. Seen on the way and not changed: an error message of the Sieve Analysis tab appears above the table, so after a click on "Calculate" at a window height of 900 px it is outside the visible part of the page.
    - Flowability tab with one valid run: show the value of that run only, no mean marker and no "mean" wording. **Done on 2026-12-18.** Page only (`flowStripHtml()` in `web/app.js`, the legend line in `web/index.html`); the server answer, the CSV exports and the snapshots are unchanged. With one valid run of a result the scale shows the run dot, the value of that run, its class and the note "n = 1, single run"; the legend says "Diamond = mean (from 2 runs)". The count is the number of valid runs of that result (`metric.n`), not the table rows and not the "n" of the batch. Checked in a headless Chrome with 1, 2 and 3 valid runs, with 3 rows of which 1 is valid, and with 3 density runs plus 1 angle run. Seen and not changed: the four result boxes and the "All batches" table never use the word "mean", so they show a single value the same way as a mean; the CSV exports still have the column "mean" for n = 1.
    - Fresher, more professional look: blue instead of green for the interface, fewer or more angular cards. The colours that carry meaning (flow classes, badges, errors) and the graph colours stay unless the user says otherwise. Show before and after screenshots first.
    - The run table of the Flowability tab must fit without horizontal scrolling (open point 8). **Done on 2026-12-18**, before the new look, at the user's request. CSS only (`.fl-runs` in `web/style.css`): the columns share the width of the Measurements card (fixed table layout, column "No." 44 px, the others equal), the inputs have no minimum width, the cells have 8 px side padding, and a header may wrap ("t100 in s / 100 g" takes two lines). The share of the two cards is unchanged. Checked in a headless Chrome with the example for all three tests at 1440, 1280 and 1024 px: the table is as wide as its box (327 px at 1440 and 1280, before 403 to 407 px; 924 px at 1024, where the cards are stacked). Also checked with 12 orifice rows and long values at 1100, 1040, 700 and 380 px. Because the columns follow the card width, the fit holds when the new look changes paddings or fonts. Seen and not changed: the "All batches" table in the results card is 9 px wider than its box at 1440 and 1280 px (the last "Excellent" touches the edge); just above a window width of 1038 px, before the cards stack, the inputs are at their narrowest (62 px at 1040 px).
-3. Push `KIIA-refactor-cleanup` and check that the workflow passes on Windows and macOS.
+3. `KIIA-refactor-cleanup` is pushed (2026-12-18). Check that the workflow passes on Windows and macOS.
 4. Start one built executable by hand on each system.
 5. Merge into `main` after approval.
 
@@ -287,7 +337,7 @@ Not tested:
 
    `.venv/` is ignored by git.
 3. `.venv/` exists on the development Mac since 2026-12-18.
-4. **Do not push.** On 2026-12-18 the user was asked whether to push `KIIA-refactor-cleanup` to GitHub and said no. Ask again before any push.
+4. **Ask before every push.** On 2026-12-18 the user first said no to a push and later approved one push of `KIIA-refactor-cleanup`. That approval does not cover later pushes.
 
 ### Repeating the blind QA
 
@@ -309,4 +359,4 @@ The full click-through was not repeated after the changes of 2026-12-18. Two sho
 
 ## Notes
 
-- The remote is still `quack-quack-pimper/Pharma-DoE-Tool`. The earlier handoff says the account was renamed to `quack-quack-dev`; check the remote address before pushing.
+- The local remote is still `quack-quack-pimper/Pharma-DoE-Tool`. GitHub confirmed on 2026-12-18 that the repository moved to `quack-quack-dev/Pharma-DoE-Tool`; pushes are redirected. Use `-R quack-quack-dev/Pharma-DoE-Tool` with `gh`.
