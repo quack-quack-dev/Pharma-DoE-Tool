@@ -919,6 +919,31 @@ body {
   color: #ffffff;
 }
 
+/* The run table always fits into the Measurements card: the columns share the width of the
+   card instead of taking the width of their content, so no column is cut off. */
+.fl-runs {
+  table-layout: fixed;
+}
+
+.fl-runs th,
+.fl-runs td {
+  padding: 9px 8px;
+}
+
+.fl-runs thead th {
+  white-space: normal;
+  vertical-align: bottom;
+}
+
+/* Column "No.": only as wide as a two-digit run number needs. */
+.fl-runs th:first-child {
+  width: 44px;
+}
+
+.fl-runs input {
+  min-width: 0;
+}
+
 .fl-runs .fl-calc {
   font-family: ui-monospace, Menlo, Consolas, monospace;
   font-size: 13px;
