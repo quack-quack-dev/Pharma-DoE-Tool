@@ -535,14 +535,18 @@ def run_compare(inputs: dict) -> dict:
     limits = _parse_limits(inputs.get("limits"))
 
     batches: list[dict] = []
-    used_names: dict[str, int] = {}
+    used_names: set[str] = set()
     for idx, item in enumerate(files_in, 1):
         if not isinstance(item, dict) or not isinstance(item.get("text"), str) or not item["text"].strip():
             raise ValueError(f"File {idx}: invalid or empty CSV upload.")
-        name = re.sub(r"\.csv$", "", str(item.get("name") or ""), flags=re.I).strip() or f"batch_{idx}"
-        used_names[name] = used_names.get(name, 0) + 1
-        if used_names[name] > 1:
-            name = f"{name} ({used_names[name]})"
+        file_name = re.sub(r"\.csv$", "", str(item.get("name") or ""), flags=re.I).strip() or f"batch_{idx}"
+        # Every batch needs its own name: a second "a" becomes "a (2)", a third "a (3)"
+        name = file_name
+        copy_no = 1
+        while name in used_names:
+            copy_no += 1
+            name = f"{file_name} ({copy_no})"
+        used_names.add(name)
         try:
             mesh, empty, full = load_sieve_csv(item["text"])
             df, m = analyze_sieve_data(mesh, empty, full, x_max_um=x_max, interpolation_mode=mode)
