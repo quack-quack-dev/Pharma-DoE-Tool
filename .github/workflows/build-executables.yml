@@ -66,8 +66,8 @@ jobs:
           import subprocess
           import sys
 
-          # Folders the executable needs at run time: pictures and the web page
-          data_folders = ["media", "web"]
+          # Folders the executable needs at run time: pictures, the web page and Plotly.js
+          data_folders = ["media", "web", "vendor"]
           add_data_args = []
           for folder in data_folders:
               add_data_args += ["--add-data", f"{folder}{os.pathsep}{folder}"]
