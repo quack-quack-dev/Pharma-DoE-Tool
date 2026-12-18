@@ -35,6 +35,15 @@ def _coerce_numeric_sequence(seq, field_name: str) -> list:
         ) from exc
 
 
+def csv_delimiter(csv_text: str) -> str:
+    """
+    Returns the column separator of a CSV text: ";" or ",".
+    Excel with German settings writes ";" between columns, because the comma is its decimal sign.
+    """
+    header_line = csv_text.lstrip("\ufeff").strip().split("\n", 1)[0]
+    return ";" if header_line.count(";") > header_line.count(",") else ","
+
+
 def _read_csv_table(csv_text: str, required_columns: tuple[str, ...]) -> pd.DataFrame:
     """
     Validates raw CSV text, strips UTF-8 BOM, normalizes line endings, parses all
@@ -50,12 +59,13 @@ def _read_csv_table(csv_text: str, required_columns: tuple[str, ...]) -> pd.Data
     if not cleaned.strip():
         raise ValueError("CSV input is empty or contains only whitespace.")
 
+    delimiter = csv_delimiter(cleaned)
     try:
         # Source: RFC 4180 / Zero-Assumption Protocol (Rule #2) — validate exact column counts
         # and duplicate required headers via stdlib csv.reader before pandas can mangle duplicates
         parsed_rows = [
             row
-            for row in csv.reader(io.StringIO(cleaned))
+            for row in csv.reader(io.StringIO(cleaned), delimiter=delimiter)
             if row and not (len(row) == 1 and not row[0].strip())
         ]
     except csv.Error as exc:
@@ -91,7 +101,7 @@ def _read_csv_table(csv_text: str, required_columns: tuple[str, ...]) -> pd.Data
 
     try:
         # Source: Zero-Assumption Protocol (Rule #2) — dtype=str, keep_default_na=False & index_col=False prevent silent coercion
-        df = pd.read_csv(io.StringIO(cleaned), dtype=str, keep_default_na=False, index_col=False)
+        df = pd.read_csv(io.StringIO(cleaned), sep=delimiter, dtype=str, keep_default_na=False, index_col=False)
     except (pd.errors.EmptyDataError, pd.errors.ParserError, UnicodeError, ValueError) as exc:
         raise ValueError(f"Failed to parse CSV text: {exc}") from exc
 

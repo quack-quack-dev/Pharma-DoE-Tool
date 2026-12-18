@@ -44,6 +44,7 @@ from .graph_data import (
     run_graph_reference,
 )
 from .numeric import (
+    csv_delimiter,
     _csv_text,
     _format_input_float,
     _format_num,
@@ -151,7 +152,7 @@ def _read_first_csv_data_row(csv_text: str) -> tuple[list[str], list[str]] | Non
         return None
     try:
         rows = [
-            r for r in csv.reader(io.StringIO(csv_text.lstrip("\ufeff")))
+            r for r in csv.reader(io.StringIO(csv_text.lstrip("\ufeff")), delimiter=csv_delimiter(csv_text))
             if r and any(c.strip() for c in r)
         ]
     except csv.Error as exc:
