@@ -153,6 +153,91 @@ Left alone because the code is shared with the sieve tabs: the texts inside the 
 
 Still open here: the user asked for the loading message with the Sieve Comparison tab as the example ("Compare / plot batches"). That tab is out of scope; ask before building it there. The blind QA suite was not rerun (page only, no Python change).
 
+## Prompt for the next session: test the tool and the executables
+
+Written on 2026-12-18 at the user's request. The user wants the branch on GitHub.
+
+```
+Work in this repository on the branch KIIA-refactor-cleanup. Read AGENTS.md and
+HANDOFF.md first. Your task is to test, not to build features.
+
+RULES
+
+Do not change main. Ask me before every push and before every commit. Do not
+change a calculation, a number, a source text or a snapshot to make a test
+pass: report it. Fix only what is clearly a bug, show me the fix, and add a
+test for it. If you are not sure whether something is a bug, list it and ask.
+I am responsible for the Flowability Calculations tab; ask before you change
+anything the user sees in the two sieve tabs.
+
+PART 1: TEST THE TOOL ON THIS COMPUTER
+
+1. .venv/bin/python -m pytest (expected: 279 passed) and node --check on
+   web/app.js and every file in web/graphs/.
+2. The blind QA suite, as described in HANDOFF.md under "Repeating the blind
+   QA" (expected: 21 failed, 164 passed, 4 xfailed). It was not rerun after
+   the orifice modes and after the changes in the Flowability tab. Explain
+   every result that differs from the expected one.
+3. The full browser click-through from HANDOFF.md ("Browser click-through"),
+   with a headless Chrome, once with Plotly.js and once without
+   vendor/plotly.min.js. It was not repeated in full after 2026-12-18. Cover
+   all three tabs, and in the Flowability tab also: the three orifice modes,
+   export and re-import of a batch, "N/A" for missing values, the error
+   below the top buttons and the error below the run table, and the
+   "Loading ..." message with a delayed answer. Confirm: no JavaScript
+   error, no failed request, no request to an outside address.
+4. Rule checks from AGENTS.md: no SD for 2 or fewer valid runs anywhere
+   (page, CSV, graphs), V_f > V_0 rejected by run number, no absolute path
+   and no network access in the code.
+
+PART 2: SHOULD THE EXECUTABLES BUILD? (before any push)
+
+Read .github/workflows/build-executables.yml and check these points. Report
+each one as "fine", "will fail" or "not sure":
+
+5. The workflow uses Python 3.12 on Windows and macOS. The tests have only
+   run on macOS with Python 3.9. Run pytest once with Python 3.12 if one is
+   installed or can be installed without touching the repository; if not,
+   say so.
+6. Build the executable on this Mac with the same PyInstaller command as the
+   workflow, in a temporary folder outside the repository. Start it with
+   --no-browser from an empty folder and run the same checks as the step
+   "Smoke-test compiled binary" of the workflow. Do not add PyInstaller to
+   the requirements.
+7. Does the executable hold every folder the tool reads at run time (media,
+   web, vendor, sample_data; AGENTS.md rule 6)? Open the page of the built
+   executable in the headless Chrome: all three tabs load, the scripts and
+   the style sheet arrive, the Flowability example loads and exports.
+8. The smoke test of the workflow checks the sieve endpoints only. Say what
+   it does not cover (the files in web/ and vendor/, /api/flowability,
+   /api/flowability_import, /api/compare) and propose additions. Ask me
+   before you change the workflow.
+9. Windows cannot be tested on this Mac. Read the code for what can differ
+   there: file paths, line endings of the CSV files and snapshots, text
+   encoding, the port, and the 4 files expected in media/. List the risks.
+
+PART 3: GITHUB
+
+10. Check the remote first: git remote -v shows quack-quack-pimper, and an
+    earlier note says the account was renamed to quack-quack-dev. Check
+    whether KIIA-refactor-cleanup is already on GitHub (git ls-remote).
+11. If it is not pushed: tell me the results of parts 1 and 2 and ask me
+    whether to push. A push to this branch starts the workflow.
+12. After the push, watch the workflow run with gh until both jobs
+    (Windows, macOS) have ended. If a job fails, read its log, explain the
+    cause in plain words, and ask before you fix and push again.
+13. When both jobs pass: download the two artifacts, start the macOS one on
+    this Mac by hand (unzip, start, open the page, Quit Server) and report.
+    Tell me that the Windows file still has to be started once by a person
+    on a Windows computer, and what they should click to check it.
+
+AT THE END
+
+Give me one list: what was tested and passed, what failed and why, what
+could not be tested, and what I have to decide. Update HANDOFF.md. Do not
+merge into main.
+```
+
 ## Open points
 
 These were found but not changed, because each one changes what the user sees and should be decided first. The numbers are the old ones; 1 to 4 are decided (see above).
