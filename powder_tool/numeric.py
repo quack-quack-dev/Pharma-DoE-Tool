@@ -113,7 +113,7 @@ def read_csv_table(csv_text: str, required_columns: tuple[str, ...]) -> list[dic
 
     Nothing is converted or guessed: cells stay text and are checked later, one
     by one. Raises a ValueError with a clear message when the text is empty, a
-    required column is missing or doubled, or a line has the wrong number of cells.
+    required column is missing, a column name appears twice, or a line has the wrong number of cells.
     """
     if not isinstance(csv_text, str):
         raise ValueError(f"CSV input must be a text string, received {type(csv_text).__name__}.")
@@ -130,9 +130,10 @@ def read_csv_table(csv_text: str, required_columns: tuple[str, ...]) -> list[dic
     lines = [cells for cells in lines if cells and not (len(cells) == 1 and not cells[0].strip())]
 
     columns = [name.lstrip("﻿").strip() for name in lines[0]]
-    for name in required_columns:
-        if columns.count(name) > 1:
-            raise ValueError(f"CSV contains duplicate required column '{name}'.")
+    for name in columns:
+        # Empty names are allowed more than once: Excel adds empty columns at the end of a line
+        if name and columns.count(name) > 1:
+            raise ValueError(f"CSV contains the column '{name}' twice. Every column name may appear only once.")
     missing = [name for name in required_columns if name not in columns]
     if missing:
         raise ValueError(

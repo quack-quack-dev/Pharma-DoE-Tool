@@ -445,7 +445,8 @@ def powder_balance(retained_g: float, initial_g: float | None) -> dict | None:
         "recovery_pct": recovery_pct,
         "loss_pct": loss_pct,
         # Source: Ph. Eur. 2.9.38 — sieving mass loss should not exceed 5% of initial mass
-        "exceeds_loss_limit": loss_pct > PH_EUR_MAX_SIEVING_LOSS_PCT,
+        # (rounded to 9 decimals first: a computer calculates a loss of exactly 5 % as 5.00000000000001)
+        "exceeds_loss_limit": round(loss_pct, 9) > PH_EUR_MAX_SIEVING_LOSS_PCT,
         # More powder on the sieves than was put in is impossible: a weighing or typing mistake.
         # The results are still shown, with a warning, because the sieve data itself may be right.
         "retained_exceeds_initial": lost_g < 0.0,

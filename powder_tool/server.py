@@ -245,6 +245,15 @@ class RequestHandler(BaseHTTPRequestHandler):
         except Exception as exc:  # anything unforeseen must not stop the server
             self.send_error_json(500, f"Unexpected server error: {exc}")
             return
+
+        # Extreme input (for example a volume of 1e-300 mL) passes the checks of the single
+        # values but gives a result beyond what a computer can calculate (infinity).
+        try:
+            json.dumps(answer, allow_nan=False)
+        except ValueError:
+            self.send_error_json(200, "The entered values give a result that is too large to calculate. "
+                                      "Please check the numbers for typing mistakes.")
+            return
         self.send_json(200, answer)
 
     def read_json_body(self, max_bytes: int) -> dict | None:
@@ -270,6 +279,9 @@ class RequestHandler(BaseHTTPRequestHandler):
             inputs = json.loads(text) if text.strip() else {}
         except json.JSONDecodeError as exc:
             self.send_error_json(400, f"Invalid JSON request body: {exc.msg}")
+            return None
+        except RecursionError:
+            self.send_error_json(400, "Invalid JSON request body: lists are nested too deeply.")
             return None
         if not isinstance(inputs, dict):
             self.send_error_json(400, "JSON request body must be a JSON object.")

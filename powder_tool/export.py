@@ -137,7 +137,7 @@ def read_base_zip(base_zip) -> dict[str, bytes]:
             for member in archive.infolist():
                 if not member.is_dir():
                     files[member.filename] = archive.read(member)
-    except (ValueError, zipfile.BadZipFile) as exc:
+    except Exception as exc:  # a damaged ZIP file can fail in many ways while it is unpacked
         raise ValueError(f"Base ZIP archive is invalid: {exc}") from exc
     return files
 

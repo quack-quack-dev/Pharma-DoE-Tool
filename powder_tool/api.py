@@ -145,7 +145,9 @@ def read_first_row_extras(csv_text: str) -> tuple[dict[str, str], float | None, 
     flow_cells: dict[str, str] = {}
 
     try:
-        reader = csv.reader(io.StringIO(csv_text.lstrip("﻿")), delimiter=csv_delimiter(csv_text))
+        # Same clean-up as in read_csv_table: remove Excel's invisible start mark, unify the line endings
+        cleaned = csv_text.lstrip("﻿").replace("\r\n", "\n").replace("\r", "\n")
+        reader = csv.reader(io.StringIO(cleaned), delimiter=csv_delimiter(cleaned))
         lines = [cells for cells in reader if any(cell.strip() for cell in cells)]
     except csv.Error as exc:
         raise ValueError(f"Failed to parse optional CSV columns: {exc}") from exc

@@ -362,7 +362,7 @@ def png_with_metadata(fig, lines: list[str], title: str) -> bytes:
         fig.text(
             0.01,
             0.006,
-            "\n".join(wrapped),
+            escape_dollar("\n".join(wrapped)),  # user text is printed as typed, not read as a formula
             fontsize=6.3,
             color=FOOTER_COLOR,
             va="bottom",

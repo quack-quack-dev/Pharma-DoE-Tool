@@ -75,8 +75,15 @@ COMPARE_FLOW_SPECS = (
 )
 
 
+# Decimals kept when a result is compared with a limit (far finer than any measurement)
+LIMIT_COMPARE_DECIMALS = 9
+
+
 def flow_class_index(value: float, class_limits: tuple) -> int:
     """Returns the class of a value: 0 (Excellent) ... 6 (Very, very poor)."""
+    # A computer calculates 100 * (51.0 - 45.9) / 51.0 as 10.000000000000004. Rounding to
+    # 9 decimals removes this tiny error, so a value exactly on a limit gets the class it belongs to.
+    value = round(value, LIMIT_COMPARE_DECIMALS)
     for index, upper_limit in enumerate(class_limits):
         if value <= upper_limit:
             return index
