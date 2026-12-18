@@ -98,3 +98,22 @@ def test_compare_table_flags_more_powder_retained_than_put_in():
 def test_plausible_balance_has_no_flag():
     report = call("/api/sieve_report", {"rows": ROWS, "initial_mass": "100"})
     assert report["balance"]["retained_exceeds_initial"] is False
+
+
+# ----- Bug B7: D values above the coarsest sieve depend on the assumed upper size limit -----
+
+# 100 g: 20 g stay on the coarsest sieve (1000 µm), so only 80 % pass it and D90 lies above it.
+COARSE_ROWS = [["1000", "100", "120"], ["500", "100", "140"], ["0", "100", "140"]]
+
+
+@pytest.mark.parametrize("x_max, expected_d90", [("1200", "1100.0"), ("2000", "1500.0"), ("5000", "3000.0")])
+def test_d90_above_the_coarsest_sieve_is_marked_as_assumed(x_max, expected_d90):
+    result = call("/api/sieve", {"rows": COARSE_ROWS, "x_max_um": x_max})
+    assert result["answers"]["d90"] == expected_d90      # halfway between 1000 µm and x_max
+    note = result["interpolation_note"]
+    assert note.startswith("D90 lie(s) above the coarsest sieve (1000 µm)")
+    assert f"x_max ({x_max} µm)" in note
+
+
+def test_no_note_when_all_d_values_were_measured():
+    assert analyse()["interpolation_note"] == ""

@@ -413,6 +413,20 @@ def analyze_sieve_data(
     else:
         interpolation_note = None
 
+    # Above the coarsest sieve nothing was measured: Q3 is assumed to rise in a straight line
+    # to 100 % at x_max. A D value in that range therefore depends on the chosen x_max.
+    coarsest_sieve = mesh_clean[0]
+    assumed_quantiles = [
+        label for label, value in (("D10", d10), ("D50", d50), ("D90", d90)) if value > coarsest_sieve
+    ]
+    if assumed_quantiles:
+        assumed_note = (
+            f"{', '.join(assumed_quantiles)} lie(s) above the coarsest sieve ({coarsest_sieve:g} µm), where "
+            f"nothing was measured. The value and the span depend on the assumed upper size limit "
+            f"x_max ({x_max_clean:g} µm)."
+        )
+        interpolation_note = assumed_note if interpolation_note is None else f"{interpolation_note} {assumed_note}"
+
     # Source: ISO 9276-1 (interdecile distribution width = D90 - D10 [µm])
     span_um = d90 - d10
     if not math.isfinite(d50) or d50 <= 0.0:
