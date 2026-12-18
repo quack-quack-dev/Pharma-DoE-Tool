@@ -287,6 +287,10 @@
     });
   }
 
+  // Mesh sizes (µm) of the sieve stack shown at start, coarsest first; 0 is the pan.
+  // These are the sieves of the built-in samples (sample_data/sieve_PD01.csv).
+  const DEFAULT_SIEVE_MESH_UM = ["1600", "1400", "1000", "800", "630", "400", "315", "125", "0"];
+
   // Creates one row of the sieve input table (mesh size, empty weight, full weight, Remove button).
   function createSieveRow(mesh, emptyWeight, fullWeight) {
     const tr = document.createElement("tr");
@@ -1857,7 +1861,7 @@
     recalculateFlow();
   }
 
-  // Connects the buttons and input fields of the Flowability tab and loads the example batch.
+  // Connects the buttons and input fields of the Flowability tab and shows one empty batch.
   function initFlowabilityTab() {
     $("fl-btn-example").addEventListener("click", loadFlowExample);
     $("fl-csv-input").addEventListener("change", handleFlowCsvUpload);
@@ -1886,7 +1890,8 @@
         renderFlowRuns();
       });
     });
-    loadFlowExample();
+    // The tab starts with one empty batch; the example comes from the "Load example" button.
+    setFlowBatches([]);
   }
 
   /* =======================================================================
@@ -2067,7 +2072,9 @@
     // Load external experiment diagrams/photos from media/ subdirectory
     loadExperimentMedia();
 
-    // Auto-load PD01 sieve sample for immediate one-click evaluation
-    loadSieveSample("sieve_pd01");
+    // The Sieve Analysis tab starts with the usual sieve stack and empty weights.
+    setSieveTableRows(DEFAULT_SIEVE_MESH_UM.map(function (mesh) {
+      return [mesh, "", ""];
+    }));
   });
 })();

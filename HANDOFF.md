@@ -122,7 +122,7 @@ Not tested:
 
 1. Decide how the page reports the `warnings` of the Sieve Comparison tab (see "Decisions of 2026-12-18").
 2. Changes the user asked for on 2026-12-18, not started. Suggested order:
-   - Every tab starts empty. Today `web/app.js` loads the PD01 sample (end of the `DOMContentLoaded` handler) and the flowability example (end of `initFlowabilityTab()`) by itself. The sieve table keeps its mesh sizes and gets empty weights; the load buttons stay.
+   - Every tab starts empty. **Done on 2026-12-18, not committed yet.** The sieve table starts with the mesh sizes of `DEFAULT_SIEVE_MESH_UM` in `web/app.js` and empty weights; the Flowability tab starts with one empty batch. Checked in a headless Chrome: empty at start, every load button fills its tab, no JavaScript error, no failed request. Seen on the way and not changed: an error message of the Sieve Analysis tab appears above the table, so after a click on "Calculate" at a window height of 900 px it is outside the visible part of the page.
    - Flowability tab with one valid run: show the value of that run only, no mean marker and no "mean" wording. Page only; the CSV exports stay.
    - Fresher, more professional look: blue instead of green for the interface, fewer or more angular cards. The colours that carry meaning (flow classes, badges, errors) and the graph colours stay unless the user says otherwise. Show before and after screenshots first.
    - The run table of the Flowability tab must fit without horizontal scrolling (open point 8). Do this after the new look.
