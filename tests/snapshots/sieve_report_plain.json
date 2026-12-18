@@ -1,0 +1,30 @@
+{
+ "balance": {
+  "exceeds_loss_limit": false,
+  "initial": null,
+  "loss_pct": null,
+  "lost": null,
+  "recovery_pct": null,
+  "retained": 49.7
+ },
+ "limit_header": [
+  "Parameter",
+  "Value",
+  "Limit",
+  "Status"
+ ],
+ "limit_rows": [],
+ "meta_lines": [
+  "Group 5 Powder Characterization Tool v1.3 | created <time>",
+  "Sample: Sieve table input | interpolation: linear | x_max: 2000 um | data hash: f6bb1340e772",
+  "D10/D50/D90: 221.0 / 934.8 / 1482.6 um | relative span: 1.349 | retained mass: 49.70 g"
+ ],
+ "ok": true,
+ "overall": "",
+ "zip": {
+  "cumulative_Q3.png": "<png>",
+  "density_q3.png": "<png>",
+  "metadata.txt": "Group 5 Powder Characterization Tool v1.3 | created <time>\nSample: Sieve table input | interpolation: linear | x_max: 2000 um | data hash: f6bb1340e772\nD10/D50/D90: 221.0 / 934.8 / 1482.6 um | relative span: 1.349 | retained mass: 49.70 g\n"
+ },
+ "zip_name": "sieve_plots_<time>.zip"
+}

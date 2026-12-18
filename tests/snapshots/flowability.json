@@ -1,0 +1,461 @@
+{
+ "batches": [
+  {
+   "csv_runs": "Batch,Run,m [g],V0 [mL],Vf [mL],h_total [mm],h_base [mm],d [mm],orifice m [g],orifice t [s],t100 [s/100 g]\nPD01-EFF (Effervescent),1,100.4,143.0,121.0,54.0,28.0,100.0,,,\nPD01-EFF (Effervescent),2,102.5,142.0,116.0,55.0,28.0,100.0,,,\nPD01-EFF (Effervescent),3,100.0,138.0,126.0,54.0,28.0,100.0,,,\nPD01-EFF (Effervescent),4,100.0,132.0,124.0,55.0,28.0,100.0,,,\n\nCarr index [%],n,mean,SD (n >= 3),class (Ph. Eur. 2.9.36)\nCarr index [%],4,12.1,5.7,Good\n\nHausner ratio,n,mean,SD (n >= 3),class (Ph. Eur. 2.9.36)\nHausner ratio,4,1.141,0.074,Good\n\nAngle of repose [deg],n,mean,SD (n >= 3),class (Ph. Eur. 2.9.36)\nAngle of repose [deg],4,27.9,0.5,Excellent\n",
+   "errors": [],
+   "flag_message": "",
+   "flags": [],
+   "metrics": {
+    "aor": {
+     "class_index": 0,
+     "decimals": 1,
+     "mean": 27.921739,
+     "n": 4,
+     "rating": "Excellent",
+     "runs": [
+      {
+       "run": 1,
+       "value": 27.474432
+      },
+      {
+       "run": 2,
+       "value": 28.369046
+      },
+      {
+       "run": 3,
+       "value": 27.474432
+      },
+      {
+       "run": 4,
+       "value": 28.369046
+      }
+     ],
+     "sd": 0.5165
+    },
+    "ci": {
+     "class_index": 1,
+     "decimals": 1,
+     "mean": 12.112683,
+     "n": 4,
+     "rating": "Good",
+     "runs": [
+      {
+       "run": 1,
+       "value": 15.384615
+      },
+      {
+       "run": 2,
+       "value": 18.309859
+      },
+      {
+       "run": 3,
+       "value": 8.695652
+      },
+      {
+       "run": 4,
+       "value": 6.060606
+      }
+     ],
+     "sd": 5.6984
+    },
+    "hr": {
+     "class_index": 1,
+     "decimals": 3,
+     "mean": 1.141428,
+     "n": 4,
+     "rating": "Good",
+     "runs": [
+      {
+       "run": 1,
+       "value": 1.181818
+      },
+      {
+       "run": 2,
+       "value": 1.224138
+      },
+      {
+       "run": 3,
+       "value": 1.095238
+      },
+      {
+       "run": 4,
+       "value": 1.064516
+      }
+     ],
+     "sd": 0.0742
+    }
+   },
+   "n_valid": 4,
+   "name": "PD01-EFF (Effervescent)",
+   "stats": {
+    "bulk": 0.726536,
+    "hcone": 26.5,
+    "t100": null,
+    "t100_n": 0,
+    "tapped": 0.828369
+   },
+   "t100_per_run": [
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "csv_runs": "Batch,Run,m [g],V0 [mL],Vf [mL],h_total [mm],h_base [mm],d [mm],orifice m [g],orifice t [s],t100 [s/100 g]\nPD01-CON-S1 (L/S=0.1),1,75.6,240.0,149.0,90.0,28.0,100.0,,,\nPD01-CON-S1 (L/S=0.1),2,78.0,240.0,157.0,90.0,28.0,100.0,,,\nPD01-CON-S1 (L/S=0.1),3,78.0,240.0,154.0,87.0,28.0,100.0,,,\n\nCarr index [%],n,mean,SD (n >= 3),class (Ph. Eur. 2.9.36)\nCarr index [%],3,36.1,1.7,Very poor\n\nHausner ratio,n,mean,SD (n >= 3),class (Ph. Eur. 2.9.36)\nHausner ratio,3,1.566,0.042,Very poor\n\nAngle of repose [deg],n,mean,SD (n >= 3),class (Ph. Eur. 2.9.36)\nAngle of repose [deg],3,50.7,0.8,\"Poor (must agitate, vibrate)\"\n",
+   "errors": [],
+   "flag_message": "",
+   "flags": [],
+   "metrics": {
+    "aor": {
+     "class_index": 4,
+     "decimals": 1,
+     "mean": 50.650381,
+     "n": 3,
+     "rating": "Poor (must agitate, vibrate)",
+     "runs": [
+      {
+       "run": 1,
+       "value": 51.115504
+      },
+      {
+       "run": 2,
+       "value": 51.115504
+      },
+      {
+       "run": 3,
+       "value": 49.720137
+      }
+     ],
+     "sd": 0.8056
+    },
+    "ci": {
+     "class_index": 5,
+     "decimals": 1,
+     "mean": 36.111111,
+     "n": 3,
+     "rating": "Very poor",
+     "runs": [
+      {
+       "run": 1,
+       "value": 37.916667
+      },
+      {
+       "run": 2,
+       "value": 34.583333
+      },
+      {
+       "run": 3,
+       "value": 35.833333
+      }
+     ],
+     "sd": 1.6839
+    },
+    "hr": {
+     "class_index": 5,
+     "decimals": 3,
+     "mean": 1.565947,
+     "n": 3,
+     "rating": "Very poor",
+     "runs": [
+      {
+       "run": 1,
+       "value": 1.610738
+      },
+      {
+       "run": 2,
+       "value": 1.528662
+      },
+      {
+       "run": 3,
+       "value": 1.558442
+      }
+     ],
+     "sd": 0.0415
+    }
+   },
+   "n_valid": 3,
+   "name": "PD01-CON-S1 (L/S=0.1)",
+   "stats": {
+    "bulk": 0.321667,
+    "hcone": 61.0,
+    "t100": null,
+    "t100_n": 0,
+    "tapped": 0.503564
+   },
+   "t100_per_run": [
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "csv_runs": "Batch,Run,m [g],V0 [mL],Vf [mL],h_total [mm],h_base [mm],d [mm],orifice m [g],orifice t [s],t100 [s/100 g]\nPD01-CON-S2 (L/S=0.3),1,72.9,200.0,160.0,85.0,28.0,100.0,,,\nPD01-CON-S2 (L/S=0.3),2,60.0,150.0,140.0,86.0,28.0,100.0,,,\n\nCarr index [%],n,mean,SD (n >= 3),class (Ph. Eur. 2.9.36)\nCarr index [%],2,13.3,,Good\n\nHausner ratio,n,mean,SD (n >= 3),class (Ph. Eur. 2.9.36)\nHausner ratio,2,1.161,,Good\n\nAngle of repose [deg],n,mean,SD (n >= 3),class (Ph. Eur. 2.9.36)\nAngle of repose [deg],2,49.0,,\"Poor (must agitate, vibrate)\"\n",
+   "errors": [],
+   "flag_message": "",
+   "flags": [],
+   "metrics": {
+    "aor": {
+     "class_index": 4,
+     "decimals": 1,
+     "mean": 48.989692,
+     "n": 2,
+     "rating": "Poor (must agitate, vibrate)",
+     "runs": [
+      {
+       "run": 1,
+       "value": 48.742988
+      },
+      {
+       "run": 2,
+       "value": 49.236395
+      }
+     ],
+     "sd": null
+    },
+    "ci": {
+     "class_index": 1,
+     "decimals": 1,
+     "mean": 13.333333,
+     "n": 2,
+     "rating": "Good",
+     "runs": [
+      {
+       "run": 1,
+       "value": 20.0
+      },
+      {
+       "run": 2,
+       "value": 6.666667
+      }
+     ],
+     "sd": null
+    },
+    "hr": {
+     "class_index": 1,
+     "decimals": 3,
+     "mean": 1.160714,
+     "n": 2,
+     "rating": "Good",
+     "runs": [
+      {
+       "run": 1,
+       "value": 1.25
+      },
+      {
+       "run": 2,
+       "value": 1.071429
+      }
+     ],
+     "sd": null
+    }
+   },
+   "n_valid": 2,
+   "name": "PD01-CON-S2 (L/S=0.3)",
+   "stats": {
+    "bulk": 0.38225,
+    "hcone": 57.5,
+    "t100": null,
+    "t100_n": 0,
+    "tapped": 0.442098
+   },
+   "t100_per_run": [
+    null,
+    null
+   ]
+  },
+  {
+   "csv_runs": "Batch,Run,m [g],V0 [mL],Vf [mL],h_total [mm],h_base [mm],d [mm],orifice m [g],orifice t [s],t100 [s/100 g]\nProduct 3: High-Shear F1 (PVP K30),1,100.5,188.0,152.0,54.0,28.0,100.0,,,\nProduct 3: High-Shear F1 (PVP K30),2,100.0,176.0,148.0,54.0,28.0,100.0,,,\nProduct 3: High-Shear F1 (PVP K30),3,100.0,182.0,155.0,54.0,28.0,100.0,,,\n\nCarr index [%],n,mean,SD (n >= 3),class (Ph. Eur. 2.9.36)\nCarr index [%],3,16.6,2.2,Fair\n\nHausner ratio,n,mean,SD (n >= 3),class (Ph. Eur. 2.9.36)\nHausner ratio,3,1.200,0.033,Fair\n\nAngle of repose [deg],n,mean,SD (n >= 3),class (Ph. Eur. 2.9.36)\nAngle of repose [deg],3,27.5,0.0,Excellent\n",
+   "errors": [],
+   "flag_message": "",
+   "flags": [],
+   "metrics": {
+    "aor": {
+     "class_index": 0,
+     "decimals": 1,
+     "mean": 27.474432,
+     "n": 3,
+     "rating": "Excellent",
+     "runs": [
+      {
+       "run": 1,
+       "value": 27.474432
+      },
+      {
+       "run": 2,
+       "value": 27.474432
+      },
+      {
+       "run": 3,
+       "value": 27.474432
+      }
+     ],
+     "sd": 0.0
+    },
+    "ci": {
+     "class_index": 2,
+     "decimals": 1,
+     "mean": 16.631064,
+     "n": 3,
+     "rating": "Fair",
+     "runs": [
+      {
+       "run": 1,
+       "value": 19.148936
+      },
+      {
+       "run": 2,
+       "value": 15.909091
+      },
+      {
+       "run": 3,
+       "value": 14.835165
+      }
+     ],
+     "sd": 2.2457
+    },
+    "hr": {
+     "class_index": 2,
+     "decimals": 3,
+     "mean": 1.200075,
+     "n": 3,
+     "rating": "Fair",
+     "runs": [
+      {
+       "run": 1,
+       "value": 1.236842
+      },
+      {
+       "run": 2,
+       "value": 1.189189
+      },
+      {
+       "run": 3,
+       "value": 1.174194
+      }
+     ],
+     "sd": 0.0327
+    }
+   },
+   "n_valid": 3,
+   "name": "Product 3: High-Shear F1 (PVP K30)",
+   "stats": {
+    "bulk": 0.550736,
+    "hcone": 26.0,
+    "t100": null,
+    "t100_n": 0,
+    "tapped": 0.660674
+   },
+   "t100_per_run": [
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "csv_runs": "Batch,Run,m [g],V0 [mL],Vf [mL],h_total [mm],h_base [mm],d [mm],orifice m [g],orifice t [s],t100 [s/100 g]\nProduct 3: High-Shear F2 (PVP K90),1,100.0,190.0,153.0,54.0,28.0,100.0,,,\n\nCarr index [%],n,mean,SD (n >= 3),class (Ph. Eur. 2.9.36)\nCarr index [%],1,19.5,,Fair\n\nHausner ratio,n,mean,SD (n >= 3),class (Ph. Eur. 2.9.36)\nHausner ratio,1,1.242,,Fair\n\nAngle of repose [deg],n,mean,SD (n >= 3),class (Ph. Eur. 2.9.36)\nAngle of repose [deg],1,27.5,,Excellent\n",
+   "errors": [],
+   "flag_message": "",
+   "flags": [],
+   "metrics": {
+    "aor": {
+     "class_index": 0,
+     "decimals": 1,
+     "mean": 27.474432,
+     "n": 1,
+     "rating": "Excellent",
+     "runs": [
+      {
+       "run": 1,
+       "value": 27.474432
+      }
+     ],
+     "sd": null
+    },
+    "ci": {
+     "class_index": 2,
+     "decimals": 1,
+     "mean": 19.473684,
+     "n": 1,
+     "rating": "Fair",
+     "runs": [
+      {
+       "run": 1,
+       "value": 19.473684
+      }
+     ],
+     "sd": null
+    },
+    "hr": {
+     "class_index": 2,
+     "decimals": 3,
+     "mean": 1.24183,
+     "n": 1,
+     "rating": "Fair",
+     "runs": [
+      {
+       "run": 1,
+       "value": 1.24183
+      }
+     ],
+     "sd": null
+    }
+   },
+   "n_valid": 1,
+   "name": "Product 3: High-Shear F2 (PVP K90)",
+   "stats": {
+    "bulk": 0.526316,
+    "hcone": 26.0,
+    "t100": null,
+    "t100_n": 0,
+    "tapped": 0.653595
+   },
+   "t100_per_run": [
+    null
+   ]
+  }
+ ],
+ "class_names": [
+  "Excellent",
+  "Good",
+  "Fair",
+  "Passable",
+  "Poor",
+  "Very poor",
+  "Very, very poor"
+ ],
+ "csv_summary": "Batch,n,Carr index mean [%],Carr index SD [%],Carr index class,Hausner ratio mean,Hausner ratio SD,Hausner ratio class,Angle of repose mean [deg],Angle of repose SD [deg],Angle of repose class,Bulk density mean [g/mL],Tapped density mean [g/mL],Orifice flow time mean [s/100 g]\nPD01-EFF (Effervescent),4,12.1,5.7,Good,1.141,0.074,Good,27.9,0.5,Excellent,0.7265,0.8284,\nPD01-CON-S1 (L/S=0.1),3,36.1,1.7,Very poor,1.566,0.042,Very poor,50.7,0.8,\"Poor (must agitate, vibrate)\",0.3217,0.5036,\nPD01-CON-S2 (L/S=0.3),2,13.3,,Good,1.161,,Good,49.0,,\"Poor (must agitate, vibrate)\",0.3822,0.4421,\nProduct 3: High-Shear F1 (PVP K30),3,16.6,2.2,Fair,1.200,0.033,Fair,27.5,0.0,Excellent,0.5507,0.6607,\nProduct 3: High-Shear F2 (PVP K90),1,19.5,,Fair,1.242,,Fair,27.5,,Excellent,0.5263,0.6536,\n",
+ "ok": true,
+ "scale_edges": {
+  "aor": [
+   25.0,
+   30.0,
+   35.0,
+   40.0,
+   45.0,
+   55.0,
+   65.0,
+   75.0
+  ],
+  "ci": [
+   0.0,
+   10.0,
+   15.0,
+   20.0,
+   25.0,
+   31.0,
+   37.0,
+   50.0
+  ],
+  "hr": [
+   1.0,
+   1.11,
+   1.18,
+   1.25,
+   1.34,
+   1.45,
+   1.59,
+   1.8
+  ]
+ }
+}

@@ -1,0 +1,92 @@
+{
+ "percent": {
+  "ok": true,
+  "results": [
+   {
+    "bracket": {
+     "i": 6,
+     "q_l": 61.61790017,
+     "q_u": 92.25473322,
+     "x_l": 1000.0,
+     "x_u": 1400.0
+    },
+    "exact_knot": false,
+    "fallback": false,
+    "input": 75.0,
+    "key": "sieve_PD01",
+    "mode": "linear",
+    "ok": true,
+    "q3": 75.0,
+    "result": 1174.719101,
+    "segment": "measured",
+    "type": "percent",
+    "x": 1174.719101
+   },
+   {
+    "bracket": {
+     "i": 6,
+     "q_l": 54.32595573,
+     "q_u": 85.51307847,
+     "x_l": 1000.0,
+     "x_u": 1400.0
+    },
+    "exact_knot": false,
+    "fallback": false,
+    "input": 75.0,
+    "key": "sieve_reference",
+    "mode": "linear",
+    "ok": true,
+    "q3": 75.0,
+    "result": 1265.16129,
+    "segment": "measured",
+    "type": "percent",
+    "x": 1265.16129
+   }
+  ]
+ },
+ "size": {
+  "ok": true,
+  "results": [
+   {
+    "bracket": {
+     "i": 3,
+     "q_l": 19.96557659,
+     "q_u": 45.26678141,
+     "x_l": 400.0,
+     "x_u": 630.0
+    },
+    "exact_knot": false,
+    "fallback": false,
+    "input": 500.0,
+    "key": "sieve_PD01",
+    "mode": "linear",
+    "ok": true,
+    "q3": 30.96610043,
+    "result": 30.96610043,
+    "segment": "measured",
+    "type": "size",
+    "x": 500.0
+   },
+   {
+    "bracket": {
+     "i": 3,
+     "q_l": 17.30382294,
+     "q_u": 31.58953722,
+     "x_l": 400.0,
+     "x_u": 630.0
+    },
+    "exact_knot": false,
+    "fallback": false,
+    "input": 500.0,
+    "key": "sieve_reference",
+    "mode": "linear",
+    "ok": true,
+    "q3": 23.51500306,
+    "result": 23.51500306,
+    "segment": "measured",
+    "type": "size",
+    "x": 500.0
+   }
+  ]
+ }
+}

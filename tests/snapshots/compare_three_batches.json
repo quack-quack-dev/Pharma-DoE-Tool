@@ -1,0 +1,1641 @@
+{
+ "combined": [
+  {
+   "batch": null,
+   "filename": "compare_Q3.png",
+   "graph": {
+    "id": "cmp.q3",
+    "keys": [
+     "dummy_batch_A",
+     "dummy_batch_B",
+     "dummy_batch_C"
+    ],
+    "kind": "q3",
+    "sync": "cmp"
+   },
+   "png": "<png>",
+   "title": "Cumulative undersize Q3 - all batches",
+   "variant": null
+  },
+  {
+   "batch": null,
+   "filename": "compare_distribution_grouped.png",
+   "graph": {
+    "id": "cmp.dq3grouped",
+    "keys": [
+     "dummy_batch_A",
+     "dummy_batch_B",
+     "dummy_batch_C"
+    ],
+    "kind": "dq3grouped",
+    "sync": null
+   },
+   "png": "<png>",
+   "title": "Mass share per size class - all batches",
+   "variant": "grouped"
+  },
+  {
+   "batch": null,
+   "filename": "compare_distribution_panels.png",
+   "graph": {
+    "id": "cmp.q3dmulti",
+    "keys": [
+     "dummy_batch_A",
+     "dummy_batch_B",
+     "dummy_batch_C"
+    ],
+    "kind": "q3dmulti",
+    "sync": "cmp"
+   },
+   "png": "<png>",
+   "title": "Density distribution q3 - one panel per batch",
+   "variant": "panels"
+  },
+  {
+   "batch": null,
+   "filename": "compare_flowability.png",
+   "graph": {
+    "id": "cmp.flow",
+    "keys": [
+     "dummy_batch_A",
+     "dummy_batch_B",
+     "dummy_batch_C"
+    ],
+    "kind": "flow",
+    "sync": null
+   },
+   "png": "<png>",
+   "title": "Flowability comparison",
+   "variant": null
+  }
+ ],
+ "detail": [
+  {
+   "charts": [
+    0,
+    1
+   ],
+   "color": "#2a78d6",
+   "extra": [
+    "Initial 95.00 g | lost 4.00 g | recovery 95.8 %",
+    "Carr 16.0 % (Fair) | Hausner 1.190 (Fair)",
+    "Angle of repose 31.0° (Good)",
+    "formulation: Dummy Effervescent A; binder: PVP K30; ls_ratio: 0.2"
+   ],
+   "kpis": [
+    [
+     "D10 [µm]",
+     "141.0",
+     false
+    ],
+    [
+     "D50 (Median) [µm]",
+     "463.2",
+     true
+    ],
+    [
+     "D90 [µm]",
+     "1195.6",
+     false
+    ],
+    [
+     "Span (D90 − D10) [µm]",
+     "1054.6",
+     false
+    ],
+    [
+     "Relative Span [−]",
+     "2.276",
+     false
+    ],
+    [
+     "Total Retained Mass [g]",
+     "91.00",
+     false
+    ]
+   ],
+   "name": "dummy_batch_A",
+   "note": "",
+   "table_header": [
+    "Sieve",
+    "Mesh size [µm]",
+    "Empty sieve [g]",
+    "Sieve + residue [g]",
+    "Retained mass [g]",
+    "dQ3 [%]",
+    "Q3 (undersize) [%]",
+    "Class width dx [µm]",
+    "Midpoint [µm]",
+    "q3 [%/µm]"
+   ],
+   "table_rows": [
+    [
+     "Sieve 1",
+     "1600",
+     "390",
+     "391.5",
+     "1.5",
+     "1.6484",
+     "98.3516",
+     "400",
+     "1800",
+     "0.004121"
+    ],
+    [
+     "Sieve 2",
+     "1400",
+     "365.3",
+     "368.3",
+     "3",
+     "3.2967",
+     "95.0549",
+     "200",
+     "1500",
+     "0.016484"
+    ],
+    [
+     "Sieve 3",
+     "1000",
+     "357.6",
+     "366.6",
+     "9",
+     "9.8901",
+     "85.1648",
+     "400",
+     "1200",
+     "0.024725"
+    ],
+    [
+     "Sieve 4",
+     "800",
+     "323.9",
+     "331.4",
+     "7.5",
+     "8.2418",
+     "76.9231",
+     "200",
+     "900",
+     "0.041209"
+    ],
+    [
+     "Sieve 5",
+     "630",
+     "320.4",
+     "330.4",
+     "10",
+     "10.989",
+     "65.9341",
+     "170",
+     "715",
+     "0.064641"
+    ],
+    [
+     "Sieve 6",
+     "400",
+     "336.6",
+     "356.6",
+     "20",
+     "21.978",
+     "43.956",
+     "230",
+     "515",
+     "0.095557"
+    ],
+    [
+     "Sieve 7",
+     "315",
+     "285.5",
+     "293.5",
+     "8",
+     "8.7912",
+     "35.1648",
+     "85",
+     "357.5",
+     "0.103426"
+    ],
+    [
+     "Sieve 8",
+     "125",
+     "388.7",
+     "413.7",
+     "25",
+     "27.4725",
+     "7.6923",
+     "190",
+     "220",
+     "0.144592"
+    ],
+    [
+     "Pan",
+     "0",
+     "721.1",
+     "728.1",
+     "7",
+     "7.6923",
+     "0",
+     "125",
+     "62.5",
+     "0.061538"
+    ]
+   ]
+  },
+  {
+   "charts": [
+    2,
+    3
+   ],
+   "color": "#eb6834",
+   "extra": [
+    "Initial 100.00 g | lost 5.00 g | recovery 95.0 %",
+    "Carr 26.0 % (Poor) | Hausner 1.351 (Poor)",
+    "Angle of repose 39.6° (Fair (aid not needed))"
+   ],
+   "kpis": [
+    [
+     "D10 [µm]",
+     "74.2",
+     false
+    ],
+    [
+     "D50 (Median) [µm]",
+     "282.5",
+     true
+    ],
+    [
+     "D90 [µm]",
+     "866.7",
+     false
+    ],
+    [
+     "Span (D90 − D10) [µm]",
+     "792.4",
+     false
+    ],
+    [
+     "Relative Span [−]",
+     "2.805",
+     false
+    ],
+    [
+     "Total Retained Mass [g]",
+     "95.00",
+     false
+    ]
+   ],
+   "name": "dummy_batch_B",
+   "note": "",
+   "table_header": [
+    "Sieve",
+    "Mesh size [µm]",
+    "Empty sieve [g]",
+    "Sieve + residue [g]",
+    "Retained mass [g]",
+    "dQ3 [%]",
+    "Q3 (undersize) [%]",
+    "Class width dx [µm]",
+    "Midpoint [µm]",
+    "q3 [%/µm]"
+   ],
+   "table_rows": [
+    [
+     "Sieve 1",
+     "1600",
+     "390",
+     "391",
+     "1",
+     "1.0526",
+     "98.9474",
+     "400",
+     "1800",
+     "0.002632"
+    ],
+    [
+     "Sieve 2",
+     "1400",
+     "365.3",
+     "366.8",
+     "1.5",
+     "1.5789",
+     "97.3684",
+     "200",
+     "1500",
+     "0.007895"
+    ],
+    [
+     "Sieve 3",
+     "1000",
+     "357.6",
+     "361.6",
+     "4",
+     "4.2105",
+     "93.1579",
+     "400",
+     "1200",
+     "0.010526"
+    ],
+    [
+     "Sieve 4",
+     "800",
+     "323.9",
+     "328.4",
+     "4.5",
+     "4.7368",
+     "88.4211",
+     "200",
+     "900",
+     "0.023684"
+    ],
+    [
+     "Sieve 5",
+     "630",
+     "320.4",
+     "326.4",
+     "6",
+     "6.3158",
+     "82.1053",
+     "170",
+     "715",
+     "0.037152"
+    ],
+    [
+     "Sieve 6",
+     "400",
+     "336.6",
+     "350.6",
+     "14",
+     "14.7368",
+     "67.3684",
+     "230",
+     "515",
+     "0.064073"
+    ],
+    [
+     "Sieve 7",
+     "315",
+     "285.5",
+     "295.5",
+     "10",
+     "10.5263",
+     "56.8421",
+     "85",
+     "357.5",
+     "0.123839"
+    ],
+    [
+     "Sieve 8",
+     "125",
+     "388.7",
+     "426.7",
+     "38",
+     "40",
+     "16.8421",
+     "190",
+     "220",
+     "0.210526"
+    ],
+    [
+     "Pan",
+     "0",
+     "721.1",
+     "737.1",
+     "16",
+     "16.8421",
+     "0",
+     "125",
+     "62.5",
+     "0.134737"
+    ]
+   ]
+  },
+  {
+   "charts": [
+    4,
+    5
+   ],
+   "color": "#1baf7a",
+   "extra": [
+    "Initial 100.00 g | lost 43.00 g | recovery 57.0 % [>5% Ph. Eur. 2.9.38 loss warning]"
+   ],
+   "kpis": [
+    [
+     "D10 [µm]",
+     "68.5",
+     false
+    ],
+    [
+     "D50 (Median) [µm]",
+     "270.1",
+     true
+    ],
+    [
+     "D90 [µm]",
+     "789.7",
+     false
+    ],
+    [
+     "Span (D90 − D10) [µm]",
+     "721.2",
+     false
+    ],
+    [
+     "Relative Span [−]",
+     "2.670",
+     false
+    ],
+    [
+     "Total Retained Mass [g]",
+     "57.00",
+     false
+    ]
+   ],
+   "name": "dummy_batch_C",
+   "note": "",
+   "table_header": [
+    "Sieve",
+    "Mesh size [µm]",
+    "Empty sieve [g]",
+    "Sieve + residue [g]",
+    "Retained mass [g]",
+    "dQ3 [%]",
+    "Q3 (undersize) [%]",
+    "Class width dx [µm]",
+    "Midpoint [µm]",
+    "q3 [%/µm]"
+   ],
+   "table_rows": [
+    [
+     "Sieve 1",
+     "1600",
+     "390",
+     "390.4",
+     "0.4",
+     "0.7018",
+     "99.2982",
+     "400",
+     "1800",
+     "0.001754"
+    ],
+    [
+     "Sieve 2",
+     "1400",
+     "365.3",
+     "366",
+     "0.7",
+     "1.2281",
+     "98.0702",
+     "200",
+     "1500",
+     "0.00614"
+    ],
+    [
+     "Sieve 3",
+     "1000",
+     "357.6",
+     "359.6",
+     "2",
+     "3.5088",
+     "94.5614",
+     "400",
+     "1200",
+     "0.008772"
+    ],
+    [
+     "Sieve 4",
+     "800",
+     "323.9",
+     "326.3",
+     "2.4",
+     "4.2105",
+     "90.3509",
+     "200",
+     "900",
+     "0.021053"
+    ],
+    [
+     "Sieve 5",
+     "630",
+     "320.4",
+     "323.7",
+     "3.3",
+     "5.7895",
+     "84.5614",
+     "170",
+     "715",
+     "0.034056"
+    ],
+    [
+     "Sieve 6",
+     "400",
+     "336.6",
+     "344.7",
+     "8.1",
+     "14.2105",
+     "70.3509",
+     "230",
+     "515",
+     "0.061785"
+    ],
+    [
+     "Sieve 7",
+     "315",
+     "285.5",
+     "291.5",
+     "6",
+     "10.5263",
+     "59.8246",
+     "85",
+     "357.5",
+     "0.123839"
+    ],
+    [
+     "Sieve 8",
+     "125",
+     "388.7",
+     "412.4",
+     "23.7",
+     "41.5789",
+     "18.2456",
+     "190",
+     "220",
+     "0.218837"
+    ],
+    [
+     "Pan",
+     "0",
+     "721.1",
+     "731.5",
+     "10.4",
+     "18.2456",
+     "0",
+     "125",
+     "62.5",
+     "0.145965"
+    ]
+   ]
+  }
+ ],
+ "graph": {
+  "datasets": [
+   {
+    "classes": [
+     {
+      "dq3_pct": 7.692307692,
+      "is_pan": true,
+      "label": "0–125 µm (pan)",
+      "lower": 0.0,
+      "midpoint": 62.5,
+      "q3_density": 0.06153846154,
+      "retained_g": 7.0,
+      "sieve": "Pan",
+      "upper": 125.0,
+      "upper_is_xmax": false,
+      "width": 125.0
+     },
+     {
+      "dq3_pct": 27.47252747,
+      "is_pan": false,
+      "label": "125–315 µm",
+      "lower": 125.0,
+      "midpoint": 220.0,
+      "q3_density": 0.1445922499,
+      "retained_g": 25.0,
+      "sieve": "Sieve 8",
+      "upper": 315.0,
+      "upper_is_xmax": false,
+      "width": 190.0
+     },
+     {
+      "dq3_pct": 8.791208791,
+      "is_pan": false,
+      "label": "315–400 µm",
+      "lower": 315.0,
+      "midpoint": 357.5,
+      "q3_density": 0.1034259858,
+      "retained_g": 8.0,
+      "sieve": "Sieve 7",
+      "upper": 400.0,
+      "upper_is_xmax": false,
+      "width": 85.0
+     },
+     {
+      "dq3_pct": 21.97802198,
+      "is_pan": false,
+      "label": "400–630 µm",
+      "lower": 400.0,
+      "midpoint": 515.0,
+      "q3_density": 0.0955566173,
+      "retained_g": 20.0,
+      "sieve": "Sieve 6",
+      "upper": 630.0,
+      "upper_is_xmax": false,
+      "width": 230.0
+     },
+     {
+      "dq3_pct": 10.98901099,
+      "is_pan": false,
+      "label": "630–800 µm",
+      "lower": 630.0,
+      "midpoint": 715.0,
+      "q3_density": 0.06464124111,
+      "retained_g": 10.0,
+      "sieve": "Sieve 5",
+      "upper": 800.0,
+      "upper_is_xmax": false,
+      "width": 170.0
+     },
+     {
+      "dq3_pct": 8.241758242,
+      "is_pan": false,
+      "label": "800–1000 µm",
+      "lower": 800.0,
+      "midpoint": 900.0,
+      "q3_density": 0.04120879121,
+      "retained_g": 7.5,
+      "sieve": "Sieve 4",
+      "upper": 1000.0,
+      "upper_is_xmax": false,
+      "width": 200.0
+     },
+     {
+      "dq3_pct": 9.89010989,
+      "is_pan": false,
+      "label": "1000–1400 µm",
+      "lower": 1000.0,
+      "midpoint": 1200.0,
+      "q3_density": 0.02472527473,
+      "retained_g": 9.0,
+      "sieve": "Sieve 3",
+      "upper": 1400.0,
+      "upper_is_xmax": false,
+      "width": 400.0
+     },
+     {
+      "dq3_pct": 3.296703297,
+      "is_pan": false,
+      "label": "1400–1600 µm",
+      "lower": 1400.0,
+      "midpoint": 1500.0,
+      "q3_density": 0.01648351648,
+      "retained_g": 3.0,
+      "sieve": "Sieve 2",
+      "upper": 1600.0,
+      "upper_is_xmax": false,
+      "width": 200.0
+     },
+     {
+      "dq3_pct": 1.648351648,
+      "is_pan": false,
+      "label": "1600–2000 µm",
+      "lower": 1600.0,
+      "midpoint": 1800.0,
+      "q3_density": 0.004120879121,
+      "retained_g": 1.5,
+      "sieve": "Sieve 1",
+      "upper": 2000.0,
+      "upper_is_xmax": true,
+      "width": 400.0
+     }
+    ],
+    "color": "#2a78d6",
+    "grid": {
+     "q3": [
+      0.0,
+      7.692307692,
+      35.16483516,
+      43.95604396,
+      65.93406593,
+      76.92307692,
+      85.16483516,
+      95.05494505,
+      98.35164835,
+      100.0
+     ],
+     "x": [
+      0.0,
+      125.0,
+      315.0,
+      400.0,
+      630.0,
+      800.0,
+      1000.0,
+      1400.0,
+      1600.0,
+      2000.0
+     ]
+    },
+    "interpolation_mode": "linear",
+    "interpolation_note": "",
+    "key": "dummy_batch_A",
+    "name": "dummy_batch_A",
+    "points": [
+     {
+      "kind": "pan",
+      "label": "Collecting pan (0 µm): Q3 = 0 % by definition",
+      "q3": 0.0,
+      "x": 0.0
+     },
+     {
+      "kind": "measured",
+      "label": "Sieve 8 aperture (measured)",
+      "q3": 7.692307692,
+      "x": 125.0
+     },
+     {
+      "kind": "measured",
+      "label": "Sieve 7 aperture (measured)",
+      "q3": 35.16483516,
+      "x": 315.0
+     },
+     {
+      "kind": "measured",
+      "label": "Sieve 6 aperture (measured)",
+      "q3": 43.95604396,
+      "x": 400.0
+     },
+     {
+      "kind": "measured",
+      "label": "Sieve 5 aperture (measured)",
+      "q3": 65.93406593,
+      "x": 630.0
+     },
+     {
+      "kind": "measured",
+      "label": "Sieve 4 aperture (measured)",
+      "q3": 76.92307692,
+      "x": 800.0
+     },
+     {
+      "kind": "measured",
+      "label": "Sieve 3 aperture (measured)",
+      "q3": 85.16483516,
+      "x": 1000.0
+     },
+     {
+      "kind": "measured",
+      "label": "Sieve 2 aperture (measured)",
+      "q3": 95.05494505,
+      "x": 1400.0
+     },
+     {
+      "kind": "measured",
+      "label": "Sieve 1 aperture (measured)",
+      "q3": 98.35164835,
+      "x": 1600.0
+     },
+     {
+      "kind": "upper",
+      "label": "Assumed upper boundary x_max (not a measured aperture)",
+      "q3": 100.0,
+      "x": 2000.0
+     }
+    ],
+    "quantiles": [
+     {
+      "bracket": {
+       "i": 1,
+       "q_l": 7.692307692,
+       "q_u": 35.16483516,
+       "x_l": 125.0,
+       "x_u": 315.0
+      },
+      "fallback": false,
+      "mode": "linear",
+      "name": "D10",
+      "q": 10.0,
+      "value": 140.96
+     },
+     {
+      "bracket": {
+       "i": 3,
+       "q_l": 43.95604396,
+       "q_u": 65.93406593,
+       "x_l": 400.0,
+       "x_u": 630.0
+      },
+      "fallback": false,
+      "mode": "linear",
+      "name": "D50",
+      "q": 50.0,
+      "value": 463.25
+     },
+     {
+      "bracket": {
+       "i": 6,
+       "q_l": 85.16483516,
+       "q_u": 95.05494505,
+       "x_l": 1000.0,
+       "x_u": 1400.0
+      },
+      "fallback": false,
+      "mode": "linear",
+      "name": "D90",
+      "q": 90.0,
+      "value": 1195.555556
+     }
+    ],
+    "signature": "cd3c9e2017e1229a",
+    "summary": {
+     "D10_um": 140.96,
+     "D50_um": 463.25,
+     "D90_um": 1195.5556,
+     "relative_span": 2.2765,
+     "span_um": 1054.5956
+    },
+    "symbol": "circle",
+    "total_mass_g": 91.0,
+    "x_max_um": 2000.0
+   },
+   {
+    "classes": [
+     {
+      "dq3_pct": 16.84210526,
+      "is_pan": true,
+      "label": "0–125 µm (pan)",
+      "lower": 0.0,
+      "midpoint": 62.5,
+      "q3_density": 0.1347368421,
+      "retained_g": 16.0,
+      "sieve": "Pan",
+      "upper": 125.0,
+      "upper_is_xmax": false,
+      "width": 125.0
+     },
+     {
+      "dq3_pct": 40.0,
+      "is_pan": false,
+      "label": "125–315 µm",
+      "lower": 125.0,
+      "midpoint": 220.0,
+      "q3_density": 0.2105263158,
+      "retained_g": 38.0,
+      "sieve": "Sieve 8",
+      "upper": 315.0,
+      "upper_is_xmax": false,
+      "width": 190.0
+     },
+     {
+      "dq3_pct": 10.52631579,
+      "is_pan": false,
+      "label": "315–400 µm",
+      "lower": 315.0,
+      "midpoint": 357.5,
+      "q3_density": 0.1238390093,
+      "retained_g": 10.0,
+      "sieve": "Sieve 7",
+      "upper": 400.0,
+      "upper_is_xmax": false,
+      "width": 85.0
+     },
+     {
+      "dq3_pct": 14.73684211,
+      "is_pan": false,
+      "label": "400–630 µm",
+      "lower": 400.0,
+      "midpoint": 515.0,
+      "q3_density": 0.06407322654,
+      "retained_g": 14.0,
+      "sieve": "Sieve 6",
+      "upper": 630.0,
+      "upper_is_xmax": false,
+      "width": 230.0
+     },
+     {
+      "dq3_pct": 6.315789474,
+      "is_pan": false,
+      "label": "630–800 µm",
+      "lower": 630.0,
+      "midpoint": 715.0,
+      "q3_density": 0.03715170279,
+      "retained_g": 6.0,
+      "sieve": "Sieve 5",
+      "upper": 800.0,
+      "upper_is_xmax": false,
+      "width": 170.0
+     },
+     {
+      "dq3_pct": 4.736842105,
+      "is_pan": false,
+      "label": "800–1000 µm",
+      "lower": 800.0,
+      "midpoint": 900.0,
+      "q3_density": 0.02368421053,
+      "retained_g": 4.5,
+      "sieve": "Sieve 4",
+      "upper": 1000.0,
+      "upper_is_xmax": false,
+      "width": 200.0
+     },
+     {
+      "dq3_pct": 4.210526316,
+      "is_pan": false,
+      "label": "1000–1400 µm",
+      "lower": 1000.0,
+      "midpoint": 1200.0,
+      "q3_density": 0.01052631579,
+      "retained_g": 4.0,
+      "sieve": "Sieve 3",
+      "upper": 1400.0,
+      "upper_is_xmax": false,
+      "width": 400.0
+     },
+     {
+      "dq3_pct": 1.578947368,
+      "is_pan": false,
+      "label": "1400–1600 µm",
+      "lower": 1400.0,
+      "midpoint": 1500.0,
+      "q3_density": 0.007894736842,
+      "retained_g": 1.5,
+      "sieve": "Sieve 2",
+      "upper": 1600.0,
+      "upper_is_xmax": false,
+      "width": 200.0
+     },
+     {
+      "dq3_pct": 1.052631579,
+      "is_pan": false,
+      "label": "1600–2000 µm",
+      "lower": 1600.0,
+      "midpoint": 1800.0,
+      "q3_density": 0.002631578947,
+      "retained_g": 1.0,
+      "sieve": "Sieve 1",
+      "upper": 2000.0,
+      "upper_is_xmax": true,
+      "width": 400.0
+     }
+    ],
+    "color": "#eb6834",
+    "grid": {
+     "q3": [
+      0.0,
+      16.84210526,
+      56.84210526,
+      67.36842105,
+      82.10526316,
+      88.42105263,
+      93.15789474,
+      97.36842105,
+      98.94736842,
+      100.0
+     ],
+     "x": [
+      0.0,
+      125.0,
+      315.0,
+      400.0,
+      630.0,
+      800.0,
+      1000.0,
+      1400.0,
+      1600.0,
+      2000.0
+     ]
+    },
+    "interpolation_mode": "linear",
+    "interpolation_note": "",
+    "key": "dummy_batch_B",
+    "name": "dummy_batch_B",
+    "points": [
+     {
+      "kind": "pan",
+      "label": "Collecting pan (0 µm): Q3 = 0 % by definition",
+      "q3": 0.0,
+      "x": 0.0
+     },
+     {
+      "kind": "measured",
+      "label": "Sieve 8 aperture (measured)",
+      "q3": 16.84210526,
+      "x": 125.0
+     },
+     {
+      "kind": "measured",
+      "label": "Sieve 7 aperture (measured)",
+      "q3": 56.84210526,
+      "x": 315.0
+     },
+     {
+      "kind": "measured",
+      "label": "Sieve 6 aperture (measured)",
+      "q3": 67.36842105,
+      "x": 400.0
+     },
+     {
+      "kind": "measured",
+      "label": "Sieve 5 aperture (measured)",
+      "q3": 82.10526316,
+      "x": 630.0
+     },
+     {
+      "kind": "measured",
+      "label": "Sieve 4 aperture (measured)",
+      "q3": 88.42105263,
+      "x": 800.0
+     },
+     {
+      "kind": "measured",
+      "label": "Sieve 3 aperture (measured)",
+      "q3": 93.15789474,
+      "x": 1000.0
+     },
+     {
+      "kind": "measured",
+      "label": "Sieve 2 aperture (measured)",
+      "q3": 97.36842105,
+      "x": 1400.0
+     },
+     {
+      "kind": "measured",
+      "label": "Sieve 1 aperture (measured)",
+      "q3": 98.94736842,
+      "x": 1600.0
+     },
+     {
+      "kind": "upper",
+      "label": "Assumed upper boundary x_max (not a measured aperture)",
+      "q3": 100.0,
+      "x": 2000.0
+     }
+    ],
+    "quantiles": [
+     {
+      "bracket": {
+       "i": 0,
+       "q_l": 0.0,
+       "q_u": 16.84210526,
+       "x_l": 0.0,
+       "x_u": 125.0
+      },
+      "fallback": false,
+      "mode": "linear",
+      "name": "D10",
+      "q": 10.0,
+      "value": 74.21875
+     },
+     {
+      "bracket": {
+       "i": 1,
+       "q_l": 16.84210526,
+       "q_u": 56.84210526,
+       "x_l": 125.0,
+       "x_u": 315.0
+      },
+      "fallback": false,
+      "mode": "linear",
+      "name": "D50",
+      "q": 50.0,
+      "value": 282.5
+     },
+     {
+      "bracket": {
+       "i": 5,
+       "q_l": 88.42105263,
+       "q_u": 93.15789474,
+       "x_l": 800.0,
+       "x_u": 1000.0
+      },
+      "fallback": false,
+      "mode": "linear",
+      "name": "D90",
+      "q": 90.0,
+      "value": 866.6666667
+     }
+    ],
+    "signature": "fa5556eb19660a9b",
+    "summary": {
+     "D10_um": 74.2188,
+     "D50_um": 282.5,
+     "D90_um": 866.6667,
+     "relative_span": 2.8051,
+     "span_um": 792.4479
+    },
+    "symbol": "square",
+    "total_mass_g": 95.0,
+    "x_max_um": 2000.0
+   },
+   {
+    "classes": [
+     {
+      "dq3_pct": 18.24561404,
+      "is_pan": true,
+      "label": "0–125 µm (pan)",
+      "lower": 0.0,
+      "midpoint": 62.5,
+      "q3_density": 0.1459649123,
+      "retained_g": 10.4,
+      "sieve": "Pan",
+      "upper": 125.0,
+      "upper_is_xmax": false,
+      "width": 125.0
+     },
+     {
+      "dq3_pct": 41.57894737,
+      "is_pan": false,
+      "label": "125–315 µm",
+      "lower": 125.0,
+      "midpoint": 220.0,
+      "q3_density": 0.2188365651,
+      "retained_g": 23.7,
+      "sieve": "Sieve 8",
+      "upper": 315.0,
+      "upper_is_xmax": false,
+      "width": 190.0
+     },
+     {
+      "dq3_pct": 10.52631579,
+      "is_pan": false,
+      "label": "315–400 µm",
+      "lower": 315.0,
+      "midpoint": 357.5,
+      "q3_density": 0.1238390093,
+      "retained_g": 6.0,
+      "sieve": "Sieve 7",
+      "upper": 400.0,
+      "upper_is_xmax": false,
+      "width": 85.0
+     },
+     {
+      "dq3_pct": 14.21052632,
+      "is_pan": false,
+      "label": "400–630 µm",
+      "lower": 400.0,
+      "midpoint": 515.0,
+      "q3_density": 0.06178489703,
+      "retained_g": 8.1,
+      "sieve": "Sieve 6",
+      "upper": 630.0,
+      "upper_is_xmax": false,
+      "width": 230.0
+     },
+     {
+      "dq3_pct": 5.789473684,
+      "is_pan": false,
+      "label": "630–800 µm",
+      "lower": 630.0,
+      "midpoint": 715.0,
+      "q3_density": 0.03405572755,
+      "retained_g": 3.3,
+      "sieve": "Sieve 5",
+      "upper": 800.0,
+      "upper_is_xmax": false,
+      "width": 170.0
+     },
+     {
+      "dq3_pct": 4.210526316,
+      "is_pan": false,
+      "label": "800–1000 µm",
+      "lower": 800.0,
+      "midpoint": 900.0,
+      "q3_density": 0.02105263158,
+      "retained_g": 2.4,
+      "sieve": "Sieve 4",
+      "upper": 1000.0,
+      "upper_is_xmax": false,
+      "width": 200.0
+     },
+     {
+      "dq3_pct": 3.50877193,
+      "is_pan": false,
+      "label": "1000–1400 µm",
+      "lower": 1000.0,
+      "midpoint": 1200.0,
+      "q3_density": 0.008771929825,
+      "retained_g": 2.0,
+      "sieve": "Sieve 3",
+      "upper": 1400.0,
+      "upper_is_xmax": false,
+      "width": 400.0
+     },
+     {
+      "dq3_pct": 1.228070175,
+      "is_pan": false,
+      "label": "1400–1600 µm",
+      "lower": 1400.0,
+      "midpoint": 1500.0,
+      "q3_density": 0.006140350877,
+      "retained_g": 0.7,
+      "sieve": "Sieve 2",
+      "upper": 1600.0,
+      "upper_is_xmax": false,
+      "width": 200.0
+     },
+     {
+      "dq3_pct": 0.701754386,
+      "is_pan": false,
+      "label": "1600–2000 µm",
+      "lower": 1600.0,
+      "midpoint": 1800.0,
+      "q3_density": 0.001754385965,
+      "retained_g": 0.4,
+      "sieve": "Sieve 1",
+      "upper": 2000.0,
+      "upper_is_xmax": true,
+      "width": 400.0
+     }
+    ],
+    "color": "#1baf7a",
+    "grid": {
+     "q3": [
+      0.0,
+      18.24561404,
+      59.8245614,
+      70.35087719,
+      84.56140351,
+      90.35087719,
+      94.56140351,
+      98.07017544,
+      99.29824561,
+      100.0
+     ],
+     "x": [
+      0.0,
+      125.0,
+      315.0,
+      400.0,
+      630.0,
+      800.0,
+      1000.0,
+      1400.0,
+      1600.0,
+      2000.0
+     ]
+    },
+    "interpolation_mode": "linear",
+    "interpolation_note": "",
+    "key": "dummy_batch_C",
+    "name": "dummy_batch_C",
+    "points": [
+     {
+      "kind": "pan",
+      "label": "Collecting pan (0 µm): Q3 = 0 % by definition",
+      "q3": 0.0,
+      "x": 0.0
+     },
+     {
+      "kind": "measured",
+      "label": "Sieve 8 aperture (measured)",
+      "q3": 18.24561404,
+      "x": 125.0
+     },
+     {
+      "kind": "measured",
+      "label": "Sieve 7 aperture (measured)",
+      "q3": 59.8245614,
+      "x": 315.0
+     },
+     {
+      "kind": "measured",
+      "label": "Sieve 6 aperture (measured)",
+      "q3": 70.35087719,
+      "x": 400.0
+     },
+     {
+      "kind": "measured",
+      "label": "Sieve 5 aperture (measured)",
+      "q3": 84.56140351,
+      "x": 630.0
+     },
+     {
+      "kind": "measured",
+      "label": "Sieve 4 aperture (measured)",
+      "q3": 90.35087719,
+      "x": 800.0
+     },
+     {
+      "kind": "measured",
+      "label": "Sieve 3 aperture (measured)",
+      "q3": 94.56140351,
+      "x": 1000.0
+     },
+     {
+      "kind": "measured",
+      "label": "Sieve 2 aperture (measured)",
+      "q3": 98.07017544,
+      "x": 1400.0
+     },
+     {
+      "kind": "measured",
+      "label": "Sieve 1 aperture (measured)",
+      "q3": 99.29824561,
+      "x": 1600.0
+     },
+     {
+      "kind": "upper",
+      "label": "Assumed upper boundary x_max (not a measured aperture)",
+      "q3": 100.0,
+      "x": 2000.0
+     }
+    ],
+    "quantiles": [
+     {
+      "bracket": {
+       "i": 0,
+       "q_l": 0.0,
+       "q_u": 18.24561404,
+       "x_l": 0.0,
+       "x_u": 125.0
+      },
+      "fallback": false,
+      "mode": "linear",
+      "name": "D10",
+      "q": 10.0,
+      "value": 68.50961538
+     },
+     {
+      "bracket": {
+       "i": 1,
+       "q_l": 18.24561404,
+       "q_u": 59.8245614,
+       "x_l": 125.0,
+       "x_u": 315.0
+      },
+      "fallback": false,
+      "mode": "linear",
+      "name": "D50",
+      "q": 50.0,
+      "value": 270.1054852
+     },
+     {
+      "bracket": {
+       "i": 4,
+       "q_l": 84.56140351,
+       "q_u": 90.35087719,
+       "x_l": 630.0,
+       "x_u": 800.0
+      },
+      "fallback": false,
+      "mode": "linear",
+      "name": "D90",
+      "q": 90.0,
+      "value": 789.6969697
+     }
+    ],
+    "signature": "72e06c79fef20d49",
+    "summary": {
+     "D10_um": 68.5096,
+     "D50_um": 270.1055,
+     "D90_um": 789.697,
+     "relative_span": 2.67,
+     "span_um": 721.1874
+    },
+    "symbol": "triangle-up",
+    "total_mass_g": 57.0,
+    "x_max_um": 2000.0
+   }
+  ],
+  "flow": [
+   {
+    "aor": {
+     "rating": "Good",
+     "value": 30.96375653
+    },
+    "bulk": 0.5,
+    "carr": {
+     "rating": "Fair",
+     "value": 16.0
+    },
+    "hausner": {
+     "rating": "Fair",
+     "value": 1.19047619
+    },
+    "key": "dummy_batch_A",
+    "name": "dummy_batch_A",
+    "tapped": 0.5952380952
+   },
+   {
+    "aor": {
+     "rating": "Fair (aid not needed)",
+     "value": 39.61068824
+    },
+    "bulk": 0.5,
+    "carr": {
+     "rating": "Poor",
+     "value": 26.0
+    },
+    "hausner": {
+     "rating": "Poor",
+     "value": 1.351351351
+    },
+    "key": "dummy_batch_B",
+    "name": "dummy_batch_B",
+    "tapped": 0.6756756757
+   },
+   {
+    "key": "dummy_batch_C",
+    "name": "dummy_batch_C"
+   }
+  ],
+  "flow_specs": [
+   {
+    "good_limit": 15.0,
+    "key": "carr",
+    "lo": 0.0,
+    "title": "Carr index",
+    "unit": "%"
+   },
+   {
+    "good_limit": 1.18,
+    "key": "hausner",
+    "lo": 1.0,
+    "title": "Hausner ratio",
+    "unit": ""
+   },
+   {
+    "good_limit": 35.0,
+    "key": "aor",
+    "lo": 0.0,
+    "title": "Angle of repose",
+    "unit": "°"
+   }
+  ],
+  "same_classes": true,
+  "schema": 1
+ },
+ "individual": [
+  {
+   "batch": "dummy_batch_A",
+   "filename": "01_dummy_batch_A_Q3.png",
+   "graph": {
+    "id": "cmp.ind.dummy_batch_A.q3",
+    "keys": [
+     "dummy_batch_A"
+    ],
+    "kind": "q3",
+    "sync": "cmp.ind.dummy_batch_A"
+   },
+   "idx": 0,
+   "png": "<png>",
+   "title": "dummy_batch_A - Cumulative undersize Q3"
+  },
+  {
+   "batch": "dummy_batch_A",
+   "filename": "01_dummy_batch_A_q3.png",
+   "graph": {
+    "id": "cmp.ind.dummy_batch_A.q3d",
+    "keys": [
+     "dummy_batch_A"
+    ],
+    "kind": "q3d",
+    "sync": "cmp.ind.dummy_batch_A"
+   },
+   "idx": 1,
+   "png": "<png>",
+   "title": "dummy_batch_A - Density distribution q3"
+  },
+  {
+   "batch": "dummy_batch_B",
+   "filename": "02_dummy_batch_B_Q3.png",
+   "graph": {
+    "id": "cmp.ind.dummy_batch_B.q3",
+    "keys": [
+     "dummy_batch_B"
+    ],
+    "kind": "q3",
+    "sync": "cmp.ind.dummy_batch_B"
+   },
+   "idx": 2,
+   "png": "<png>",
+   "title": "dummy_batch_B - Cumulative undersize Q3"
+  },
+  {
+   "batch": "dummy_batch_B",
+   "filename": "02_dummy_batch_B_q3.png",
+   "graph": {
+    "id": "cmp.ind.dummy_batch_B.q3d",
+    "keys": [
+     "dummy_batch_B"
+    ],
+    "kind": "q3d",
+    "sync": "cmp.ind.dummy_batch_B"
+   },
+   "idx": 3,
+   "png": "<png>",
+   "title": "dummy_batch_B - Density distribution q3"
+  },
+  {
+   "batch": "dummy_batch_C",
+   "filename": "03_dummy_batch_C_Q3.png",
+   "graph": {
+    "id": "cmp.ind.dummy_batch_C.q3",
+    "keys": [
+     "dummy_batch_C"
+    ],
+    "kind": "q3",
+    "sync": "cmp.ind.dummy_batch_C"
+   },
+   "idx": 4,
+   "png": "<png>",
+   "title": "dummy_batch_C - Cumulative undersize Q3"
+  },
+  {
+   "batch": "dummy_batch_C",
+   "filename": "03_dummy_batch_C_q3.png",
+   "graph": {
+    "id": "cmp.ind.dummy_batch_C.q3d",
+    "keys": [
+     "dummy_batch_C"
+    ],
+    "kind": "q3d",
+    "sync": "cmp.ind.dummy_batch_C"
+   },
+   "idx": 5,
+   "png": "<png>",
+   "title": "dummy_batch_C - Density distribution q3"
+  }
+ ],
+ "ok": true,
+ "table_header": [
+  "Batch",
+  "Formulation details",
+  "D10 [µm]",
+  "D50 [µm]",
+  "D90 [µm]",
+  "Span [µm]",
+  "Relative span [-]",
+  "Retained [g]",
+  "Initial [g]",
+  "Lost [g]",
+  "Recovery [%]",
+  "Bulk dens. [g/mL]",
+  "Tapped dens. [g/mL]",
+  "Carr index [%]",
+  "Hausner ratio [-]",
+  "Angle of repose [°]",
+  "Limits"
+ ],
+ "table_rows": [
+  [
+   "dummy_batch_A",
+   "formulation: Dummy Effervescent A; binder: PVP K30; ls_ratio: 0.2",
+   "141.0",
+   "463.2",
+   "1195.6",
+   "1054.6",
+   "2.276",
+   "91.00",
+   "95.00",
+   "4.00",
+   "95.8",
+   "0.500",
+   "0.595",
+   "16.0 (Fair)",
+   "1.190 (Fair)",
+   "31.0 (Good)",
+   "Outside limits (Relative span, Carr index)"
+  ],
+  [
+   "dummy_batch_B",
+   "-",
+   "74.2",
+   "282.5",
+   "866.7",
+   "792.4",
+   "2.805",
+   "95.00",
+   "100.00",
+   "5.00",
+   "95.0",
+   "0.500",
+   "0.676",
+   "26.0 (Poor)",
+   "1.351 (Poor)",
+   "39.6 (Fair (aid not needed))",
+   "Outside limits (Relative span, Carr index)"
+  ],
+  [
+   "dummy_batch_C",
+   "-",
+   "68.5",
+   "270.1",
+   "789.7",
+   "721.2",
+   "2.670",
+   "57.00",
+   "100.00",
+   "43.00",
+   "57.0 (>5% loss)",
+   "N/A",
+   "N/A",
+   "N/A",
+   "N/A",
+   "N/A",
+   "Outside limits (Relative span, Recovery)"
+  ]
+ ],
+ "zip": {
+  "compare_Q3.png": "<png>",
+  "compare_distribution_grouped.png": "<png>",
+  "compare_distribution_panels.png": "<png>",
+  "compare_flowability.png": "<png>",
+  "comparison_table.csv": "﻿Batch;Formulation details;D10 [µm];D50 [µm];D90 [µm];Span [µm];Relative span [-];Retained [g];Initial [g];Lost [g];Recovery [%];Bulk dens. [g/mL];Tapped dens. [g/mL];Carr index [%];Hausner ratio [-];Angle of repose [°];Limits\r\ndummy_batch_A;\"formulation: Dummy Effervescent A; binder: PVP K30; ls_ratio: 0.2\";141,0;463,2;1195,6;1054,6;2,276;91,00;95,00;4,00;95,8;0,500;0,595;16.0 (Fair);1.190 (Fair);31.0 (Good);Outside limits (Relative span, Carr index)\r\ndummy_batch_B;-;74,2;282,5;866,7;792,4;2,805;95,00;100,00;5,00;95,0;0,500;0,676;26.0 (Poor);1.351 (Poor);39.6 (Fair (aid not needed));Outside limits (Relative span, Carr index)\r\ndummy_batch_C;-;68,5;270,1;789,7;721,2;2,670;57,00;100,00;43,00;57.0 (>5% loss);N/A;N/A;N/A;N/A;N/A;Outside limits (Relative span, Recovery)\r\n",
+  "individual/01_dummy_batch_A_Q3.png": "<png>",
+  "individual/01_dummy_batch_A_q3.png": "<png>",
+  "individual/02_dummy_batch_B_Q3.png": "<png>",
+  "individual/02_dummy_batch_B_q3.png": "<png>",
+  "individual/03_dummy_batch_C_Q3.png": "<png>",
+  "individual/03_dummy_batch_C_q3.png": "<png>",
+  "metadata.txt": "Group 5 Powder Characterization Tool v1.3 | created <time> | interpolation: linear | x_max: 2000 um | 3 batch(es)\ndummy_batch_A: D50 463.2 um, retained 91.00 g, hash 2a86bd4d7d82 | formulation: Dummy Effervescent A; binder: PVP K30; ls_ratio: 0.2\ndummy_batch_B: D50 282.5 um, retained 95.00 g, hash dbdd0d774723\ndummy_batch_C: D50 270.1 um, retained 57.00 g, hash 2d5529d733d6\n"
+ },
+ "zip_name": "batch_comparison_<time>.zip"
+}

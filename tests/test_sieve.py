@@ -1,0 +1,79 @@
+"""
+Sieve analysis checked against values calculated by hand.
+
+Source: Ph. Eur. 2.9.38 (analytical sieving) and ISO 9276-1 (Q3, q3).
+
+The test powder: 100 g on four stages.
+
+    sieve [µm]   retained [g]   passing the sieve, Q3 [%]
+    1000         10             90
+     500         40             50
+     250         40             10
+     pan (0)     10              0
+"""
+
+import pytest
+
+from helpers import call
+
+# [mesh size, empty sieve, sieve + powder]
+ROWS = [
+    ["1000", "100", "110"],
+    ["500", "100", "140"],
+    ["250", "100", "140"],
+    ["0", "100", "110"],
+]
+
+
+def analyse(mode: str = "linear") -> dict:
+    return call("/api/sieve", {"rows": ROWS, "x_max_um": "2000", "interp_mode": mode})
+
+
+def test_d_values_and_span():
+    answers = analyse()["answers"]
+    assert answers["d10"] == "250.0"
+    assert answers["d50"] == "500.0"
+    assert answers["d90"] == "1000.0"
+    assert answers["span"] == "750.0"            # D90 - D10
+    assert answers["relative_span"] == "1.500"   # (D90 - D10) / D50
+    assert answers["mass"] == "100.00"
+
+
+def test_q3_grid_runs_from_pan_to_upper_limit():
+    grid = analyse()["graph"]["datasets"][0]["grid"]
+    assert grid["x"] == [0.0, 250.0, 500.0, 1000.0, 2000.0]
+    assert grid["q3"] == pytest.approx([0.0, 10.0, 50.0, 90.0, 100.0])
+
+
+def query(query_type: str, value: float, mode: str) -> float:
+    grid = analyse(mode)["graph"]["datasets"][0]["grid"]
+    item = {"key": "test", "x": grid["x"], "q3": grid["q3"], "mode": mode}
+    answer = call("/api/graph_query", {"query": {"type": query_type, "value": value}, "items": [item]})
+    return answer["results"][0]["result"]
+
+
+def test_linear_interpolation():
+    # Q3 = 30 % lies halfway between 10 % (250 µm) and 50 % (500 µm): 375 µm
+    assert query("percent", 30, "linear") == pytest.approx(375.0)
+    assert query("size", 375, "linear") == pytest.approx(30.0)
+
+
+def test_log_interpolation():
+    # On a logarithmic size axis the halfway point is the geometric mean: sqrt(250 * 500)
+    assert query("percent", 30, "log") == pytest.approx((250 * 500) ** 0.5)
+    assert query("size", (250 * 500) ** 0.5, "log") == pytest.approx(30.0)
+
+
+def test_powder_balance():
+    report = call("/api/sieve_report", {"rows": ROWS, "initial_mass": "104"})
+    balance = report["balance"]
+    assert balance["retained"] == pytest.approx(100.0)
+    assert balance["lost"] == pytest.approx(4.0)                    # 104 - 100
+    assert balance["recovery_pct"] == pytest.approx(100 / 104 * 100)
+    assert balance["loss_pct"] == pytest.approx(4 / 104 * 100)
+    assert balance["exceeds_loss_limit"] is False                   # limit: 5 % (Ph. Eur. 2.9.38)
+
+
+def test_powder_balance_flags_more_than_5_percent_loss():
+    report = call("/api/sieve_report", {"rows": ROWS, "initial_mass": "110"})
+    assert report["balance"]["exceeds_loss_limit"] is True
