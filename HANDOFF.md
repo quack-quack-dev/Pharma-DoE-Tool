@@ -19,7 +19,7 @@ Same features and same numbers as v1.3, in a smaller and clearer codebase:
 - `Group_5_tool.py` is a 46-line start file. The Python code lives in `powder_tool/` (about 4,200 lines, one topic per file), the page in `web/`, Plotly.js in `vendor/`.
 - The twelve bugs B1 to B12 from `REFACTOR_PLAN.md` are fixed.
 - Dead code, self-defence code and the duplicated formulas are gone: each formula and each Ph. Eur. class limit exists once.
-- `tests/` holds 212 tests: snapshots of every calculation, hand-calculated formulas, the `AGENTS.md` rules, bad input, and the web server.
+- `tests/` holds 226 tests: snapshots of every calculation, hand-calculated formulas, the `AGENTS.md` rules, bad input, and the web server.
 - Every scientific `# Source:` comment was kept. Comments that named no science became plain comments.
 
 ## Final checks on 2026-12-18
@@ -61,16 +61,45 @@ Rerun of the blind suite on a fresh stripped copy after the fixes: 171 passed, 1
 - 7 tests that call the Python functions directly with extreme numbers (a volume of 1e-320 mL) or half a character. These cases are caught in `server.py`, where every request of the page passes, so the direct call still shows them.
 - 1 test that expected an error for a `$` in a name. It now fails because the name is accepted.
 
-The check for half a character was added after this rerun; the suite was not run a third time.
+The check for half a character was added after this rerun.
+
+**Reruns on 2026-12-18** (a fresh stripped copy each time):
+
+| Code | Result |
+|---|---|
+| Last commit before the decisions (`0e390c5`) | 163 passed, 22 failed, 4 judgment calls |
+| With the decisions of 2026-12-18 | 164 passed, 21 failed, 4 judgment calls |
+
+The 22 failures of `0e390c5` are the 14 from above plus 8 tests in `test_05_http.py` (`test_http_field_fuzz_light_endpoints`). These 8 fail since the check for half a character: the server now answers such a request with status 400 and the message "The request contains a damaged character in a text field.", and the tests accept only the status 200 or 500. The message is readable; the tests were written before the check existed.
+
+What the decisions changed:
+
+- 2 tests pass now: the standard deviation and the relative span are rounded once (former open point 1).
+- 1 test fails now, on purpose: `test_vf_greater_v0_in_compare_csv` expects a comparison file with V_f > V_0 to be refused. It is now compared, with "N/A" for the density values (former open point 4).
+
+The 21 remaining failures:
+
+- 8 tests for the status 400 described above.
+- 7 tests that call the Python functions directly with extreme numbers or half a character (caught in `server.py`).
+- 4 tests for the open points 6 and 9.
+- 1 test that expected an error for a `$` in a name.
+- 1 test for V_f > V_0 in a comparison file (see above).
+
+## Decisions of 2026-12-18 (former open points 1 to 4)
+
+The user decided all four on 2026-12-18. Tests are in `tests/test_flowability.py`, `tests/test_sieve.py`, `tests/test_csv.py` and `tests/test_compare.py`.
+
+1. **Double rounding: fixed.** The standard deviation and the relative span are no longer rounded to 4 decimals on the server; every table, export and the page round them once, from the unrounded value. This was not rare: the relative span of the PD01 sample now shows 1.674 instead of 1.673. The snapshots changed for these values only. An acceptance limit is now compared with the value rounded to 9 decimals (`LIMIT_COMPARE_DECIMALS` in `numeric.py`), the same way as the class limits.
+2. **Class of a mean that rounds to a limit: kept.** The unrounded value decides the class (Carr index 10.04 % is shown as "10.0 %" with the class "Good"). A test now pins this.
+3. **Optional value in a later row: reported by the server, not shown on the page.** `/api/read_sieve_csv` and `/api/compare` return a list `warnings` that names the column and the real line number when a later row holds a different value, and when a comparison file has an incomplete set of flow columns. The Sieve Analysis tab says nothing about flow columns, because it does not use them.
+4. **V_f > V_0 in a comparison file no longer stops the comparison.** The batch is compared, its bulk and tapped density, Carr index and Hausner ratio are "N/A", and the reason is in `warnings` and in `metadata.txt` of the ZIP. The same holds for the other impossible flow values in a sieve file (mass of 0, cone height of 0 or less). Text in a number column still stops the comparison and names the file.
+
+**The page does not show `warnings`.** A yellow warning box for both tabs was built and checked in a browser, and then removed again at the user's request on the same day. For points 3 and 4 the page is therefore silent at the moment: a batch with V_f > V_0 shows "N/A" without a reason on the page. The user has not yet said how this should be shown, or whether the flowability values should stay in the Sieve Comparison tab at all. Ask before building a new message.
 
 ## Open points
 
-These were found but not changed, because each one changes what the user sees and should be decided first.
+These were found but not changed, because each one changes what the user sees and should be decided first. The numbers are the old ones; 1 to 4 are decided (see above).
 
-1. **Double rounding of two displayed values.** A standard deviation and the relative span are rounded to 4 decimals and then again for display. In rare cases the last shown digit is off by one (Hausner SD 0.0715067 shows as 0.071 instead of 0.072; relative span 7.01152 as 7.011 instead of 7.012). A fix changes snapshot values.
-2. **Class of a mean that rounds to a limit.** A Carr index of 10.04 % is shown as "10.0 %" with the class "Good", because the unrounded value decides the class. This is consistent everywhere, but it can look like a mistake. The alternative is to classify the value as displayed.
-3. **Optional CSV columns are read from the first data row only.** A value written in a later row is ignored without a note. The same goes for an incomplete set of flow columns in a comparison file.
-4. **V_f > V_0 in a comparison file stops the whole comparison.** The message names the batch, but the other files are not shown.
 5. **Numbers with a thousands separator.** `1.600` is read as 1.6, not 1600.
 6. **An error in a CSV file with blank lines names the wrong line number**, because blank lines are removed before the lines are counted.
 7. **Stale results in the Sieve Analysis tab.** After "Load Reference Sample" the old results stay visible until "Calculate" is clicked. v1.3 behaved the same.
@@ -91,10 +120,15 @@ Not tested:
 
 ## Next steps
 
-1. Decide the open points 1 to 4.
-2. Push `KIIA-refactor-cleanup` and check that the workflow passes on Windows and macOS.
-3. Start one built executable by hand on each system.
-4. Merge into `main` after approval.
+1. Decide how the page reports the `warnings` of the Sieve Comparison tab (see "Decisions of 2026-12-18").
+2. Changes the user asked for on 2026-12-18, not started. Suggested order:
+   - Every tab starts empty. Today `web/app.js` loads the PD01 sample (end of the `DOMContentLoaded` handler) and the flowability example (end of `initFlowabilityTab()`) by itself. The sieve table keeps its mesh sizes and gets empty weights; the load buttons stay.
+   - Flowability tab with one valid run: show the value of that run only, no mean marker and no "mean" wording. Page only; the CSV exports stay.
+   - Fresher, more professional look: blue instead of green for the interface, fewer or more angular cards. The colours that carry meaning (flow classes, badges, errors) and the graph colours stay unless the user says otherwise. Show before and after screenshots first.
+   - The run table of the Flowability tab must fit without horizontal scrolling (open point 8). Do this after the new look.
+3. Push `KIIA-refactor-cleanup` and check that the workflow passes on Windows and macOS.
+4. Start one built executable by hand on each system.
+5. Merge into `main` after approval.
 
 ## How to continue in a new session
 
@@ -104,12 +138,12 @@ Not tested:
    ```bash
    python3 -m venv .venv
    .venv/bin/pip install numpy pandas matplotlib -r requirements-dev.txt
-   .venv/bin/python -m pytest            # expected: 212 passed
+   .venv/bin/python -m pytest            # expected: 226 passed
    .venv/bin/python Group_5_tool.py      # starts the tool
    ```
 
    `.venv/` is ignored by git.
-3. Ask the user for the four decisions under "Open points" (points 1 to 4) before changing any of them.
+3. `.venv/` exists on the development Mac since 2026-12-18.
 4. **Do not push.** On 2026-12-18 the user was asked whether to push `KIIA-refactor-cleanup` to GitHub and said no. Ask again before any push.
 
 ### Repeating the blind QA
@@ -122,11 +156,13 @@ cd ../blind_qa/tool_copy
 BLIND_TOOL_DIR="$PWD" ../../Pharma-DoE-Tool/.venv/bin/python -m pytest .. -q -rfx -p no:cacheprovider
 ```
 
-Expected today: 14 failed, 171 passed, 4 xfailed. The 14 failures are explained under "Blind QA" above. A different result means that the behaviour changed.
+Expected today: 21 failed, 164 passed, 4 xfailed. The 21 failures are explained under "Blind QA" above. A different result means that the behaviour changed.
 
 ### Repeating the browser click-through
 
 It was done with Playwright scripts driving a headless Chrome. They were temporary and are not kept. The list under "Browser click-through" above says what to cover. The Claude Chrome extension did not answer during that session, so it was not used.
+
+The click-through was not repeated after the changes of 2026-12-18. Only the Sieve Comparison and the Sieve Analysis tab were opened once in a headless Chrome, while the warning box still existed: no JavaScript error, no failed request. A headless Chrome of Playwright is in `~/Library/Caches/ms-playwright`; `playwright-core` must be installed outside the repository (for example in a temporary folder) to drive it.
 
 ## Notes
 

@@ -14,7 +14,8 @@ The test powder: 100 g on four stages.
 
 import pytest
 
-from helpers import call
+from helpers import call, sample_text
+from powder_tool.sieve import check_limits
 
 # [mesh size, empty sieve, sieve + powder]
 ROWS = [
@@ -117,3 +118,17 @@ def test_d90_above_the_coarsest_sieve_is_marked_as_assumed(x_max, expected_d90):
 
 def test_no_note_when_all_d_values_were_measured():
     assert analyse()["interpolation_note"] == ""
+
+
+def test_relative_span_is_rounded_only_once():
+    # PD01: relative span 1.673519... -> 1.674 with 3 decimals.
+    # It used to be rounded to 4 decimals first (1.6735) and then shown as 1.673.
+    rows = call("/api/read_sieve_csv", {"text": sample_text("sieve_PD01.csv")})["rows"]
+    result = call("/api/sieve", {"rows": rows, "x_max_um": "2000"})
+    assert result["graph"]["datasets"][0]["summary"]["relative_span"] == pytest.approx(1.673519836)
+    assert result["answers"]["relative_span"] == "1.674"
+
+
+def test_relative_span_exactly_on_an_acceptance_limit_is_inside():
+    assert check_limits({"relative_span": 1.5000000000000004}, {"relative_span": (None, 1.5)})[1] == "Within limits"
+    assert check_limits({"relative_span": 1.50004}, {"relative_span": (None, 1.5)})[1] == "Outside limits"

@@ -19,7 +19,7 @@ import math
 
 import pandas as pd
 
-from .numeric import optional_float, parse_finite_float, read_csv_table
+from .numeric import LIMIT_COMPARE_DECIMALS, optional_float, parse_finite_float, read_csv_table
 
 # Largest number of sieve files that can be compared at once (each one needs several plots)
 MAX_BATCH_FILES = 10
@@ -409,7 +409,9 @@ def analyze_sieve_data(
         "D50_um": round(d50, 4),
         "D90_um": round(d90, 4),
         "span_um": round(span_um, 4),
-        "relative_span": round(relative_span, 4),
+        # Not rounded here: every table and report rounds it once, to the decimals it shows.
+        # (Rounding to 4 decimals first and then to 3 turned 7.01152 into 7.011 instead of 7.012.)
+        "relative_span": relative_span,
         "grid_x": grid_x,
         "grid_q3": grid_q3,
     }
@@ -446,7 +448,7 @@ def powder_balance(retained_g: float, initial_g: float | None) -> dict | None:
         "loss_pct": loss_pct,
         # Source: Ph. Eur. 2.9.38 — sieving mass loss should not exceed 5% of initial mass
         # (rounded to 9 decimals first: a computer calculates a loss of exactly 5 % as 5.00000000000001)
-        "exceeds_loss_limit": round(loss_pct, 9) > PH_EUR_MAX_SIEVING_LOSS_PCT,
+        "exceeds_loss_limit": round(loss_pct, LIMIT_COMPARE_DECIMALS) > PH_EUR_MAX_SIEVING_LOSS_PCT,
         # More powder on the sieves than was put in is impossible: a weighing or typing mistake.
         # The results are still shown, with a warning, because the sieve data itself may be right.
         "retained_exceeds_initial": lost_g < 0.0,
@@ -528,7 +530,9 @@ def check_limits(values: dict, limits: dict) -> tuple[list[list[str]], str, list
         if value is None:
             status, value_text = "No value", "N/A"
         else:
-            inside = (low is None or value >= low) and (high is None or value <= high)
+            # Rounded to 9 decimals first, so a value exactly on a limit is inside (see LIMIT_COMPARE_DECIMALS)
+            compared = round(value, LIMIT_COMPARE_DECIMALS)
+            inside = (low is None or compared >= low) and (high is None or compared <= high)
             status = "Within limits" if inside else "Outside limits"
             value_text = f"{value:.2f}"
             if not inside:

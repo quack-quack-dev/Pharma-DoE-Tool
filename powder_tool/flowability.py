@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import math
 
-from .numeric import format_input_number, mean_and_sd, optional_float
+from .numeric import LIMIT_COMPARE_DECIMALS, format_input_number, mean_and_sd, optional_float
 
 # =============================================================================
 # Flow classes of the pharmacopoeia
@@ -73,10 +73,6 @@ COMPARE_FLOW_SPECS = (
     ("hausner", "Hausner ratio", "", HAUSNER_CLASS_LIMITS[1]),
     ("aor", "Angle of repose", "°", ANGLE_CLASS_LIMITS[1]),
 )
-
-
-# Decimals kept when a result is compared with a limit (far finer than any measurement)
-LIMIT_COMPARE_DECIMALS = 9
 
 
 def flow_class_index(value: float, class_limits: tuple) -> int:
@@ -358,7 +354,9 @@ def summarize_metric(run_values: list, classify, class_limits: tuple, decimals: 
     return {
         "n": len(run_values),
         "mean": round(mean, 6),
-        "sd": None if sd is None else round(sd, 4),
+        # Not rounded here: the page and the CSV export round it once, to the decimals they show.
+        # (Rounding to 4 decimals first and then to 3 turned 0.0715067 into 0.071 instead of 0.072.)
+        "sd": sd,
         "decimals": decimals,
         "rating": classify(mean),
         "class_index": flow_class_index(mean, class_limits),
@@ -384,35 +382,62 @@ def format_flow_value(value: float | None, decimals: int) -> str:
 
 # Optional columns of a sieve CSV file; their values are read from the first data row
 # Source: Ph. Eur. 2.9.34 & 2.9.36 — optional per-CSV flowability columns read from first data row
-COMPARE_FLOW_COLUMNS = (
-    "powder_mass_g",
-    "v0_ml",
-    "vf_ml",
-    "aor_height_mm",
-    "aor_diameter_mm",
-    "aor_base_height_mm",
-)
+COMPARE_DENSITY_COLUMNS = ("powder_mass_g", "v0_ml", "vf_ml")
+COMPARE_ANGLE_COLUMNS = ("aor_height_mm", "aor_diameter_mm")  # needed for the angle of repose
+COMPARE_FLOW_COLUMNS = (*COMPARE_DENSITY_COLUMNS, *COMPARE_ANGLE_COLUMNS, "aor_base_height_mm")
 
 
-def flow_from_csv_columns(columns: dict[str, float]) -> dict:
+def flow_from_csv_columns(columns: dict[str, float]) -> tuple[dict, list[str]]:
     """
     Flowability results of one batch from the optional columns of its sieve file.
     A test is evaluated only when all its columns are filled.
 
-    Returns unrounded values with their classes, for example
-    {"bulk": ..., "tapped": ..., "carr": ..., "carr_rating": "Good", "aor": ..., "aor_rating": ...}
+    Returns (flow, warnings):
+        flow       unrounded values with their classes, for example
+                   {"bulk": ..., "tapped": ..., "carr": ..., "carr_rating": "Good", "aor": ..., "aor_rating": ...}
+        warnings   one text for every test that could not be evaluated although some of its
+                   columns are filled: a column is missing, or a value is impossible (V_f > V_0, ...).
+                   Such a test is left out of `flow`; its values are never corrected, swapped
+                   or clamped (AGENTS.md rule 8). The sieve results of the batch stay valid.
     """
     flow = {}
-    if all(name in columns for name in ("powder_mass_g", "v0_ml", "vf_ml")):
-        flow.update(carr_hausner(columns["powder_mass_g"], columns["v0_ml"], columns["vf_ml"]))
-        flow["carr_rating"] = classify_carr_index(flow["carr"])
-        flow["hausner_rating"] = classify_hausner_ratio(flow["hausner"])
-    if all(name in columns for name in ("aor_height_mm", "aor_diameter_mm")):
-        flow["aor"], _cone_height = angle_of_repose(
-            columns["aor_height_mm"], columns["aor_diameter_mm"], columns.get("aor_base_height_mm", 0.0)
+    warnings = []
+
+    density_left_out = "This batch is left out of bulk and tapped density, Carr index and Hausner ratio."
+    missing = [name for name in COMPARE_DENSITY_COLUMNS if name not in columns]
+    if not missing:
+        try:
+            density = carr_hausner(columns["powder_mass_g"], columns["v0_ml"], columns["vf_ml"])
+        except ValueError as exc:
+            warnings.append(f"{exc} {density_left_out}")
+        else:
+            flow.update(density)
+            flow["carr_rating"] = classify_carr_index(flow["carr"])
+            flow["hausner_rating"] = classify_hausner_ratio(flow["hausner"])
+    elif len(missing) < len(COMPARE_DENSITY_COLUMNS):
+        warnings.append(
+            f"Carr index and Hausner ratio need {', '.join(COMPARE_DENSITY_COLUMNS)}, "
+            f"but {', '.join(missing)} is empty or missing. {density_left_out}"
         )
-        flow["aor_rating"] = classify_angle_of_repose(flow["aor"])
-    return flow
+
+    angle_left_out = "This batch is left out of the angle of repose."
+    missing = [name for name in COMPARE_ANGLE_COLUMNS if name not in columns]
+    if not missing:
+        try:
+            angle, _cone_height = angle_of_repose(
+                columns["aor_height_mm"], columns["aor_diameter_mm"], columns.get("aor_base_height_mm", 0.0)
+            )
+        except ValueError as exc:
+            warnings.append(f"{exc} {angle_left_out}")
+        else:
+            flow["aor"] = angle
+            flow["aor_rating"] = classify_angle_of_repose(angle)
+    elif len(missing) < len(COMPARE_ANGLE_COLUMNS) or "aor_base_height_mm" in columns:
+        warnings.append(
+            f"The angle of repose needs {', '.join(COMPARE_ANGLE_COLUMNS)}, "
+            f"but {', '.join(missing)} is empty or missing. {angle_left_out}"
+        )
+    return flow, warnings
 
 
 def rounded_flow(flow: dict) -> dict:

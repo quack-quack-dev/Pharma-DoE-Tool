@@ -4,7 +4,7 @@
   "d50": "739.5",
   "d90": "1365.8",
   "mass": "58.10",
-  "relative_span": "1.677",
+  "relative_span": "1.678",
   "span": "1240.5"
  },
  "charts": [
@@ -275,7 +275,7 @@
      "D10_um": 125.257,
      "D50_um": 739.4837,
      "D90_um": 1365.7577,
-     "relative_span": 1.6775,
+     "relative_span": 1.677522827,
      "span_um": 1240.5007
     },
     "symbol": "circle",

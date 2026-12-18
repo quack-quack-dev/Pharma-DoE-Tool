@@ -104,3 +104,26 @@ def test_a_measured_zero_is_exported_as_zero():
     batch = one_batch({"ht": 50, "hb": 0, "d": 100})
     data_row = batch["csv_runs"].splitlines()[1]
     assert data_row == "Test,1,,,,50,0,100,,,"
+
+
+# ----- A value is rounded once, from the unrounded result -----
+
+def test_standard_deviation_is_rounded_only_once():
+    # Hausner ratios 50/40, 50/40 and 50/44.4: SD = 0.07151861... -> 0.072 with 3 decimals.
+    # It used to be rounded to 4 decimals first (0.0715) and then shown as 0.071.
+    runs = [{"m": "50", "v0": "50", "vf": vf} for vf in ("40", "40", "44.4")]
+    answer = call("/api/flowability", {"batches": [{"name": "Test", "runs": runs}]})
+    hausner = answer["batches"][0]["metrics"]["hr"]
+    assert hausner["sd"] == pytest.approx(0.0715186144266428)
+    assert f"{hausner['sd']:.{hausner['decimals']}f}" == "0.072"
+    summary_line = answer["csv_summary"].splitlines()[1].split(",")
+    assert "0.072" in summary_line and "0.071" not in summary_line
+
+
+def test_class_of_a_mean_is_decided_by_the_unrounded_value():
+    # Carr index 10.04 % is shown as "10.0 %". It lies above the limit of 10 %
+    # (Ph. Eur. 2.9.36, Table 2.9.36.-2), so its class is "Good", not "Excellent".
+    batch = one_batch({"m": "100", "v0": "100", "vf": "89.96"})
+    carr = batch["metrics"]["ci"]
+    assert f"{carr['mean']:.{carr['decimals']}f}" == "10.0"
+    assert carr["rating"] == "Good"

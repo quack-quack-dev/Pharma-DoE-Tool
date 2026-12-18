@@ -57,3 +57,36 @@ def test_upload_suggests_an_upper_size_limit_that_fits_the_file():
 def test_usual_sieve_stack_keeps_the_default_limit():
     answer = call("/api/read_sieve_csv", {"text": sample_text("sieve_PD01.csv")})
     assert answer["x_max_um"] == "2000"
+
+
+# ----- Optional columns are read from the first data row; a value in a later row is reported -----
+
+def test_optional_value_in_a_later_row_gives_a_warning():
+    text = "mesh_um,empty_g,full_g,initial_mass_g,binder\n1000,100,110,,PVP\n\n0,100,110,104.2,HPMC\n"
+    answer = call("/api/read_sieve_csv", {"text": text})
+    assert answer["initial_mass"] is None            # the value of line 4 is not used ...
+    assert answer["formulation"] == {"binder": "PVP"}
+    assert answer["warnings"] == [                   # ... and the user is told so, with the real line number
+        "Column 'initial_mass_g' is empty in the first data row, so its value in line 4 ('104.2') is not used. "
+        "Optional columns are read from the first data row only.",
+        "Column 'binder': line 4 holds 'HPMC', but the first data row holds 'PVP'. "
+        "Optional columns are read from the first data row only, so 'PVP' is used.",
+    ]
+
+
+def test_optional_value_repeated_in_every_row_gives_no_warning():
+    text = "mesh_um;empty_g;full_g;initial_mass_g;binder\n1000;100;110;104,20;PVP\n0;100;110;104.2;PVP\n"
+    assert call("/api/read_sieve_csv", {"text": text})["warnings"] == []
+
+
+def test_sample_files_give_no_warning():
+    for file_name in ("sieve_PD01.csv", "sieve_reference.csv", "dummy_batch_A.csv"):
+        assert call("/api/read_sieve_csv", {"text": sample_text(file_name)})["warnings"] == []
+        files = [{"name": file_name, "text": sample_text(file_name)}]
+        assert call("/api/compare", {"files": files})["warnings"] == []
+
+
+def test_flow_columns_are_not_mentioned_in_the_sieve_tab():
+    # The Sieve Analysis tab does not use the flowability columns at all
+    text = "mesh_um,empty_g,full_g,v0_ml\n1000,100,110,50\n0,100,110,60\n"
+    assert call("/api/read_sieve_csv", {"text": text})["warnings"] == []

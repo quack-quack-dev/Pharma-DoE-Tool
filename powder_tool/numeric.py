@@ -25,6 +25,12 @@ MIN_RUNS_FOR_SD = 3
 MAX_INPUT_VALUE = 1e12
 
 
+# Decimals kept when a result is compared with a limit (far finer than any measurement).
+# A computer calculates 100 * (51.0 - 45.9) / 51.0 as 10.000000000000004; rounding to
+# 9 decimals removes this tiny error, so a value exactly on a limit counts as on the limit.
+LIMIT_COMPARE_DECIMALS = 9
+
+
 # ----- Reading numbers -----
 
 def parse_finite_float(value, field_name: str) -> float:

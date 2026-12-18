@@ -131,33 +131,73 @@ def input_rows(mesh: list[float], empty: list[float], full: list[float]) -> list
     return rows
 
 
-def read_first_row_extras(csv_text: str) -> tuple[dict[str, str], float | None, dict[str, str]]:
+def same_cell_value(cell: str, other: str) -> bool:
+    """True when two CSV cells hold the same text or the same number ("50" and "50,0")."""
+    if cell == other:
+        return True
+    try:
+        return parse_finite_float(cell, "cell") == parse_finite_float(other, "cell")
+    except ValueError:
+        return False
+
+
+def shortened(text: str, length: int = 40) -> str:
+    """Cuts a long cell text for a message."""
+    return text if len(text) <= length else text[:length] + "..."
+
+
+def read_first_row_extras(csv_text: str) -> tuple[dict[str, str], float | None, dict[str, str], dict[str, str]]:
     """
     Reads the optional columns of a sieve CSV file. Their values stand in the first data row.
 
-    Returns (details, initial mass, flow cells):
+    Returns (details, initial mass, flow cells, warnings):
         details        every extra column that is not a known one, e.g. {"Formulation": "F1"}
         initial mass   the column initial_mass_g as a number, or None
         flow cells     the flowability columns (COMPARE_FLOW_COLUMNS) as {column name: text}
+        warnings       {column name: text} for every optional column with a value in a later
+                       row that is not used, because it differs from the first data row
     """
     details: dict[str, str] = {}
     initial_mass = None
     flow_cells: dict[str, str] = {}
+    warnings: dict[str, str] = {}
 
     try:
         # Same clean-up as in read_csv_table: remove Excel's invisible start mark, unify the line endings
         cleaned = csv_text.lstrip("﻿").replace("\r\n", "\n").replace("\r", "\n")
         reader = csv.reader(io.StringIO(cleaned), delimiter=csv_delimiter(cleaned))
-        lines = [cells for cells in reader if any(cell.strip() for cell in cells)]
+        # (line number in the file, cells); blank lines are skipped but still counted
+        numbered = [(reader.line_num, cells) for cells in reader if any(cell.strip() for cell in cells)]
     except csv.Error as exc:
         raise ValueError(f"Failed to parse optional CSV columns: {exc}") from exc
-    if len(lines) < 2:
-        return details, initial_mass, flow_cells
+    if len(numbered) < 2:
+        return details, initial_mass, flow_cells, warnings
+    header, first_row, later_rows = numbered[0][1], numbered[1][1], numbered[2:]
 
-    for column, cell in zip(lines[0], lines[1]):
+    for index, column in enumerate(header):
         column = column.lstrip("﻿").strip()
-        value = cell.strip()
-        if not column or not value or column in REQUIRED_SIEVE_COLUMNS:
+        value = first_row[index].strip() if index < len(first_row) else ""
+        if not column or column in REQUIRED_SIEVE_COLUMNS:
+            continue
+        # A value in a later row is not used. Say so, unless it only repeats the first data row.
+        for line_number, cells in later_rows:
+            later_value = cells[index].strip() if index < len(cells) else ""
+            if not later_value or same_cell_value(later_value, value):
+                continue
+            if value:
+                warnings[column] = (
+                    f"Column '{column}': line {line_number} holds '{shortened(later_value)}', but the first "
+                    f"data row holds '{shortened(value)}'. Optional columns are read from the first data "
+                    f"row only, so '{shortened(value)}' is used."
+                )
+            else:
+                warnings[column] = (
+                    f"Column '{column}' is empty in the first data row, so its value in line {line_number} "
+                    f"('{shortened(later_value)}') is not used. Optional columns are read from the first "
+                    "data row only."
+                )
+            break
+        if not value:
             continue
         if column.lower() == "initial_mass_g":
             initial_mass = parse_finite_float(value, "initial_mass_g")
@@ -165,7 +205,7 @@ def read_first_row_extras(csv_text: str) -> tuple[dict[str, str], float | None, 
             flow_cells[column] = value
         else:
             details[column[:60]] = value[:200]
-    return details, initial_mass, flow_cells
+    return details, initial_mass, flow_cells, warnings
 
 
 def flow_column_numbers(flow_cells: dict[str, str]) -> dict[str, float]:
@@ -230,9 +270,13 @@ def run_read_sieve_csv(inputs: dict) -> dict:
     """
     text = required_text(inputs, "Uploaded CSV text must be a non-empty string.")
     mesh, empty, full = read_sieve_csv(text)
-    details, initial_mass, _flow_cells = read_first_row_extras(text)
+    details, initial_mass, _flow_cells, column_warnings = read_first_row_extras(text)
     return {
         "ok": True,
+        # The flowability columns are not used in this tab, so nothing is said about them
+        "warnings": [
+            message for column, message in column_warnings.items() if column.lower() not in COMPARE_FLOW_COLUMNS
+        ],
         "rows": input_rows(mesh, empty, full),
         "initial_mass": None if initial_mass is None else format_input_number(initial_mass),
         # The page raises its "upper size limit" field to this value if the file has larger sieves
@@ -507,9 +551,9 @@ def read_compare_batch(name: str, number: int, csv_text: str, x_max: float, mode
     try:
         mesh, empty, full = read_sieve_csv(csv_text)
         table, metrics = analyze_sieve_data(mesh, empty, full, x_max_um=x_max, interpolation_mode=mode)
-        details, initial_mass, flow_cells = read_first_row_extras(csv_text)
+        details, initial_mass, flow_cells, column_warnings = read_first_row_extras(csv_text)
         balance = powder_balance(metrics["total_mass_g"], initial_mass)
-        unrounded_flow = flow_from_csv_columns(flow_column_numbers(flow_cells))
+        unrounded_flow, flow_warnings = flow_from_csv_columns(flow_column_numbers(flow_cells))
         flow = rounded_flow(unrounded_flow)
         graph = build_sieve_graph_dataset(
             table, metrics, key=name, name=name, color=color, symbol=PLOTLY_MARKER_SYMBOLS.get(marker, "circle"),
@@ -534,6 +578,8 @@ def read_compare_batch(name: str, number: int, csv_text: str, x_max: float, mode
         "failed": failed,
         "graph": graph,
         "flow_graph": flow_graph_entry(name, unrounded_flow),
+        # Every warning names the batch, so the user knows which of the uploads it is about
+        "warnings": [f"{name}: {message}" for message in [*column_warnings.values(), *flow_warnings]],
     }
 
 
@@ -776,6 +822,9 @@ def run_compare(inputs: dict) -> dict:
     Returns the comparison table, the combined and the individual plots, a detail
     card per batch, the data for the interactive graphs and a ZIP file with all
     plots, the table as CSV (for German Excel) and metadata.txt.
+
+    A batch with an impossible flowability value (V_f > V_0, ...) does not stop the
+    comparison: it is left out of the affected result and named in "warnings".
     """
     files = inputs.get("files")
     if not isinstance(files, list) or len(files) < 1:
@@ -797,7 +846,10 @@ def run_compare(inputs: dict) -> dict:
     finally:
         close_all_figures()
     zip_files["comparison_table.csv"] = german_excel_csv(header, rows)
-    zip_files["metadata.txt"] = ("\n".join(metadata) + "\n").encode("utf-8")
+    # The warnings are also written into metadata.txt, so the ZIP file explains every "N/A" of its table
+    warnings = [warning for batch in batches for warning in batch["warnings"]]
+    metadata_file = metadata + [f"Warning: {warning}" for warning in warnings]
+    zip_files["metadata.txt"] = ("\n".join(metadata_file) + "\n").encode("utf-8")
 
     return {
         "ok": True,
@@ -806,6 +858,8 @@ def run_compare(inputs: dict) -> dict:
         "combined": combined,
         "individual": individual,
         "detail": [detail_card(batch, individual) for batch in batches],
+        # Values that were not used and batches left out of a result
+        "warnings": warnings,
         "graph": {
             "schema": GRAPH_SCHEMA_VERSION,
             "datasets": [batch["graph"] for batch in batches],

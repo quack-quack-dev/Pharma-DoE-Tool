@@ -80,7 +80,7 @@
     ],
     [
      "Relative Span [−]",
-     "1.677",
+     "1.678",
      false
     ],
     [
@@ -643,7 +643,7 @@
      "D10_um": 125.257,
      "D50_um": 739.4837,
      "D90_um": 1365.7577,
-     "relative_span": 1.6775,
+     "relative_span": 1.677522827,
      "span_um": 1240.5007
     },
     "symbol": "circle",
@@ -912,7 +912,7 @@
      "D10_um": 199.3741,
      "D50_um": 929.8884,
      "D90_um": 1479.3692,
-     "relative_span": 1.3765,
+     "relative_span": 1.376503958,
      "span_um": 1279.9951
     },
     "symbol": "square",
@@ -1035,7 +1035,7 @@
    "739.5",
    "1365.8",
    "1240.5",
-   "1.677",
+   "1.678",
    "58.10"
   ],
   [
@@ -1048,11 +1048,12 @@
    "49.70"
   ]
  ],
+ "warnings": [],
  "zip": {
   "compare_Q3.png": "<png>",
   "compare_distribution_grouped.png": "<png>",
   "compare_distribution_panels.png": "<png>",
-  "comparison_table.csv": "﻿Batch;D10 [µm];D50 [µm];D90 [µm];Span [µm];Relative span [-];Retained [g]\r\nsieve_PD01;125,3;739,5;1365,8;1240,5;1,677;58,10\r\nsieve_reference;199,4;929,9;1479,4;1280,0;1,377;49,70\r\n",
+  "comparison_table.csv": "﻿Batch;D10 [µm];D50 [µm];D90 [µm];Span [µm];Relative span [-];Retained [g]\r\nsieve_PD01;125,3;739,5;1365,8;1240,5;1,678;58,10\r\nsieve_reference;199,4;929,9;1479,4;1280,0;1,377;49,70\r\n",
   "individual/01_sieve_PD01_Q3.png": "<png>",
   "individual/01_sieve_PD01_q3.png": "<png>",
   "individual/02_sieve_reference_Q3.png": "<png>",
