@@ -67,7 +67,7 @@ jobs:
           import sys
 
           # Folders the executable needs at run time: pictures, the web page and Plotly.js
-          data_folders = ["media", "web", "vendor"]
+          data_folders = ["media", "web", "vendor", "sample_data"]
           add_data_args = []
           for folder in data_folders:
               add_data_args += ["--add-data", f"{folder}{os.pathsep}{folder}"]
