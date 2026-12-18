@@ -319,10 +319,24 @@
             <label for="fl-name">Batch name</label>
             <input type="text" id="fl-name" maxlength="120">
           </div>
-          <div class="fl-seg" role="group" aria-label="Test">
+          <div class="fl-seg" id="fl-tests" role="group" aria-label="Test">
             <button type="button" data-test="density" class="active" aria-pressed="true">Carr &amp; Hausner</button>
             <button type="button" data-test="angle" aria-pressed="false">Angle</button>
             <button type="button" data-test="orifice" aria-pressed="false">Orifice</button>
+          </div>
+          <!-- Orifice test only: what is entered once for the batch and what per run -->
+          <div id="fl-orifice-setup" class="fl-orifice hidden">
+            <span class="fl-orifice-title" id="fl-orifice-modes-label">Input mode</span>
+            <div class="fl-seg" id="fl-orifice-modes" role="group" aria-labelledby="fl-orifice-modes-label">
+              <button type="button" data-orifice-mode="mass" aria-pressed="false">Mass constant</button>
+              <button type="button" data-orifice-mode="time" aria-pressed="false">Time constant</button>
+              <button type="button" data-orifice-mode="free" aria-pressed="false">Free input</button>
+            </div>
+            <div class="form-field" id="fl-orifice-constant-field">
+              <label for="fl-orifice-constant" id="fl-orifice-constant-label"></label>
+              <input type="text" id="fl-orifice-constant" inputmode="decimal">
+            </div>
+            <span class="field-hint" id="fl-orifice-hint"></span>
           </div>
           <div class="table-scroll">
             <table class="data-table editable-table fl-runs">

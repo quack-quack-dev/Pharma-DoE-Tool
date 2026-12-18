@@ -919,6 +919,23 @@ body {
   color: #ffffff;
 }
 
+/* Orifice test: the mode choice, the field of the constant and a hint, above the run table. */
+.fl-orifice {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.fl-orifice .fl-seg {
+  margin: 0;
+}
+
+.fl-orifice-title {
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
 /* The run table always fits into the Measurements card: the columns share the width of the
    card instead of taking the width of their content, so no column is cut off. */
 .fl-runs {

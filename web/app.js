@@ -1444,17 +1444,42 @@
       source: "Source: Ph. Eur. 2.9.36, Table 2.9.36.-1 (Angle of repose)."
     },
     orifice: {
+      // The input columns of this test depend on the orifice mode of the batch: see flowTestColumns().
       keys: ["fm", "ft"],
-      heads: [["m", "", "in g"], ["t", "", "in s"], ["t", "100", "in s / 100 g"]],
+      heads: [["m", "", "in g"], ["t", "", "in s"]],
+      // Calculated column behind the input columns (flow time per 100 g).
+      calcHead: ["t", "100", "in s / 100 g"],
       source: "Source: Ph. Eur. 2.9.16 (Flowability, flow time per 100 g); " +
         "Ph. Eur. 2.9.36 (Flow through an orifice, no flow classes)."
     }
   };
+  // Constants of the orifice test that a new batch starts with. The user can change them.
+  // Source: Ph. Eur. 2.9.36 (Flow through an orifice)
+  const ORIFICE_DEFAULT_MASS_G = "100";
+  const ORIFICE_DEFAULT_TIME_S = "10";
+  // The two constant modes of the orifice test (the third mode, "free", has no constant).
+  // field: batch value that holds the constant. column: position in FLOW_TESTS.orifice of the
+  // value that is still entered per run. The one-decimal reading is checked by the server.
+  // Source: Ph. Eur. 2.9.36 (Flow through an orifice)
+  const ORIFICE_CONSTANT_MODES = {
+    mass: {
+      field: "orifice_mass_g", column: 1, label: "Mass m in g, the same for every run",
+      hint: "Enter the time of each run to one decimal (nearest tenth of a second)."
+    },
+    time: {
+      field: "orifice_time_s", column: 0, label: "Time t in s, the same for every run",
+      hint: "Enter the mass of each run to one decimal (nearest tenth of a gram)."
+    }
+  };
+  // Orifice mode of a new, empty batch. A batch read from a CSV file has the mode of its file
+  // ("free" for a file without a mode).
+  const ORIFICE_MODE_OF_NEW_BATCH = "mass";
   // The three results shown on the ranking scale: [key in the server answer, label, unit].
   const FLOW_METRICS = [["ci", "Carr index", " %"], ["hr", "Hausner ratio", ""], ["aor", "Angle of repose", "°"]];
   // Everything this tab has to remember.
   const flowState = {
-    batches: [],        // entered batches: { name, runs }, sent to the server as they are
+    batches: [],        // entered batches: { name, runs, orifice_mode, orifice_mass_g, orifice_time_s },
+                        // sent to the server as they are
     selectedIndex: 0,   // position of the batch that is shown
     test: "density",    // test that is shown: "density", "angle" or "orifice"
     result: null,       // last answer of /api/flowability
@@ -1466,6 +1491,32 @@
   // Returns a run with all fields empty.
   function blankFlowRun() {
     return { m: "", v0: "", vf: "", ht: "", hb: "", d: "", fm: "", ft: "" };
+  }
+
+  // Returns a batch with three empty runs.
+  function blankFlowBatch(name) {
+    return {
+      name: name,
+      runs: [blankFlowRun(), blankFlowRun(), blankFlowRun()],
+      orifice_mode: ORIFICE_MODE_OF_NEW_BATCH,
+      orifice_mass_g: ORIFICE_DEFAULT_MASS_G,
+      orifice_time_s: ORIFICE_DEFAULT_TIME_S
+    };
+  }
+
+  // Returns the columns of the run table for the chosen test: { keys, heads, calcHead }.
+  // In a constant mode of the orifice test only the value that differs from run to run is a column.
+  function flowTestColumns(batch) {
+    const test = FLOW_TESTS[flowState.test];
+    const constantMode = flowState.test === "orifice" && ORIFICE_CONSTANT_MODES[batch.orifice_mode];
+    if (!constantMode) {
+      return test;
+    }
+    return {
+      keys: [test.keys[constantMode.column]],
+      heads: [test.heads[constantMode.column]],
+      calcHead: test.calcHead
+    };
   }
 
   // Returns the batch that is shown at the moment.
@@ -1525,8 +1576,8 @@
         '" aria-label="Run ' + (runIndex + 1) + " " + escapeHtml(head[0] + head[1] + " " + head[2]) +
         '" value="' + escapeHtml(run[key]) + '"></td>';
     }).join("");
-    // The orifice test has 2 input columns and a third, calculated column (flow time per 100 g).
-    if (test.keys.length === 2) {
+    // The orifice test has a calculated column behind its input columns (flow time per 100 g).
+    if (test.calcHead) {
       const flowTimePer100g = batchResult && batchResult.t100_per_run ? batchResult.t100_per_run[runIndex] : null;
       cells += '<td class="fl-calc" data-t100="' + runIndex + '">' + formatFlowNumber(flowTimePer100g, 1) + "</td>";
     }
@@ -1535,24 +1586,78 @@
 
   // Shows the runs table of the current batch for the chosen test and marks the chosen test button.
   function renderFlowRuns() {
-    const test = FLOW_TESTS[flowState.test];
     const batch = currentFlowBatch();
+    const test = flowTestColumns(batch);
     $("fl-name").value = batch.name;
-    $("fl-runs-head").innerHTML = "<tr><th>No.</th>" + test.heads.map(function (head) {
-      return "<th>" + flowHeadHtml(head) + "</th>";
-    }).join("") + "</tr>";
+    renderOrificeSetup(batch);
+    $("fl-runs-head").innerHTML = "<tr><th>No.</th>" + test.heads.concat(test.calcHead ? [test.calcHead] : [])
+      .map(function (head) {
+        return "<th>" + flowHeadHtml(head) + "</th>";
+      }).join("") + "</tr>";
     const batchResult = flowState.result && flowState.result.batches[flowState.selectedIndex];
     $("fl-runs-body").innerHTML = batch.runs.map(function (run, runIndex) {
       return flowRunRowHtml(run, runIndex, test, batchResult);
     }).join("");
-    $("fl-source-meas").textContent = test.source;
-    $("fl-source-result").textContent = test.source;
-    document.querySelectorAll("#panel-flowability .fl-seg button").forEach(function (button) {
+    $("fl-source-meas").textContent = FLOW_TESTS[flowState.test].source;
+    $("fl-source-result").textContent = FLOW_TESTS[flowState.test].source;
+    document.querySelectorAll("#fl-tests button").forEach(function (button) {
       const isChosen = button.getAttribute("data-test") === flowState.test;
       button.classList.toggle("active", isChosen);
       button.setAttribute("aria-pressed", isChosen ? "true" : "false");
     });
     renderFlowMedia();
+  }
+
+  // Shows the mode choice of the orifice test and, in a constant mode, the field of the constant.
+  function renderOrificeSetup(batch) {
+    $("fl-orifice-setup").classList.toggle("hidden", flowState.test !== "orifice");
+    document.querySelectorAll("#fl-orifice-modes button").forEach(function (button) {
+      const isChosen = button.getAttribute("data-orifice-mode") === batch.orifice_mode;
+      button.classList.toggle("active", isChosen);
+      button.setAttribute("aria-pressed", isChosen ? "true" : "false");
+    });
+    const constantMode = ORIFICE_CONSTANT_MODES[batch.orifice_mode];
+    $("fl-orifice-constant-field").classList.toggle("hidden", !constantMode);
+    if (constantMode) {
+      $("fl-orifice-constant-label").textContent = constantMode.label;
+      $("fl-orifice-constant").value = batch[constantMode.field];
+    }
+    $("fl-orifice-hint").textContent = constantMode ? constantMode.hint : "Enter mass and time of each run.";
+  }
+
+  // Runs when the user chooses a mode of the orifice test. No entered value is deleted: a value
+  // that is not a column in the new mode is kept and comes back with its mode.
+  function setOrificeMode(newMode) {
+    const batch = currentFlowBatch();
+    const oldConstantMode = ORIFICE_CONSTANT_MODES[batch.orifice_mode];
+    if (newMode === batch.orifice_mode) {
+      return;
+    }
+    if (newMode === "free" && oldConstantMode) {
+      // The constant is written into every run that has a reading and no value of its own,
+      // so the runs entered with the constant stay complete.
+      const orificeKeys = FLOW_TESTS.orifice.keys;
+      const constantKey = orificeKeys[1 - oldConstantMode.column];
+      const readingKey = orificeKeys[oldConstantMode.column];
+      batch.runs.forEach(function (run) {
+        if (String(run[readingKey]).trim() !== "" && String(run[constantKey]).trim() === "") {
+          run[constantKey] = batch[oldConstantMode.field];
+        }
+      });
+    }
+    batch.orifice_mode = newMode;
+    renderFlowRuns();
+    recalculateFlow();
+  }
+
+  // Runs when the user types into the field of the orifice constant.
+  function handleOrificeConstantInput(event) {
+    const batch = currentFlowBatch();
+    const constantMode = ORIFICE_CONSTANT_MODES[batch.orifice_mode];
+    if (constantMode) {
+      batch[constantMode.field] = event.target.value;
+      scheduleFlowRecalc();
+    }
   }
 
   // Builds one marker on the ranking scale (mean diamond or run dot) with a tooltip text.
@@ -1749,15 +1854,20 @@
   // Replaces all batches (after loading the example or a CSV file), shows the first one and calculates.
   function setFlowBatches(batches) {
     flowState.batches = (batches || []).map(function (batch) {
+      // The server names the orifice mode of every batch it reads and the constant of that mode.
+      // The other constant starts with its default, in case the user changes the mode later.
       return {
         name: String(batch.name || ""),
         runs: (batch.runs || []).map(function (run) {
           return Object.assign(blankFlowRun(), run);
-        })
+        }),
+        orifice_mode: batch.orifice_mode || "free",
+        orifice_mass_g: batch.orifice_mass_g === undefined ? ORIFICE_DEFAULT_MASS_G : String(batch.orifice_mass_g),
+        orifice_time_s: batch.orifice_time_s === undefined ? ORIFICE_DEFAULT_TIME_S : String(batch.orifice_time_s)
       };
     });
     if (!flowState.batches.length) {
-      flowState.batches = [{ name: "Batch 1", runs: [blankFlowRun(), blankFlowRun(), blankFlowRun()] }];
+      flowState.batches = [blankFlowBatch("Batch 1")];
     }
     flowState.selectedIndex = 0;
     flowState.result = null;
@@ -1860,7 +1970,7 @@
       return;
     }
     if (button.id === "fl-btn-new") {
-      flowState.batches.push({ name: "New batch", runs: [blankFlowRun(), blankFlowRun(), blankFlowRun()] });
+      flowState.batches.push(blankFlowBatch("New batch"));
       flowState.selectedIndex = flowState.batches.length - 1;
     } else {
       flowState.selectedIndex = Number(button.getAttribute("data-batch"));
@@ -1891,9 +2001,15 @@
       scheduleFlowRecalc();
     });
     $("fl-name").addEventListener("input", handleFlowNameInput);
+    $("fl-orifice-constant").addEventListener("input", handleOrificeConstantInput);
+    document.querySelectorAll("#fl-orifice-modes button").forEach(function (button) {
+      button.addEventListener("click", function () {
+        setOrificeMode(button.getAttribute("data-orifice-mode"));
+      });
+    });
     $("fl-runs-body").addEventListener("input", handleFlowRunInput);
     $("fl-batches").addEventListener("click", handleFlowBatchClick);
-    document.querySelectorAll("#panel-flowability .fl-seg button").forEach(function (button) {
+    document.querySelectorAll("#fl-tests button").forEach(function (button) {
       button.addEventListener("click", function () {
         flowState.test = button.getAttribute("data-test");
         renderFlowRuns();

@@ -32,11 +32,15 @@ from .flowability import (
     MAX_FLOW_BATCHES,
     MAX_FLOW_NAME_LEN,
     MAX_FLOW_RUNS,
+    ORIFICE_CONSTANT_MODES,
+    ORIFICE_MODE_FREE,
+    ORIFICE_MODES,
     REQUIRED_FLOWABILITY_COLUMNS,
     analyze_flowability_runs,
     flow_from_csv_columns,
     format_flow_value,
     rounded_flow,
+    runs_with_orifice_constant,
 )
 from .graph_data import (
     GRAPH_SCHEMA_VERSION,
@@ -389,8 +393,23 @@ def run_load_sample(inputs: dict) -> dict:
 
 FLOW_RUN_CSV_HEADER = [
     "Batch", "Run", "m [g]", "V0 [mL]", "Vf [mL]", "h_total [mm]", "h_base [mm]",
-    "d [mm]", "orifice m [g]", "orifice t [s]", "t100 [s/100 g]",
+    "d [mm]", "orifice m [g]", "orifice t [s]", "orifice mode", "t100 [s/100 g]",
 ]
+
+# Columns of a flowability CSV file that carry the orifice test. All three are optional;
+# a file without "orifice_mode" (every file written before the modes existed) is read as "free".
+#   orifice_mode     "free", "mass" or "time" (ORIFICE_MODES), the same in every line of a batch
+#   orifice_mass_g   mass of the run [g]; with the mode "mass" the constant, the same in every line
+#   orifice_time_s   time of the run [s]; with the mode "time" the constant, the same in every line
+# The batch file exported by the tab (FLOW_RUN_CSV_HEADER) can be imported again: its column
+# names are translated into the names of the import file.
+FLOW_EXPORT_TO_IMPORT_COLUMNS = dict(zip(FLOW_RUN_CSV_HEADER, (
+    "sample_code", "group_run", "mass_g", "v0_ml", "vt_ml", "total_height_mm", "h_base_mm",
+    "diameter_mm", "orifice_mass_g", "orifice_time_s", "orifice_mode",
+)))
+
+# Batch field of a request that holds the constant of each constant orifice mode
+ORIFICE_CONSTANT_FIELDS = {"mass": "orifice_mass_g", "time": "orifice_time_s"}
 
 FLOW_SUMMARY_CSV_HEADER = [
     "Batch", "n", "Carr index mean [%]", "Carr index SD [%]", "Carr index class",
@@ -403,13 +422,20 @@ FLOW_SUMMARY_CSV_HEADER = [
 FLOW_METRIC_LABELS = (("ci", "Carr index [%]"), ("hr", "Hausner ratio"), ("aor", "Angle of repose [deg]"))
 
 
-def flow_runs_csv(name: str, runs: list, result: dict) -> str:
-    """CSV export of one batch: every run as typed, then mean, SD and class of each result."""
+def flow_runs_csv(name: str, runs: list, result: dict, orifice_mode: str = ORIFICE_MODE_FREE, orifice_constant=None) -> str:
+    """
+    CSV export of one batch: every run as typed, then mean, SD and class of each result.
+    In a constant orifice mode the constant stands in every run that has a reading, so the
+    file shows the values the result was calculated from.
+    """
+    runs, _error = runs_with_orifice_constant(runs, orifice_mode, orifice_constant)
     rows = [FLOW_RUN_CSV_HEADER]
     for number, run in enumerate(runs, start=1):
         # A missing value becomes an empty cell; the number 0 stays "0"
         cells = ["" if run.get(key) is None else str(run[key]).strip() for key, _label in FLOW_RUN_FIELDS]
-        rows.append([name, number] + cells + [format_flow_value(result["t100_per_run"][number - 1], 2)])
+        rows.append(
+            [name, number] + cells + [orifice_mode, format_flow_value(result["t100_per_run"][number - 1], 2)]
+        )
     for key, label in FLOW_METRIC_LABELS:
         metric = result["metrics"][key]
         if metric is None:
@@ -451,6 +477,8 @@ def run_flowability(inputs: dict) -> dict:
     """
     /api/flowability: evaluates the batches of the Flowability Calculations tab.
     Expects {"batches": [{"name": text, "runs": [{m, v0, vf, ht, hb, d, fm, ft}, ...]}, ...]}.
+    A batch may also hold "orifice_mode" ("free" when missing, "mass" or "time") and the
+    constant of that mode in "orifice_mass_g" or "orifice_time_s".
     Returns the results of every batch, the class scales and the CSV exports.
     """
     batches = inputs.get("batches")
@@ -469,10 +497,16 @@ def run_flowability(inputs: dict) -> dict:
             raise ValueError(f"Batch {number}: name must be text.")
         name = name.strip()[:MAX_FLOW_NAME_LEN] or f"Batch {number}"
         runs = batch.get("runs", [])
+        orifice_mode = batch.get("orifice_mode", ORIFICE_MODE_FREE)
+        if not isinstance(orifice_mode, str) or orifice_mode not in ORIFICE_MODES:
+            raise ValueError(
+                f"Batch {number}: the orifice mode must be 'free', 'mass' or 'time' (received {orifice_mode!r})."
+            )
+        orifice_constant = batch.get(ORIFICE_CONSTANT_FIELDS.get(orifice_mode, ""))
 
-        result = analyze_flowability_runs(runs)
+        result = analyze_flowability_runs(runs, orifice_mode, orifice_constant)
         result["name"] = name
-        result["csv_runs"] = flow_runs_csv(name, runs, result)
+        result["csv_runs"] = flow_runs_csv(name, runs, result, orifice_mode, orifice_constant)
         summary_rows.append(flow_summary_row(name, result))
         results.append(result)
 
@@ -485,20 +519,77 @@ def run_flowability(inputs: dict) -> dict:
     }
 
 
+def exported_flow_runs_as_import_text(text: str) -> str:
+    """
+    Makes the batch file exported by the tab ("Batch, Run, m [g], ...") readable for the import.
+
+    Such a file holds the run table, an empty line and then the mean, SD and class of each
+    result. Only the run table is kept, and its column names are translated into the names of
+    the import file. Any other text is returned unchanged.
+    """
+    lines = text.lstrip("\ufeff").replace("\r\n", "\n").replace("\r", "\n").lstrip("\n").split("\n")
+    delimiter = csv_delimiter(lines[0])
+    try:
+        columns = [name.strip() for name in next(csv.reader([lines[0]], delimiter=delimiter))]
+    except (csv.Error, StopIteration):
+        return text
+    if "Batch" not in columns or "Run" not in columns or "sample_code" in columns:
+        return text
+    run_lines = []
+    for line in lines[1:]:
+        # The run table ends at the first empty line (Excel saves it as a line of separators only)
+        if not line.strip(" \t;,"):
+            break
+        run_lines.append(line)
+    header = delimiter.join(FLOW_EXPORT_TO_IMPORT_COLUMNS.get(name, name) for name in columns)
+    return "\n".join([header, *run_lines]) + "\n"
+
+
+def same_number_or_text(first: str, second: str) -> bool:
+    """True when two cells hold the same value: "100" and "100,0" are the same number."""
+    try:
+        return parse_finite_float(first, "value") == parse_finite_float(second, "value")
+    except ValueError:
+        return first == second
+
+
 def run_flowability_import(inputs: dict) -> dict:
     """
     /api/flowability_import: reads a flowability CSV file (REQUIRED_FLOWABILITY_COLUMNS,
-    optionally orifice_mass_g and orifice_time_s) and groups its lines into batches
-    by sample_code. The values stay text; `analyze_flowability_runs` checks them later.
+    optionally orifice_mode, orifice_mass_g and orifice_time_s) and groups its lines into
+    batches by sample_code. The batch file exported by the tab is read as well. The values
+    stay text; `analyze_flowability_runs` checks them later.
+
+    Every batch comes back with its "orifice_mode" ("free" for a file without that column)
+    and, in a constant mode, with the constant in "orifice_mass_g" or "orifice_time_s".
     """
-    text = required_text(inputs, "Flowability CSV text must be a non-empty string.")
-    batches: dict[str, list[dict]] = {}
+    text = exported_flow_runs_as_import_text(
+        required_text(inputs, "Flowability CSV text must be a non-empty string.")
+    )
+    batches: dict[str, dict] = {}
     for line_number, row in enumerate(read_csv_table(text, REQUIRED_FLOWABILITY_COLUMNS), start=2):
         code = row["sample_code"].strip()
         if not code:
             raise ValueError(f"CSV line {line_number}: 'sample_code' cannot be empty.")
-        runs = batches.setdefault(code[:MAX_FLOW_NAME_LEN], [])
-        runs.append({
+        name = code[:MAX_FLOW_NAME_LEN]
+        batch = batches.setdefault(name, {"name": name, "runs": [], "lines": [], "orifice_mode": ""})
+
+        orifice_mode = row.get("orifice_mode", "").strip().lower()
+        if orifice_mode:
+            if orifice_mode not in ORIFICE_MODES:
+                raise ValueError(
+                    f"CSV line {line_number}: 'orifice_mode' must be 'free', 'mass' or 'time' "
+                    f"(received '{row['orifice_mode'].strip()}')."
+                )
+            if batch["orifice_mode"] and orifice_mode != batch["orifice_mode"]:
+                raise ValueError(
+                    f"CSV line {line_number}: 'orifice_mode' is '{orifice_mode}', but an earlier line of the "
+                    f"batch '{name}' holds '{batch['orifice_mode']}'. A batch has one orifice mode."
+                )
+            batch["orifice_mode"] = orifice_mode
+
+        batch["lines"].append(line_number)
+        batch["runs"].append({
             "m": row["mass_g"].strip(),
             "v0": row["v0_ml"].strip(),
             "vf": row["vt_ml"].strip(),
@@ -508,11 +599,39 @@ def run_flowability_import(inputs: dict) -> dict:
             "fm": row.get("orifice_mass_g", "").strip(),
             "ft": row.get("orifice_time_s", "").strip(),
         })
-        if len(batches) > MAX_FLOW_BATCHES or len(runs) > MAX_FLOW_RUNS:
+        if len(batches) > MAX_FLOW_BATCHES or len(batch["runs"]) > MAX_FLOW_RUNS:
             raise ValueError(
                 f"CSV exceeds {MAX_FLOW_BATCHES} batches or {MAX_FLOW_RUNS} runs per batch."
             )
-    return {"ok": True, "batches": [{"name": name, "runs": runs} for name, runs in batches.items()]}
+    return {"ok": True, "batches": [imported_flow_batch(batch) for batch in batches.values()]}
+
+
+def imported_flow_batch(batch: dict) -> dict:
+    """
+    One batch of a flowability CSV file as the page keeps it. In a constant orifice mode the
+    constant is taken out of the runs: it must be the same in every line that holds it.
+    """
+    orifice_mode = batch["orifice_mode"] or ORIFICE_MODE_FREE
+    imported = {"name": batch["name"], "runs": batch["runs"], "orifice_mode": orifice_mode}
+    if orifice_mode == ORIFICE_MODE_FREE:
+        return imported
+
+    key = ORIFICE_CONSTANT_MODES[orifice_mode]["constant_key"]
+    column = ORIFICE_CONSTANT_FIELDS[orifice_mode]
+    constant = ""
+    for line_number, run in zip(batch["lines"], batch["runs"]):
+        value, run[key] = run[key], ""
+        if not value:
+            continue
+        if constant and not same_number_or_text(value, constant):
+            raise ValueError(
+                f"CSV line {line_number}: '{column}' is '{value}', but an earlier line of the batch "
+                f"'{batch['name']}' holds '{constant}'. With the orifice mode '{orifice_mode}' this value "
+                "is the same in every line of a batch; use the mode 'free' for a value per run."
+            )
+        constant = constant or value
+    imported[column] = constant
+    return imported
 
 
 # =============================================================================

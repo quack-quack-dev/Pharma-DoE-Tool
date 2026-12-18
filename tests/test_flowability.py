@@ -103,7 +103,7 @@ def test_a_measured_zero_is_exported_as_zero():
     # Bug B3: a base height of 0 mm sent as a number was exported as an empty cell
     batch = one_batch({"ht": 50, "hb": 0, "d": 100})
     data_row = batch["csv_runs"].splitlines()[1]
-    assert data_row == "Test,1,,,,50,0,100,,,"
+    assert data_row == "Test,1,,,,50,0,100,,,free,"
 
 
 # ----- A value is rounded once, from the unrounded result -----

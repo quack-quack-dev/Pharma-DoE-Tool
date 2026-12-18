@@ -2,6 +2,7 @@
  "batches": [
   {
    "name": "PD01-EFF (Effervescent)",
+   "orifice_mode": "free",
    "runs": [
     {
      "d": "100.0",
@@ -47,6 +48,7 @@
   },
   {
    "name": "PD01-CON-S1 (L/S=0.1)",
+   "orifice_mode": "free",
    "runs": [
     {
      "d": "100.0",
@@ -82,6 +84,7 @@
   },
   {
    "name": "PD01-CON-S2 (L/S=0.3)",
+   "orifice_mode": "free",
    "runs": [
     {
      "d": "100.0",
@@ -107,6 +110,7 @@
   },
   {
    "name": "Product 3: High-Shear F1 (PVP K30)",
+   "orifice_mode": "free",
    "runs": [
     {
      "d": "100.0",
@@ -142,6 +146,7 @@
   },
   {
    "name": "Product 3: High-Shear F2 (PVP K90)",
+   "orifice_mode": "free",
    "runs": [
     {
      "d": "100.0",

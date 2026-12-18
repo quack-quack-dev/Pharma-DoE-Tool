@@ -4,7 +4,8 @@ Flowability of powders (Ph. Eur. 2.9.16, 2.9.34 and 2.9.36).
 Three tests are evaluated:
     bulk and tapped density   -> Carr index and Hausner ratio
     angle of repose           -> angle of the powder cone
-    flow through an orifice   -> time needed by 100 g of powder
+    flow through an orifice   -> time needed by 100 g of powder (mass per run, time per
+                                 run, or both entered per run: see ORIFICE_MODES)
 
 The first part of this file holds one function per formula and the class
 tables of the pharmacopoeia. The second part evaluates a whole batch with
@@ -195,6 +196,90 @@ def flow_time_per_100g(mass_g: float, flow_time_s: float) -> float:
 
 
 # =============================================================================
+# Orifice test: what is entered once per batch and what per run
+# =============================================================================
+
+# The three input modes of the orifice test. The pharmacopoeia names two ways to measure
+# discrete samples: the time a fixed mass needs, or the mass that passes in a fixed time.
+# Source: Ph. Eur. 2.9.36 (Flow through an orifice)
+#   "free"   mass and time are entered for every run
+#   "mass"   the mass is the same for every run and entered once; the time is entered per run
+#   "time"   the time is the same for every run and entered once; the mass is entered per run
+ORIFICE_MODE_FREE = "free"
+ORIFICE_MODE_MASS = "mass"
+ORIFICE_MODE_TIME = "time"
+ORIFICE_MODES = (ORIFICE_MODE_FREE, ORIFICE_MODE_MASS, ORIFICE_MODE_TIME)
+
+# With a constant mass the time is read to the nearest tenth of a second, with a constant
+# time the mass to the nearest tenth of a gram: one decimal.
+# Source: Ph. Eur. 2.9.36 (Flow through an orifice)
+ORIFICE_READING_DECIMALS = 1
+
+# The two constant modes. `constant_key` and `reading_key` are fields of a run (FLOW_RUN_FIELDS).
+ORIFICE_CONSTANT_MODES = {
+    ORIFICE_MODE_MASS: {
+        "constant_key": "fm", "constant_name": "Orifice constant mass", "constant_unit": "g",
+        "reading_key": "ft", "reading_name": "orifice t", "reading_unit": "s",
+        "rule": "With a constant mass the time is read to the nearest tenth of a second",
+    },
+    ORIFICE_MODE_TIME: {
+        "constant_key": "ft", "constant_name": "Orifice constant time", "constant_unit": "s",
+        "reading_key": "fm", "reading_name": "orifice m", "reading_unit": "g",
+        "rule": "With a constant time the mass is read to the nearest tenth of a gram",
+    },
+}
+
+ORIFICE_LEFT_OUT_MSG = "This run is left out of the orifice flow time."
+
+
+def is_blank(value) -> bool:
+    """True for a field that was left empty."""
+    return value is None or (isinstance(value, str) and not value.strip())
+
+
+def runs_with_orifice_constant(runs: list, orifice_mode: str, constant) -> tuple[list, str]:
+    """
+    Writes the constant of the orifice test into every run that has a reading, exactly as
+    if the user had typed it there. The runs are then evaluated like runs of the free mode,
+    with the same formula (`flow_time_per_100g`).
+
+    runs           list of run dicts (FLOW_RUN_FIELDS)
+    orifice_mode   one of ORIFICE_MODES
+    constant       the constant mass [g] or time [s] as typed; ignored in the free mode
+
+    Returns (runs, error). With the free mode the runs come back unchanged. A value that a
+    run holds for the constant quantity (typed earlier in the free mode) is not used.
+    With a missing or impossible constant the error names the field, and no run gets a
+    constant: the orifice test of this batch cannot be evaluated.
+    """
+    if orifice_mode == ORIFICE_MODE_FREE:
+        return runs, ""
+    mode = ORIFICE_CONSTANT_MODES[orifice_mode]
+    name, unit = mode["constant_name"], mode["constant_unit"]
+    has_reading = [not is_blank(run.get(mode["reading_key"])) for run in runs]
+
+    error = ""
+    try:
+        value = optional_float(constant, name)
+    except ValueError as exc:
+        error = str(exc)
+    else:
+        if value is None and any(has_reading):
+            error = f"{name} is missing: enter the value in {unit} that applies to every run."
+        # Source: Ph. Eur. 2.9.16 (Flowability) — sample mass m > 0 g and efflux time t > 0 s
+        elif value is not None and value <= 0.0:
+            error = f"{name} must be > 0 {unit} (received {format_input_number(value)} {unit})."
+    if error:
+        error += " The orifice test of this batch is not evaluated."
+
+    typed = constant.strip() if isinstance(constant, str) else constant
+    filled = []
+    for run, measured in zip(runs, has_reading):
+        filled.append({**run, mode["constant_key"]: typed if measured and not error else ""})
+    return filled, error
+
+
+# =============================================================================
 # A batch with several runs (Flowability Calculations tab)
 # =============================================================================
 
@@ -232,7 +317,7 @@ FLOW_RUN_FIELDS = (
 )
 
 
-def analyze_flowability_runs(runs) -> dict:
+def analyze_flowability_runs(runs, orifice_mode: str = ORIFICE_MODE_FREE, orifice_constant=None) -> dict:
     """
     Evaluates all runs of one batch.
 
@@ -241,20 +326,27 @@ def analyze_flowability_runs(runs) -> dict:
     Runs with missing, unreadable or impossible values (V_f > V_0, ...) are
     reported by run number in "errors" and left out of the affected results.
     They are never corrected, swapped or clamped (AGENTS.md rule 8).
+
+    orifice_mode and orifice_constant: see `runs_with_orifice_constant`. In a constant
+    mode a reading with more than one decimal is refused, never rounded.
     """
     if not isinstance(runs, list):
         raise ValueError("'runs' must be a list of run objects.")
     if len(runs) > MAX_FLOW_RUNS:
         raise ValueError(f"A batch can hold at most {MAX_FLOW_RUNS} runs (received {len(runs)}).")
-
-    # Results of the valid runs: {name: [(run number, value), ...]}
-    results = {name: [] for name in ("carr", "hausner", "bulk", "tapped", "angle", "cone_height", "t100")}
-    errors = []
-    flags = []
-
     for number, run in enumerate(runs, start=1):
         if not isinstance(run, dict):
             raise ValueError(f"Run {number} must be an object with the measurement fields.")
+    if orifice_mode not in ORIFICE_MODES:
+        raise ValueError(f"The orifice mode must be 'free', 'mass' or 'time' (received {orifice_mode!r}).")
+    runs, orifice_error = runs_with_orifice_constant(runs, orifice_mode, orifice_constant)
+
+    # Results of the valid runs: {name: [(run number, value), ...]}
+    results = {name: [] for name in ("carr", "hausner", "bulk", "tapped", "angle", "cone_height", "t100")}
+    errors = [orifice_error] if orifice_error else []
+    flags = []
+
+    for number, run in enumerate(runs, start=1):
         try:
             cells = {key: optional_float(run.get(key), f"Run {number} {label}") for key, label in FLOW_RUN_FIELDS}
         except ValueError as exc:
@@ -262,7 +354,8 @@ def analyze_flowability_runs(runs) -> dict:
             continue
         add_density_run(number, cells, results, errors, flags)
         add_angle_run(number, cells, results, errors, flags)
-        add_orifice_run(number, cells, results, errors)
+        if not orifice_error:
+            add_orifice_run(number, cells, results, errors, orifice_mode)
 
     t100_by_run = dict(results["t100"])
     valid_runs = {number for values in results.values() for number, _ in values}
@@ -328,13 +421,29 @@ def add_angle_run(number: int, cells: dict, results: dict, errors: list, flags: 
         flags.append(f"Run {number}: angle of repose {angle:.1f}° is below {FLOW_AOR_MIN_PLAUSIBLE_DEG:g}°.")
 
 
-def add_orifice_run(number: int, cells: dict, results: dict, errors: list) -> None:
+def add_orifice_run(
+    number: int, cells: dict, results: dict, errors: list, orifice_mode: str = ORIFICE_MODE_FREE
+) -> None:
     """Flow time per 100 g of one run (needs the orifice mass and time)."""
     if cells["fm"] is None and cells["ft"] is None:
         return
     if cells["fm"] is None or cells["ft"] is None:
-        errors.append(f"Run {number}: Orifice needs m and t. This run is left out of the orifice flow time.")
+        errors.append(f"Run {number}: Orifice needs m and t. {ORIFICE_LEFT_OUT_MSG}")
         return
+    if orifice_mode != ORIFICE_MODE_FREE:
+        mode = ORIFICE_CONSTANT_MODES[orifice_mode]
+        reading = cells[mode["reading_key"]]
+        # One decimal: the reading must not change when it is rounded to a tenth. A reading
+        # with more decimals is refused, not rounded. (The second rounding only removes the
+        # tiny error of computer arithmetic, as for the class limits.)
+        # Source: Ph. Eur. 2.9.36 (Flow through an orifice)
+        if round(reading, ORIFICE_READING_DECIMALS) != round(reading, LIMIT_COMPARE_DECIMALS):
+            errors.append(
+                f"Run {number}: {mode['reading_name']} = {format_input_number(reading)} {mode['reading_unit']} "
+                f"has more than one decimal. {mode['rule']} (Ph. Eur. 2.9.36). Enter one decimal, "
+                f"or choose 'Free input'. {ORIFICE_LEFT_OUT_MSG}"
+            )
+            return
     try:
         results["t100"].append((number, flow_time_per_100g(cells["fm"], cells["ft"])))
     except ValueError as exc:
