@@ -1,23 +1,42 @@
 # HANDOFF.md — Group 5 Powder Characterization Tool
 
-State of the work on 2026-12-18. How to run and use the tool is in `README.md`; the permanent rules are in `AGENTS.md`.
+State of the work on 2026-12-19. How to run and use the tool is in `README.md`; the permanent rules are in `AGENTS.md`.
 
 ## Start here
 
-**Next task: test the tool and the executables**, with the prompt in the section "Prompt for the next session: test the tool and the executables".
+The user stopped work on 2026-12-19. **There is no started task.** Ask the user what comes next; do not start one of the open points by yourself.
 
-**Step 5a of that prompt (the failed build) is done, see "The failed build of 2026-12-18" below.** Continue with part 1 of the prompt, then the rest of part 2, then part 3.
+Read in this order: `AGENTS.md` (the rules), this section, then "Test session of 2026-12-18". `SUMMARY_2026-12-19.md` is a short summary of everything done on 18 and 19 December for readers who do not need the details.
+
+**Waiting for the user's yes or no**
+
+| Point | What is ready | Where |
+|---|---|---|
+| Slow start of the executable (about 23 s, every start) | A fix was tried outside the repository: 6 s from the second start. Not built in the repository. | "Test session", finding 1 |
+| The smoke test of the workflow covers little | A list of additions. The workflow is unchanged. The user got the explanation on 2026-12-19 and has not answered yet. | "Test session", finding 3 |
+| Starting the tool twice on Windows | Nothing to build yet: it must first be tried on a Windows computer. | "Test session", finding 7 and the Windows list |
+| How the page reports the `warnings` of the Sieve Comparison tab | Nothing built; a warning box was built and removed again on 2026-12-18. | "Decisions of 2026-12-18" |
+| New look (blue instead of green) | Not started. The user said it is not the next thing to do. | "Next steps", point 2 |
+
+**How to work with this user**
+
+- Ask before every commit and every push. A push starts the build on Windows and macOS (about 10 minutes); the user gets an email from GitHub when a build fails.
+- Do not change `main`. Merging needs explicit approval.
+- The user is responsible for the Flowability Calculations tab. The Sieve Analysis and Sieve Comparison tabs belong to other group members: ask before changing anything a user sees there.
+- Do not change a calculation, a number, a source text or a snapshot to make a test pass. Show the difference and let the user decide.
 
 Where things stand:
 
-- `KIIA-refactor-cleanup` is on GitHub since 2026-12-18 (commit `238aadf`). The user approved that one push. Ask before every further push and every commit.
+- `KIIA-refactor-cleanup` is on GitHub (last pushed commit `518058d`, 2026-12-18: the snapshot fix below). The user approved that push. Ask before every further push and every commit.
+- The documents written on 2026-12-19 (this file, `README.md`, `SUMMARY_2026-12-19.md`) change no code. Check with `git status` and `git log origin/KIIA-refactor-cleanup..HEAD` whether they are already committed and pushed; if not, ask the user.
+- Build run 50403097089 for `518058d`: **both jobs passed** (tests, build, smoke test on Windows and macOS). The two artifacts exist on GitHub for 90 days.
 - **The failed build of 2026-12-18 (run 50401156900), found and fixed on the same day.** Both jobs failed in "Run the test suite" with the same 5 snapshot tests (`test_sieve` three times, `test_compare_three_batches`, `test_compare_two_batches_log`). Repeated outside the repository with Python 3.13, numpy 2.5.5, pandas 3.1.2 and matplotlib 3.11.2 (no Python 3.12 is installed on the Mac).
   - **What differed:** only the field `signature` (8 lines in 5 snapshot files). No calculated result differed at the 10 significant digits of the snapshots.
   - **Cause:** since Python 3.12 the built-in `sum()` adds floats more accurately. The cumulative Q3 is calculated with `sum()` in `powder_tool/sieve.py`, so the last digit of some unrounded Q3 values differs between Python 3.9 and 3.12 (at most 3e-14 percentage points). The signature (`grid_signature` in `powder_tool/graph_data.py`) is a hash of these unrounded values, so it differs completely. numpy, pandas and matplotlib are not involved: with a one-by-one addition the new Python gives the old signatures.
   - **Fix, decided by the user:** the snapshot comparison leaves the signature out (`simplify()` in `tests/helpers.py` writes `"<signature>"`, like `"<png>"`); the 8 lines in the snapshots hold this placeholder. New test `test_curve_signature_is_a_fingerprint_of_the_curve` in `tests/test_sieve.py`. No tool code and no calculated value changed. `pytest`: 280 passed with Python 3.9 and with Python 3.13 and the newest packages.
   - Not chosen: a signature from rounded values, or `math.fsum` for the Q3 sum.
 - The repository moved to `quack-quack-dev/Pharma-DoE-Tool`. The local remote still says `quack-quack-pimper`; pushing works through GitHub's redirect. The remote address was not changed.
-- Nothing is uncommitted. `pytest`: 280 passed (macOS, Python 3.9).
+- `pytest`: 280 passed (macOS, Python 3.9). `README.md` was updated on 2026-12-19 (orifice modes, executables, optional CSV columns).
 
 Ready on the development Mac:
 
@@ -37,6 +56,54 @@ Things that cost time in the last sessions:
 - The tool answers on port 8765; if a tool is still running there, a second one takes another port and prints it. Stop a server with "Quit Server" or by its process number.
 - The ids the Flowability tab offers to a test script: buttons `fl-btn-example`, `fl-btn-export-all`, `fl-btn-export-batch`, `fl-btn-add`, `fl-btn-clear`, `fl-btn-new`; file field `fl-csv-input`; tests `#fl-tests [data-test="density|angle|orifice"]`; modes `#fl-orifice-modes [data-orifice-mode="mass|time|free"]`; errors `error-flowability`, `error-flowability-runs`, `fl-run-errors`; loading messages `fl-loading-tools`, `fl-loading-batch`.
 
+## Test session of 2026-12-18
+
+Done with the prompt further below, in its order. Nothing but the snapshot fix (see "Start here") was changed.
+
+**Passed**
+
+| What | Result |
+|---|---|
+| `pytest`, Python 3.9 (development Mac) | 280 passed |
+| `pytest`, Python 3.13 with numpy 2.5.5, pandas 3.1.2, matplotlib 3.11.2 (outside the repository) | 280 passed |
+| `pytest` in the workflow, Python 3.12, Windows and macOS | passed (run 50403097089) |
+| `node --check` on `web/app.js` and the 9 files in `web/graphs/` | no error |
+| Browser click-through with Plotly.js (headless Chrome) | 107 checks passed |
+| Browser click-through without `vendor/plotly.min.js` (static images) | 92 checks passed (the graph tools do not exist there) |
+| The same click-through against an executable built on the Mac with the workflow's PyInstaller command (Python 3.13), started from an empty folder | 107 checks passed |
+| The same click-through against the macOS artifact of run 50403097089, started from an empty folder | 107 checks passed |
+| Smoke test of the workflow, run by hand against the locally built executable | passed |
+| Files served by the executable (page, style sheets, 10 scripts, Plotly.js, 4 media files) | all 18 identical to the repository |
+| Rule checks: no SD and no SD bar for 2 or fewer valid runs (scales, tables, both CSV exports), V_f > V_0 named by run, no absolute path, no network call in the code, no request to an outside address in any run | fine |
+
+In every browser run: no JavaScript error, no failed request, no request to an outside address. The click-through covered everything in the list "Browser click-through" plus the three orifice modes, export and re-import of each mode (second export identical), "N/A", both error places and "Loading ..." with a delayed answer. The scripts were temporary and are not kept.
+
+**Blind QA: 22 failed, 163 passed, 4 xfailed** (expected 21 / 164 / 4). The one new failure is `test_06_consistency.py::test_flow_display_values_agree_with_unrounded`: it counts the run lines of the per-batch CSV by their 11 columns, and the file has 12 since the column `orifice mode` (orifice modes, 2026-12-18). No run is missing. The other 21 are the ones explained under "Blind QA".
+
+**Found, not changed. Decisions of the user on 2026-12-19**
+
+1. **The executable needs about 23 s for every start on the Mac (the artifact: 33 s at its first start).** About 16 s of it is Matplotlib building its font list. PyInstaller gives Matplotlib a new temporary settings folder at every start and deletes it at the end (`pyi_rth_mplconfig.py`), so the list is never kept. Started as a script the tool needs about 3 s. During that time the window shows only "Matplotlib is building the font cache; this may take a moment." Not measured on Windows.
+   **Proposed fix, tried in a copy outside the repository, not built in the repository; the user has not yet said yes:** in `Group_5_tool.py`, in the packaged executable only, remove the setting `MPLCONFIGDIR` before Matplotlib is loaded. Matplotlib then keeps its font list in its usual folder in the user's home folder (`.matplotlib`), like the tool does when it runs as a script. Measured with the rebuilt executable and an empty home folder: first start 34 s, second and third start 6 s, calculation and graphs work. The first start on a computer stays slow. The tool then writes one file outside its own folder (`fontlist-...json` in `.matplotlib`); when the home folder cannot be written, Matplotlib falls back to a temporary folder by itself. A test for it and a line in the smoke test would belong to the fix.
+2. **The macOS executable is built for Apple Silicon only** (`arm64`, runner `macos-latest`). It does not start on a Mac with an Intel processor. **Decision: not a problem, leave it.**
+3. **The smoke test of the workflow covers little.** It checks the page text, `/api/media`, one media file, `/api/sample`, `/api/sieve`, `/api/sieve_report` and `/api/quit`. It does not check: the files of `web/` and `vendor/` (a build without them would pass, the page would be empty), `/api/flowability`, `/api/flowability_import`, `/api/compare`, the sample files other than PD01. Proposed additions: fetch `/app.js`, `/style.css`, `/graphs.css`, every `/graphs/*.js` and `/vendor/plotly.min.js`; load the sample `flowability_batch`, import it and calculate it; compare the two sieve samples. The workflow was not changed. **Not decided: the user asked for an explanation first.**
+4. **Notice: the smoke test expects exactly 4 files in `media/`** (`assert len(media_payload["all_files"]) == 4` in `.github/workflows/build-executables.yml`). A fifth picture or video in the repository makes the build fail. **Decision: leave it; the user does not plan to add media. Whoever adds a file to `media/` must change this number.**
+5. GitHub warns that `actions/checkout@v4`, `actions/setup-python@v5` and `actions/upload-artifact@v4` run on a Node.js version that is being retired. The build still works.
+6. **Notice: wording in the Sieve Analysis tab** (not the user's tab): the message for a too-light sieve says "Stage 1 (1600.0 µm)", the message for a missing number says "Row 1", and the table column is called "Sieve". **Decision: leave it.**
+7. Starting the tool twice on Windows (see the port point below). **Not decided: the user asked for an explanation first.**
+
+**Windows, from reading the code (not tested on a Windows computer)**
+
+- Paths: every folder is found relative to the program with `pathlib` (`powder_tool/paths.py`); no risk seen.
+- Text encoding: every file is read with `encoding="utf-8"` or as bytes; the start messages are plain ASCII. The workflow sets `PYTHONUTF8=1` for its tests, a user's computer does not; no place was found where this matters.
+- Line endings: the six sample CSV files are stored with Windows line endings, everything else with Unix ones; the tests compare parsed content, and they passed on Windows.
+- Port: when port 8765 is taken, the tool lets the system choose another one. `LocalHTTPServer` keeps Python's default `allow_reuse_address`; on Windows this setting can let a second tool open the same port 8765 instead of being refused. Starting the tool twice on Windows should be tried once.
+- The `.exe` is not signed: Windows SmartScreen will warn at the first start ("More info", "Run anyway"). A virus scanner can slow down the start.
+
+**Still to do by a person**
+
+- Start `Group_5_tool.exe` once on a Windows computer: note how long it takes until the address appears; open the page; in each of the three tabs load the example and look at the result; in Sieve Analysis click "Calculate Sieve Analysis" and download the ZIP; in Flowability click "Export all batches as CSV"; start the tool a second time while the first runs and see which address it prints; click "Quit Server".
+- Start the macOS file by double-click from the Downloads folder (Gatekeeper; the test here started it from a terminal).
+
 ## Branches
 
 | Branch | State |
@@ -54,7 +121,7 @@ Same features and same numbers as v1.3, in a smaller and clearer codebase:
 - `Group_5_tool.py` is a 46-line start file. The Python code lives in `powder_tool/` (about 4,200 lines, one topic per file), the page in `web/`, Plotly.js in `vendor/`.
 - The twelve bugs B1 to B12 from `REFACTOR_PLAN.md` are fixed.
 - Dead code, self-defence code and the duplicated formulas are gone: each formula and each Ph. Eur. class limit exists once.
-- `tests/` holds 279 tests (226 after the refactor, 53 for the orifice modes): snapshots of every calculation, hand-calculated formulas, the `AGENTS.md` rules, bad input, and the web server.
+- `tests/` holds 280 tests (226 after the refactor, 53 for the orifice modes, 1 for the curve signature): snapshots of every calculation, hand-calculated formulas, the `AGENTS.md` rules, bad input, and the web server.
 - Every scientific `# Source:` comment was kept. Comments that named no science became plain comments.
 
 ## Final checks on 2026-12-18
@@ -302,21 +369,21 @@ Steps of `REFACTOR_PLAN.md` that were not done:
 
 Not tested:
 
-- The executables. The workflow also runs `pytest` and builds on this branch; its first run since these changes (50401156900) failed in the test step on both systems (see "Start here"), so no executable has been built from this code yet. The tests have only run on macOS with Python 3.9 so far; the workflow uses Python 3.12.
+- The Windows executable (built and smoke-tested by the workflow, never started by a person). The macOS executable was tested on 2026-12-18, see "Test session of 2026-12-18".
 - Vector PDF export (`cairosvg` is not installed on the development computer; the image PDF was tested).
 - Windows, and a real Chrome with a user profile (the click-through used a headless Chrome).
 
 ## Next steps
 
-0. **Next task:** test the tool and the executables (see "Start here"). The judgment calls in the Flowability tab are built and committed.
+0. The test of the tool and the executables is done (see "Test session of 2026-12-18"). Its findings are decided except the slow start (fix proposed), the smoke test and the second start on Windows.
 1. Decide how the page reports the `warnings` of the Sieve Comparison tab (see "Decisions of 2026-12-18").
 2. Changes the user asked for on 2026-12-18. The first two and the run table are done. The new look is not started, and the user said on 2026-12-18 that it is not the next thing to do: do not start it without asking. Suggested order:
    - Every tab starts empty. **Done on 2026-12-18 (commit `7d5273d`).** The sieve table starts with the mesh sizes of `DEFAULT_SIEVE_MESH_UM` in `web/app.js` and empty weights; the Flowability tab starts with one empty batch. Checked in a headless Chrome: empty at start, every load button fills its tab, no JavaScript error, no failed request. Seen on the way and not changed: an error message of the Sieve Analysis tab appears above the table, so after a click on "Calculate" at a window height of 900 px it is outside the visible part of the page.
    - Flowability tab with one valid run: show the value of that run only, no mean marker and no "mean" wording. **Done on 2026-12-18.** Page only (`flowStripHtml()` in `web/app.js`, the legend line in `web/index.html`); the server answer, the CSV exports and the snapshots are unchanged. With one valid run of a result the scale shows the run dot, the value of that run, its class and the note "n = 1, single run"; the legend says "Diamond = mean (from 2 runs)". The count is the number of valid runs of that result (`metric.n`), not the table rows and not the "n" of the batch. Checked in a headless Chrome with 1, 2 and 3 valid runs, with 3 rows of which 1 is valid, and with 3 density runs plus 1 angle run. Seen and not changed: the four result boxes and the "All batches" table never use the word "mean", so they show a single value the same way as a mean; the CSV exports still have the column "mean" for n = 1.
    - Fresher, more professional look: blue instead of green for the interface, fewer or more angular cards. The colours that carry meaning (flow classes, badges, errors) and the graph colours stay unless the user says otherwise. Show before and after screenshots first.
    - The run table of the Flowability tab must fit without horizontal scrolling (open point 8). **Done on 2026-12-18**, before the new look, at the user's request. CSS only (`.fl-runs` in `web/style.css`): the columns share the width of the Measurements card (fixed table layout, column "No." 44 px, the others equal), the inputs have no minimum width, the cells have 8 px side padding, and a header may wrap ("t100 in s / 100 g" takes two lines). The share of the two cards is unchanged. Checked in a headless Chrome with the example for all three tests at 1440, 1280 and 1024 px: the table is as wide as its box (327 px at 1440 and 1280, before 403 to 407 px; 924 px at 1024, where the cards are stacked). Also checked with 12 orifice rows and long values at 1100, 1040, 700 and 380 px. Because the columns follow the card width, the fit holds when the new look changes paddings or fonts. Seen and not changed: the "All batches" table in the results card is 9 px wider than its box at 1440 and 1280 px (the last "Excellent" touches the edge); just above a window width of 1038 px, before the cards stack, the inputs are at their narrowest (62 px at 1040 px).
-3. `KIIA-refactor-cleanup` is pushed (2026-12-18). Check that the workflow passes on Windows and macOS.
-4. Start one built executable by hand on each system.
+3. The workflow passes on Windows and macOS (run 50403097089).
+4. Start the Windows executable by hand once (the macOS one was started on 2026-12-18).
 5. Merge into `main` after approval.
 
 ## How to continue in a new session
@@ -327,7 +394,7 @@ Not tested:
    ```bash
    python3 -m venv .venv
    .venv/bin/pip install numpy pandas matplotlib -r requirements-dev.txt
-   .venv/bin/python -m pytest            # expected: 279 passed
+   .venv/bin/python -m pytest            # expected: 280 passed
    .venv/bin/python Group_5_tool.py      # starts the tool
    ```
 
@@ -345,7 +412,7 @@ cd ../blind_qa/tool_copy
 BLIND_TOOL_DIR="$PWD" ../../Pharma-DoE-Tool/.venv/bin/python -m pytest .. -q -rfx -p no:cacheprovider
 ```
 
-Expected today: 21 failed, 164 passed, 4 xfailed. The 21 failures are explained under "Blind QA" above. A different result means that the behaviour changed.
+Expected today: 22 failed, 163 passed, 4 xfailed. 21 failures are explained under "Blind QA" above, the 22nd under "Test session of 2026-12-18". A different result means that the behaviour changed.
 
 ### Repeating the browser click-through
 

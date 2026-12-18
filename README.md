@@ -8,7 +8,7 @@ The page has three tabs:
 
 1. **Sieve Analysis:** particle size distribution from sieve weights (Ph. Eur. 2.9.38, ISO 9276-1). Shows D10, D50, D90, span, the cumulative curve Q3 and the density distribution q3, and the powder balance (retained vs. lost).
 2. **Sieve Comparison:** compares 1 to 10 batches from CSV files, in one graph or batch by batch, with an optional reference batch and acceptance limits.
-3. **Flowability Calculations:** Carr index and Hausner ratio, angle of repose and flow through an orifice for several batches with several runs each (Ph. Eur. 2.9.16, 2.9.34, 2.9.36).
+3. **Flowability Calculations:** Carr index and Hausner ratio, angle of repose and flow through an orifice for several batches with several runs each (Ph. Eur. 2.9.16, 2.9.34, 2.9.36). The orifice test has three input modes: mass constant (the time is measured per run), time constant (the mass is measured per run) and free input (both per run). The result is always the flow time per 100 g.
 
 Results can be downloaded as PNG, SVG, PDF, CSV and ZIP files.
 
@@ -40,7 +40,14 @@ The tool works without it. With `cairosvg` installed (or `svglib` and `reportlab
 
 ### Executables
 
-The GitHub Actions workflow `.github/workflows/build-executables.yml` builds a single-file program for Windows and for macOS. These need no Python installation. Your own pictures can be placed in a `media/` folder next to the program.
+The GitHub Actions workflow `.github/workflows/build-executables.yml` builds a single-file program for Windows (`Group_5_tool.exe`) and for macOS (`Group_5_tool`). These need no Python installation. The workflow runs on every push to `main` and to the working branches named in the file. It first runs the tests, then builds the program, then starts it once to check that it answers. The two files can be downloaded from the finished run on GitHub (tab "Actions", section "Artifacts").
+
+Things to know about the executables:
+
+- **The start takes a while.** On a Mac it takes about 20 to 35 seconds until the address appears; the window shows "Matplotlib is building the font cache" during that time. This is normal.
+- **macOS:** the file runs on Macs with Apple Silicon (M1 and newer), not on Macs with an Intel processor. Unpack the inner ZIP by double-click. If macOS blocks the first start, right-click the file and choose "Open" (see `README_macOS.txt` next to the file).
+- **Windows:** the file is not signed, so Windows may warn at the first start. Click "More info" and then "Run anyway".
+- Your own pictures can be placed in a `media/` folder next to the program.
 
 ## Where the code lives
 
@@ -84,6 +91,15 @@ Optional values are read from the first data row.
 
 **Flowability data** (Tab 3): one row per run with the columns `sample_code`, `group_run`, `mass_g`, `v0_ml`, `vt_ml`, `total_height_mm`, `h_base_mm`, `diameter_mm`. Rows with the same `sample_code` form one batch.
 
+Optional columns for the orifice test:
+
+| Column | Meaning |
+|---|---|
+| `orifice_mass_g`, `orifice_time_s` | Mass and flow time of the run |
+| `orifice_mode` | `free`, `mass` or `time`. Without this column the batch is read as `free`. With `mass` or `time` the constant value must be the same in every row of the batch. |
+
+A file written by "Export as CSV" of one batch can be uploaded again. The file written by "Export all batches as CSV" holds only the results, not the runs, and cannot be uploaded.
+
 ## Rules the tool follows
 
 - A standard deviation is shown only from 3 valid runs. With 1 or 2 runs the mean and the single runs are shown.
@@ -101,8 +117,8 @@ pip install -r requirements-dev.txt
 pytest
 ```
 
-The tests check every formula against hand-calculated values, the rules above, bad input, and the web server. The files in `tests/snapshots/` hold the full results for the sample data, so a test fails as soon as any calculated number changes. After an intended change, update them with `pytest --update-snapshots` and check the difference with `git diff`.
+The tests check every formula against hand-calculated values, the rules above, bad input, and the web server. The files in `tests/snapshots/` hold the full results for the sample data, so a test fails as soon as any calculated number changes. After an intended change, update them with `pytest --update-snapshots` and check the difference with `git diff`. The tests were run with Python 3.9, 3.12 and 3.13; numbers are compared to 10 significant digits, because the last digits can differ between Python versions.
 
 After changing a file in `web/`, also run `node --check` on it.
 
-Rules for contributors are in `AGENTS.md`. The current state of the work is in `HANDOFF.md`.
+Rules for contributors are in `AGENTS.md`. The current state of the work is in `HANDOFF.md`. A summary of the work of 18 and 19 December 2026 is in `SUMMARY_2026-12-19.md`.
