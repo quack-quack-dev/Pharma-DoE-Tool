@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Group 5 — Powder Characterization Tool</title>
+  <!-- An empty icon, so the browser does not ask the server for a favicon that does not exist -->
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/graphs.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="header-brand">
+        <h1>Group 5 &mdash; Powder Characterization Tool</h1>
+        <p class="subtitle">Statistics &amp; DoE &middot; HHU D&uuml;sseldorf &middot; Ph. Eur. 2.9.16, 2.9.34, 2.9.36, 2.9.38 &amp; ISO 9276-1</p>
+      </div>
+      <div class="header-actions">
+        <span class="status-pill" aria-label="Application status">
+          <span class="status-dot" aria-hidden="true"></span>
+          Offline Local Mode
+        </span>
+        <button type="button" id="btn-quit" class="btn btn-danger-outline">Quit Server</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <nav class="tab-bar" role="tablist" aria-label="Powder characterization modules">
+      <button type="button" class="tab-btn active" role="tab" id="tab-btn-sieve" aria-selected="true" aria-controls="panel-sieve" data-tab="sieve">
+        Sieve Analysis
+      </button>
+      <button type="button" class="tab-btn" role="tab" id="tab-btn-compare" aria-selected="false" aria-controls="panel-compare" data-tab="compare">
+        Sieve Comparison
+      </button>
+      <button type="button" class="tab-btn" role="tab" id="tab-btn-flowability" aria-selected="false" aria-controls="panel-flowability" data-tab="flowability">
+        Flowability Calculations
+      </button>
+    </nav>
+
+    <!-- =================================================================== -->
+    <!-- TAB 1: SIEVE ANALYSIS (Ph. Eur. 2.9.38 / ISO 9276-1)                -->
+    <!-- =================================================================== -->
+    <section id="panel-sieve" class="tab-panel active" role="tabpanel" aria-labelledby="tab-btn-sieve">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>Particle Size Distribution by Sieving</h2>
+            <p class="card-desc">Enter sieve weights from largest mesh aperture (top sieve) down to the pan (0 &micro;m), or upload a CSV file.</p>
+          </div>
+        </div>
+
+        <div id="error-sieve" class="alert alert-error hidden" role="alert"></div>
+
+        <div class="toolbar">
+          <label class="btn btn-secondary file-label">
+            Upload Sieve CSV
+            <input type="file" id="sieve-csv-input" accept=".csv,text/csv" hidden>
+          </label>
+          <button type="button" id="btn-load-pd01" class="btn btn-secondary">Load PD01 Sample</button>
+          <button type="button" id="btn-load-ref" class="btn btn-secondary">Load Reference Sample</button>
+          <button type="button" id="btn-add-sieve-row" class="btn btn-accent-outline">+ Add Sieve Row</button>
+        </div>
+
+        <div class="form-grid form-grid-2">
+          <div class="form-field">
+            <label for="sieve-xmax">Upper Size Limit x<sub>max</sub> [&micro;m]</label>
+            <input type="text" id="sieve-xmax" inputmode="decimal" value="2000" placeholder="e.g. 2000">
+            <span class="field-hint">Assumed upper bound above top sieve (must exceed largest mesh size).</span>
+            <span id="sieve-xmax-note" class="field-hint hidden"></span>
+          </div>
+          <div class="form-field">
+            <label for="sieve-interp">Quantile Interpolation Mode</label>
+            <select id="sieve-interp">
+              <option value="linear" selected>Linear (Ph. Eur. 2.9.38)</option>
+              <option value="log">Logarithmic (ISO 9276-1)</option>
+            </select>
+            <span class="field-hint">Interpolation applied on cumulative undersize curve Q<sub>3</sub>(x).</span>
+          </div>
+        </div>
+
+        <div class="table-scroll">
+          <table class="data-table editable-table" id="sieve-input-table">
+            <thead>
+              <tr>
+                <th>Sieve</th>
+                <th>Mesh Size [&micro;m]</th>
+                <th>Empty Sieve [g]</th>
+                <th>Sieve + Residue [g]</th>
+                <th class="col-action">Action</th>
+              </tr>
+            </thead>
+            <tbody id="sieve-tbody"></tbody>
+          </table>
+        </div>
+
+        <div class="action-bar">
+          <button type="button" id="btn-calc-sieve" class="btn btn-primary">Calculate Sieve Analysis</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Report Options <span class="opt-tag">optional</span></h3>
+        <div class="form-grid form-grid-2">
+          <div class="form-field">
+            <label for="sieve-initial">Initial Sample Mass [g]</label>
+            <input type="text" id="sieve-initial" inputmode="decimal" placeholder="e.g. 100.0">
+            <span class="field-hint">Enables powder retained vs. lost balance and Ph. Eur. 2.9.38 (&le; 5 % loss) check.</span>
+          </div>
+        </div>
+        <details class="opt-details">
+          <summary>Formulation details (only added to exports if filled in)</summary>
+          <div class="form-grid form-grid-3" style="margin-top:10px">
+            <div class="form-field">
+              <label for="sieve-f-name">Formulation</label>
+              <input type="text" id="sieve-f-name">
+            </div>
+            <div class="form-field">
+              <label for="sieve-f-batch">Batch ID</label>
+              <input type="text" id="sieve-f-batch">
+            </div>
+            <div class="form-field">
+              <label for="sieve-f-binder">Binder / excipients</label>
+              <input type="text" id="sieve-f-binder">
+            </div>
+            <div class="form-field">
+              <label for="sieve-f-ls">L/S ratio</label>
+              <input type="text" id="sieve-f-ls">
+            </div>
+            <div class="form-field">
+              <label for="sieve-f-notes">Notes</label>
+              <input type="text" id="sieve-f-notes">
+            </div>
+          </div>
+        </details>
+        <div id="sieve-limits-slot"></div>
+      </div>
+
+      <div id="results-sieve" class="results-block hidden">
+        <div id="sieve-interp-note" class="alert alert-info hidden" role="status"></div>
+
+        <div class="kpi-grid kpi-grid-6">
+          <div class="kpi-card">
+            <span class="kpi-label">D10 [&micro;m]</span>
+            <span class="kpi-value" id="sieve-ans-d10">&mdash;</span>
+          </div>
+          <div class="kpi-card kpi-highlight">
+            <span class="kpi-label">D50 (Median) [&micro;m]</span>
+            <span class="kpi-value" id="sieve-ans-d50">&mdash;</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">D90 [&micro;m]</span>
+            <span class="kpi-value" id="sieve-ans-d90">&mdash;</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Span (D90 &minus; D10) [&micro;m]</span>
+            <span class="kpi-value" id="sieve-ans-span">&mdash;</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Relative Span [-]</span>
+            <span class="kpi-value" id="sieve-ans-relspan">&mdash;</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Total Retained Mass [g]</span>
+            <span class="kpi-value" id="sieve-ans-mass">&mdash;</span>
+          </div>
+        </div>
+
+        <div class="charts-grid" id="sieve-charts">
+          <div class="card chart-card">
+            <h3>Cumulative Undersize Distribution Q<sub>3</sub></h3>
+            <img id="sieve-chart-q3" class="chart-img" alt="Cumulative undersize particle size distribution Q3 plot">
+            <div id="sieve-graph-q3" class="g5g-slot hidden"></div>
+          </div>
+          <div class="card chart-card">
+            <h3>Density Size Distribution q<sub>3</sub></h3>
+            <img id="sieve-chart-density" class="chart-img" alt="Density particle size distribution q3 histogram">
+            <div id="sieve-graph-density" class="g5g-slot hidden"></div>
+          </div>
+        </div>
+
+        <div id="sieve-extras" class="hidden"></div>
+
+        <div class="card">
+          <h3 id="sieve-summary-title">Sieve Analysis Summary Table</h3>
+          <div class="table-scroll">
+            <table class="data-table" id="sieve-summary-table">
+              <thead id="sieve-summary-head"></thead>
+              <tbody id="sieve-summary-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <details class="card media-card" open>
+        <summary class="media-summary">Experiment Guide &mdash; Analytical Sieving</summary>
+        <div class="media-body" id="media-slot-sieve">
+          <p class="media-empty">Loading experiment media&hellip;</p>
+        </div>
+      </details>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 2: MULTI-BATCH SIEVE COMPARISON                                 -->
+    <!-- =================================================================== -->
+    <section id="panel-compare" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-compare">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>Multi-Batch Sieve Comparison</h2>
+            <p class="card-desc">Upload several sieve CSV files (columns <code>mesh_um, empty_g, full_g</code>; optional: <code>initial_mass_g</code>; flowability <code>powder_mass_g, v0_ml, vf_ml</code> (Carr/Hausner) and <code>aor_height_mm, aor_diameter_mm</code> (angle of repose); formulation columns such as <code>formulation</code>, <code>binder</code>) to compare batches in one graph or individually.</p>
+          </div>
+        </div>
+        <div id="error-compare" class="alert alert-error hidden" role="alert"></div>
+        <div id="status-compare" class="alert alert-info hidden" role="status"></div>
+        <div class="toolbar">
+          <label class="btn btn-secondary file-label">
+            Upload Sieve CSV Files
+            <input type="file" id="cmp-file-input" accept=".csv,text/csv" multiple hidden>
+          </label>
+          <button type="button" id="btn-cmp-demo" class="btn btn-secondary">Load PD01 + Reference Samples</button>
+          <button type="button" id="btn-cmp-clear" class="btn btn-accent-outline">Clear List</button>
+        </div>
+        <ul id="cmp-file-list" class="cmp-list"></ul>
+        <div class="form-grid form-grid-2">
+          <div class="form-field">
+            <label for="cmp-xmax">Upper Size Limit x<sub>max</sub> [&micro;m]</label>
+            <input type="text" id="cmp-xmax" inputmode="decimal" value="2000" placeholder="e.g. 2000">
+            <span class="field-hint">Assumed upper bound above top sieve (must exceed largest mesh size).</span>
+          </div>
+          <div class="form-field">
+            <label for="cmp-interp">Quantile Interpolation Mode</label>
+            <select id="cmp-interp">
+              <option value="linear" selected>Linear (Ph. Eur. 2.9.38)</option>
+              <option value="log">Logarithmic (ISO 9276-1)</option>
+            </select>
+            <span class="field-hint">Interpolation applied on cumulative undersize curve Q<sub>3</sub>(x).</span>
+          </div>
+        </div>
+        <div id="cmp-limits-slot"></div>
+        <div class="action-bar">
+          <button type="button" id="btn-cmp-run" class="btn btn-primary">Compare / Plot Batches</button>
+        </div>
+      </div>
+
+      <div id="results-compare" class="results-block hidden">
+        <div class="download-bar">
+          <div class="seg-toggle" role="group" aria-label="Plot display mode">
+            <button type="button" id="cmp-mode-combined" class="active">All batches in one graph</button>
+            <button type="button" id="cmp-mode-individual">Show individually</button>
+          </div>
+          <div class="seg-toggle" id="cmp-hist-toggle" role="group" aria-label="Histogram type">
+            <button type="button" id="cmp-hist-grouped" class="active">Histogram: grouped bars</button>
+            <button type="button" id="cmp-hist-panels">Histogram: one panel per batch</button>
+          </div>
+          <button type="button" id="btn-cmp-zip" class="btn btn-download">&#11015; Download All Graphs (ZIP)</button>
+          <button type="button" id="btn-cmp-zip-custom" class="btn btn-secondary hidden" title="Adds your customized interactive graphs (PNG + SVG) to the report ZIP">&#11015; ZIP incl. customized graphs</button>
+          <span class="field-hint">Every graph is also downloadable on its own below. Files are compared automatically after upload. Interactive graphs: use &ldquo;Edit Graph&rdquo; to customize and &ldquo;Export&rdquo; for PNG/SVG/PDF/HTML/CSV/JSON.</span>
+        </div>
+        <div class="card hidden" id="cmp-ref-card">
+          <h3>Reference batch</h3>
+          <div class="form-grid form-grid-2">
+            <div class="form-field">
+              <label for="cmp-ref">Compare all batches against</label>
+              <select id="cmp-ref"><option value="">No reference batch</option></select>
+            </div>
+            <div class="form-field">
+              <p class="field-hint">Differences are calculated in Python with the same interpolation as D10 / D50 / D90 (no extrapolation). &Delta;D<sub>xx</sub> = D<sub>xx</sub>(batch) &minus; D<sub>xx</sub>(reference): positive = coarser. &Delta;Q<sub>3</sub>(x) in percentage points: positive = more mass below x = finer. With a reference, a &Delta;Q<sub>3</sub>(x) difference graph and &Delta;D50 labels in the quantile graph are shown.</p>
+            </div>
+          </div>
+          <div id="error-cmp-ref" class="alert alert-error hidden" role="alert"></div>
+          <div id="cmp-ref-result" class="table-scroll hidden">
+            <table class="data-table">
+              <thead id="cmp-ref-head"></thead>
+              <tbody id="cmp-ref-body"></tbody>
+            </table>
+          </div>
+        </div>
+        <div id="cmp-combined" class="charts-grid"></div>
+        <div id="cmp-individual" class="hidden"></div>
+        <div class="card">
+          <h3>Batch Comparison Table</h3>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead id="cmp-table-head"></thead>
+              <tbody id="cmp-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 3: FLOWABILITY CALCULATIONS (Ph. Eur. 2.9.16 / 2.9.34 / 2.9.36) -->
+    <!-- =================================================================== -->
+    <section id="panel-flowability" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-flowability">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>Flowability calculations</h2>
+            <p class="card-desc">Enter the runs of each batch, or upload a CSV file. The results are calculated while you type.</p>
+          </div>
+        </div>
+
+        <div class="toolbar fl-tools">
+          <button type="button" id="fl-btn-example" class="btn btn-secondary">Load example</button>
+          <label class="btn btn-secondary file-label" id="fl-csv-label">
+            Upload flowability CSV
+            <input type="file" id="fl-csv-input" accept=".csv,text/csv" hidden>
+          </label>
+          <button type="button" id="fl-btn-export-all" class="btn btn-primary">Export all batches as CSV</button>
+          <span id="fl-loading-tools" class="field-hint hidden" role="status">Loading ...</span>
+        </div>
+
+        <!-- Errors of the three buttons above appear here, directly below them -->
+        <div id="error-flowability" class="alert alert-error fl-tools-error hidden" role="alert"></div>
+      </div>
+
+      <div class="card fl-batches-card">
+        <h3 id="fl-batches-title">Batches</h3>
+        <div id="fl-batches" class="fl-chips" role="group" aria-labelledby="fl-batches-title"></div>
+      </div>
+
+      <div class="fl-split">
+        <section class="card fl-meas" aria-label="Measurements">
+          <h3>Measurements</h3>
+          <div class="form-field">
+            <label for="fl-name">Batch name</label>
+            <input type="text" id="fl-name" maxlength="120">
+          </div>
+          <div class="fl-seg" id="fl-tests" role="group" aria-label="Test">
+            <button type="button" data-test="density" class="active" aria-pressed="true">Carr &amp; Hausner</button>
+            <button type="button" data-test="angle" aria-pressed="false">Angle</button>
+            <button type="button" data-test="orifice" aria-pressed="false">Orifice</button>
+          </div>
+          <!-- Orifice test only: what is entered once for the batch and what per run -->
+          <div id="fl-orifice-setup" class="fl-orifice hidden">
+            <span class="fl-orifice-title" id="fl-orifice-modes-label">Input mode</span>
+            <div class="fl-seg" id="fl-orifice-modes" role="group" aria-labelledby="fl-orifice-modes-label">
+              <button type="button" data-orifice-mode="mass" aria-pressed="false">Mass constant</button>
+              <button type="button" data-orifice-mode="time" aria-pressed="false">Time constant</button>
+              <button type="button" data-orifice-mode="free" aria-pressed="false">Free input</button>
+            </div>
+            <div class="form-field" id="fl-orifice-constant-field">
+              <label for="fl-orifice-constant" id="fl-orifice-constant-label"></label>
+              <input type="text" id="fl-orifice-constant" inputmode="decimal">
+            </div>
+            <span class="field-hint" id="fl-orifice-hint"></span>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table editable-table fl-runs">
+              <thead id="fl-runs-head"></thead>
+              <tbody id="fl-runs-body"></tbody>
+            </table>
+          </div>
+          <div id="fl-run-errors" class="alert alert-error hidden" role="alert"></div>
+          <!-- Errors of the calculation and of "Export as CSV" appear here, between the run table and the buttons -->
+          <div id="error-flowability-runs" class="alert alert-error hidden" role="alert"></div>
+          <div class="action-bar">
+            <button type="button" id="fl-btn-add" class="btn btn-secondary">Add run</button>
+            <button type="button" id="fl-btn-clear" class="btn btn-secondary">Clear</button>
+            <button type="button" id="fl-btn-export-batch" class="btn btn-secondary">Export as CSV</button>
+            <span id="fl-loading-batch" class="field-hint hidden" role="status">Loading ...</span>
+          </div>
+        </section>
+
+        <section class="card fl-result" aria-label="Result">
+          <h3 id="fl-result-title">Results</h3>
+          <span class="fl-k">Relative ranking. Diamond = mean (from 2 runs) / bar = &plusmn; SD (from 3 runs) / dots = runs</span>
+          <div class="fl-row" aria-hidden="true">
+            <span class="fl-lab"></span>
+            <div class="fl-hdr"><span>Excellent</span><span>Good</span><span>Fair</span><span>Passable</span><span>Poor</span><span>Very poor</span><span>Very, very poor</span></div>
+            <span class="fl-val"></span>
+          </div>
+          <div id="fl-strips"></div>
+          <p id="fl-flag" class="alert alert-error hidden" role="alert"></p>
+          <div id="fl-stats" class="fl-stats"></div>
+          <h3>All batches</h3>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead><tr><th>Batch</th><th>n</th><th>Carr index / %</th><th>Hausner ratio / &ndash;</th><th>Angle of repose / &deg;</th></tr></thead>
+              <tbody id="fl-all-body"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <!-- The one place where the tab names its sources: one line per test -->
+      <div class="fl-sources">
+        <p class="field-hint">Source: Ph. Eur. 2.9.34 (Bulk and tapped density); Ph. Eur. 2.9.36, Table 2.9.36.-2 (Carr index, Hausner ratio).</p>
+        <p class="field-hint">Source: Ph. Eur. 2.9.36, Table 2.9.36.-1 (Angle of repose).</p>
+        <p class="field-hint">Source: Ph. Eur. 2.9.16 (Flowability, flow time per 100 g); Ph. Eur. 2.9.36 (Flow through an orifice, no flow classes).</p>
+        <p class="field-hint">Source: Ph. Eur. 2.9.36 (relative ranking).</p>
+      </div>
+
+      <details class="card media-card">
+        <summary class="media-summary">Experiment guide</summary>
+        <div class="media-body" id="media-slot-flowability">
+          <p class="media-empty">Loading experiment media&hellip;</p>
+        </div>
+      </details>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <p>Group 5 &mdash; Powder Characterization Tool &middot; Offline Local Execution (127.0.0.1) &middot; Ph. Eur. 2.9.16, 2.9.34, 2.9.36, 2.9.38 &amp; ISO 9276-1</p>
+  </footer>
+
+  <div id="quit-overlay" class="quit-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="quit-title">
+    <div class="quit-modal">
+      <div class="quit-icon" aria-hidden="true">&#10003;</div>
+      <h2 id="quit-title">Local Server Stopped</h2>
+      <p>The offline Powder Characterization Tool server has shut down cleanly.</p>
+      <p class="quit-sub">You may now close this browser tab safely.</p>
+    </div>
+  </div>
+
+  <!-- Interactive graphs: Plotly.js is served locally from vendor/ (no CDN, works offline) -->
+  <script src="/vendor/plotly.min.js"></script>
+  <script src="/graphs/core.js"></script>
+  <script src="/graphs/style.js"></script>
+  <script src="/graphs/figures.js"></script>
+  <script src="/graphs/graph.js"></script>
+  <script src="/graphs/graph-interaction.js"></script>
+  <script src="/graphs/graph-inspector.js"></script>
+  <script src="/graphs/export.js"></script>
+  <script src="/graphs/drawer.js"></script>
+  <script src="/graphs/api.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

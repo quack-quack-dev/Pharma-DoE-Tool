@@ -1,0 +1,10 @@
+{
+ "ok": true,
+ "zip": {
+  "cumulative_Q3.png": "<png>",
+  "custom/notes.txt": "hello",
+  "density_q3.png": "<png>",
+  "metadata.txt": "Group 5 Powder Characterization Tool v1.3 | created <time>\nSample: Sieve table input | interpolation: linear | x_max: 2000 um | data hash: 06c994691e85\nD10/D50/D90: 125.4 / 744.0 / 1370.6 um | relative span: 1.674 | retained mass: 58.10 g\n"
+ },
+ "zip_name": "my_bundle.zip"
+}

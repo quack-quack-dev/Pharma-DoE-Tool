@@ -1,0 +1,140 @@
+"""
+Tests of the local web server: the page is served, bad requests get a clear
+answer instead of a crash, and only the tool's own page may send commands.
+"""
+
+import json
+import re
+import threading
+import urllib.error
+import urllib.request
+
+import pytest
+
+from powder_tool.server import LocalHTTPServer, RequestHandler, WEB_FILES
+
+
+@pytest.fixture(scope="module")
+def address():
+    """Starts the server on a free port for the tests in this file."""
+    server = LocalHTTPServer(("127.0.0.1", 0), RequestHandler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    yield f"http://127.0.0.1:{server.server_address[1]}"
+    server.shutdown()
+    server.server_close()
+
+
+def get(url: str):
+    with urllib.request.urlopen(url, timeout=10) as answer:
+        return answer.status, answer.read()
+
+
+def post(url: str, body: bytes, headers: dict = None):
+    """Returns (status, JSON answer), also for error answers."""
+    request = urllib.request.Request(url, data=body, headers=headers or {}, method="POST")
+    try:
+        with urllib.request.urlopen(request, timeout=10) as answer:
+            return answer.status, json.loads(answer.read())
+    except urllib.error.HTTPError as error:
+        return error.code, json.loads(error.read())
+
+
+def test_every_page_file_is_served(address):
+    for path in WEB_FILES:
+        status, data = get(address + path)
+        assert status == 200, path
+        assert len(data) > 1000, path
+
+
+def test_every_script_named_in_the_page_is_served(address):
+    page = get(address + "/")[1].decode("utf-8")
+    scripts = re.findall(r'<script src="([^"]+)"', page)
+    assert len(scripts) >= 3
+    for path in scripts:
+        assert get(address + path)[0] == 200, path
+
+
+def test_plotly_is_shipped_with_the_tool(address):
+    # The interactive graphs must work without any download (AGENTS.md rule 1)
+    status, data = get(address + "/vendor/plotly.min.js")
+    assert status == 200
+    assert b"plotly.js v" in data[:200]
+    capabilities = json.loads(get(address + "/api/capabilities")[1])
+    assert capabilities["plotly"] is True
+
+
+def test_media_pictures_are_listed_and_served(address):
+    media = json.loads(get(address + "/api/media")[1])
+    assert media["media_dir_exists"] is True
+    assert len(media["all_files"]) == 4
+    status, data = get(address + "/media/sieve_analysis.svg")
+    assert status == 200 and b"<svg" in data
+
+
+@pytest.mark.parametrize("path", ["/media/../Group_5_tool.py", "/media/missing.svg", "/unknown"])
+def test_unknown_files_give_404(address, path):
+    with pytest.raises(urllib.error.HTTPError) as error:
+        get(address + path)
+    assert error.value.code == 404
+
+
+def test_calculation_over_http(address):
+    status, answer = post(address + "/api/sample", b'{"sample": "sieve_pd01"}')
+    assert status == 200 and answer["ok"] is True
+
+
+def test_bad_input_gives_a_readable_error(address):
+    status, answer = post(address + "/api/sieve", b'{"rows": "nonsense"}')
+    assert status == 200
+    assert answer["ok"] is False
+    assert "rows" in answer["error"]
+
+
+@pytest.mark.parametrize("body", [b"{not json", b"\xff\xfe", b"[1, 2, 3]", b'{"a": NaN}'])
+def test_unreadable_request_bodies_are_rejected(address, body):
+    status, answer = post(address + "/api/sieve", body)
+    assert answer["ok"] is False
+    assert status in (200, 400)
+
+
+def test_unknown_api_address(address):
+    status, answer = post(address + "/api/does_not_exist", b"{}")
+    assert status == 404 and answer["ok"] is False
+
+
+@pytest.mark.parametrize("headers", [
+    {"Origin": "https://example.com"},          # another website open in the browser
+    {"Host": "evil.example.com"},               # a foreign name pointed at 127.0.0.1
+])
+def test_other_websites_cannot_send_commands(address, headers):
+    for path in ("/api/quit", "/api/sample"):
+        status, answer = post(address + path, b'{"sample": "sieve_pd01"}', headers)
+        assert status == 403
+        assert answer["ok"] is False
+    # The server is still running
+    assert get(address + "/")[0] == 200
+
+
+def test_own_page_may_send_commands(address):
+    status, answer = post(address + "/api/sample", b'{"sample": "sieve_pd01"}', {"Origin": address})
+    assert status == 200 and answer["ok"] is True
+
+
+def test_many_requests_at_the_same_moment_are_all_answered(address):
+    # A browser asks for all page files at once when the page opens.
+    # None of these connections may be refused, or the page starts without some of its scripts.
+    answers = []
+
+    def fetch(path):
+        try:
+            answers.append(get(address + path)[0])
+        except Exception as error:
+            answers.append(repr(error))
+
+    paths = [path for path in WEB_FILES if path != "/"] * 5
+    threads = [threading.Thread(target=fetch, args=(path,)) for path in paths]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    assert answers == [200] * len(paths)

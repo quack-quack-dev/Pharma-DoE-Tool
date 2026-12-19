@@ -1,0 +1,2265 @@
+/*
+ * Group 5 Powder Characterization Tool - browser code of the page (index.html).
+ *
+ * This file reads what the user types or uploads, sends it to the local Python
+ * server ("/api/..." addresses) and shows the answers. All calculations are done
+ * in Python; this file only collects input and displays results.
+ *
+ * Order of this file:
+ *   1. Helpers                 (small tools used by all tabs)
+ *   2. Sieve Analysis tab
+ *   3. Sieve Comparison tab
+ *   4. Flowability Calculations tab
+ *   5. Media                   (experiment pictures and videos from the media/ folder)
+ *   6. Start-up                (tab switching, Quit button, first actions after loading)
+ *
+ * Everything is wrapped in one function that runs immediately, so the names used
+ * here stay private and cannot collide with the graph code (the files in graphs/).
+ */
+(function () {
+  "use strict";
+
+  /* =======================================================================
+   * 1. HELPERS
+   * ===================================================================== */
+
+  // Short form of document.getElementById: returns the page element with this id.
+  function $(id) {
+    return document.getElementById(id);
+  }
+
+  // Makes a value safe to insert into HTML (replaces the characters & < > " ').
+  function escapeHtml(value) {
+    return String(value == null ? "" : value)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  // Shows an error message in the red box of one tab ("sieve", "compare" or "flowability").
+  function showError(tabKey, message) {
+    const errorBox = $("error-" + tabKey);
+    if (!errorBox) {
+      return;
+    }
+    errorBox.textContent = message;
+    errorBox.classList.remove("hidden");
+  }
+
+  // Empties and hides the error box of one tab.
+  function clearError(tabKey) {
+    const errorBox = $("error-" + tabKey);
+    if (!errorBox) {
+      return;
+    }
+    errorBox.textContent = "";
+    errorBox.classList.add("hidden");
+  }
+
+  // Chooses the badge colour class that fits a rating text such as "Good" or "Poor".
+  function ratingBadgeClass(ratingText) {
+    const rating = String(ratingText || "").toLowerCase();
+    if (!rating || rating === "n/a" || rating === "-") {
+      return "badge-neutral";
+    }
+    if (rating.includes("poor")) {
+      return "badge-poor";
+    }
+    if (rating.includes("excellent") || rating.includes("good")) {
+      return "badge-good";
+    }
+    if (rating.includes("fair") || rating.includes("passable")) {
+      return "badge-warn";
+    }
+    return "badge-neutral";
+  }
+
+  // Builds the HTML of a coloured rating badge.
+  function renderBadgeHtml(text) {
+    const badgeClass = ratingBadgeClass(text);
+    return '<span class="badge ' + badgeClass + '">' + escapeHtml(text) + "</span>";
+  }
+
+  // Tells whether a table column holds ratings (decided from its header text).
+  function isRatingHeader(header) {
+    const headerText = String(header || "").toLowerCase();
+    return headerText.includes("rating") || headerText.includes("flowability") ||
+      headerText.includes("property") || headerText.includes("class");
+  }
+
+  // Fills a table (head and body given by their ids) with header texts and rows of cells.
+  function renderDataTable(headId, bodyId, headers, rows, badgeRatingCols) {
+    const thead = $(headId);
+    const tbody = $(bodyId);
+    if (!thead || !tbody) {
+      return;
+    }
+
+    const headCells = headers.map(function (header) {
+      return "<th>" + escapeHtml(header) + "</th>";
+    }).join("");
+    thead.innerHTML = "<tr>" + headCells + "</tr>";
+
+    const bodyRows = rows.map(function (row) {
+      const cells = row.map(function (cell, columnIndex) {
+        const text = cell == null ? "" : String(cell);
+        if (badgeRatingCols && isRatingHeader(headers[columnIndex]) && text && text !== "N/A") {
+          return "<td>" + renderBadgeHtml(text) + "</td>";
+        }
+        return "<td>" + escapeHtml(text) + "</td>";
+      }).join("");
+      return "<tr>" + cells + "</tr>";
+    }).join("");
+    tbody.innerHTML = bodyRows;
+  }
+
+  // Sends data as JSON to the Python server and returns the answer; throws an Error if the server reports one.
+  async function postJson(endpoint, payload) {
+    const response = await fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload || {})
+    });
+
+    let data;
+    try {
+      data = await response.json();
+    } catch (_err) {
+      throw new Error("Server returned an unreadable response (HTTP " + response.status + ").");
+    }
+
+    if (!response.ok && (!data || !data.error)) {
+      throw new Error("Request failed with HTTP " + response.status + ".");
+    }
+    if (!data || data.ok === false) {
+      throw new Error((data && data.error) ? data.error : "Calculation failed.");
+    }
+    return data;
+  }
+
+  // Turns base64 text (the form in which the server sends ZIP and PNG files) into raw bytes.
+  function base64ToBytes(base64Text) {
+    const binary = atob(base64Text);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    return bytes;
+  }
+
+  // Saves content (a text or raw bytes) as a file through the browser's download function.
+  function downloadFile(content, filename, mimeType) {
+    const url = URL.createObjectURL(new Blob([content], { type: mimeType }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(function () {
+      URL.revokeObjectURL(url);
+    }, 1500);
+  }
+
+  // Tells whether the interactive graphs (Plotly.js, graphs/) can be used; otherwise PNG images are shown.
+  function interactiveGraphs() {
+    return !!(window.G5Graphs && window.G5Graphs.available());
+  }
+
+  // Adds the customized interactive graphs to a ZIP from the server and downloads the new ZIP.
+  async function downloadZipWithCustomGraphs(baseZipBase64, zipName, specs, button) {
+    const buttonLabel = button.innerHTML;
+    button.disabled = true;
+    button.textContent = "Rendering customized graphs ...";
+    try {
+      const files = await window.G5Graphs.renderCustomFiles(specs, "customized/");
+      const hasZipEnding = String(zipName || "graphs.zip").toLowerCase().endsWith(".zip");
+      const stem = hasZipEnding ? String(zipName).slice(0, -4) : String(zipName || "graphs");
+      const answer = await postJson("/api/zip_bundle", {
+        base_zip: baseZipBase64,
+        files: files,
+        zip_name: stem + "_customized"
+      });
+      downloadFile(base64ToBytes(answer.zip), answer.zip_name, "application/zip");
+    } catch (err) {
+      window.G5Graphs.toast("ZIP export failed: " + (err.message || err), true);
+    } finally {
+      button.disabled = false;
+      button.innerHTML = buttonLabel;
+    }
+  }
+
+  // Builds the HTML of the fold-out "Acceptance limits" box: one min and one max field per limit.
+  function buildLimitsHtml(prefix, limitDefs) {
+    const rows = limitDefs.map(function (limitDef) {
+      const idStart = prefix + "-lim-" + limitDef[0];
+      return (
+        '<div class="lim-row"><span>' + escapeHtml(limitDef[1]) + "</span>" +
+        '<input type="text" inputmode="decimal" id="' + idStart + '-min" placeholder="min">' +
+        '<input type="text" inputmode="decimal" id="' + idStart + '-max" placeholder="max"></div>'
+      );
+    }).join("");
+    return (
+      '<details class="opt-details"><summary>Acceptance limits (optional)</summary><div class="lim-grid">' +
+      rows +
+      '</div><span class="field-hint">Leave a field empty to skip that limit. ' +
+      "Results are marked &ldquo;Within limits&rdquo; or &ldquo;Outside limits&rdquo;.</span></details>"
+    );
+  }
+
+  // Reads the min/max limit fields and returns them in the form the server expects.
+  function collectLimitInputs(prefix, limitDefs) {
+    const limits = {};
+    limitDefs.forEach(function (limitDef) {
+      const minField = $(prefix + "-lim-" + limitDef[0] + "-min");
+      const maxField = $(prefix + "-lim-" + limitDef[0] + "-max");
+      limits[limitDef[0]] = {
+        min: minField ? minField.value.trim() : "",
+        max: maxField ? maxField.value.trim() : ""
+      };
+    });
+    return limits;
+  }
+
+  // Fills a table and shows "Within limits" / "Outside limits" cells as green / red badges.
+  function renderLimitStatusTable(headEl, bodyEl, header, rows) {
+    if (!headEl || !bodyEl) {
+      return;
+    }
+    headEl.innerHTML = "<tr>" + header.map(function (headerText) {
+      return "<th>" + escapeHtml(headerText) + "</th>";
+    }).join("") + "</tr>";
+    bodyEl.innerHTML = rows.map(function (row) {
+      return "<tr>" + row.map(function (cell) {
+        const text = String(cell == null ? "" : cell);
+        if (text === "Within limits") {
+          return '<td><span class="badge badge-good">' + escapeHtml(text) + "</span></td>";
+        }
+        if (text.indexOf("Outside limits") === 0) {
+          return '<td><span class="badge badge-poor">' + escapeHtml(text) + "</span></td>";
+        }
+        return "<td>" + escapeHtml(text) + "</td>";
+      }).join("") + "</tr>";
+    }).join("");
+  }
+
+  /* =======================================================================
+   * 2. SIEVE ANALYSIS TAB
+   * Input table, calculation, graphs, and the report extras below the results
+   * (powder balance, limit check, plot metadata, ZIP export).
+   * ===================================================================== */
+
+  // Acceptance limits of this tab: [key sent to the server, label shown to the user].
+  const LIMIT_DEFS_SIEVE = [
+    ["d10", "D10 [µm]"],
+    ["d50", "D50 [µm]"],
+    ["d90", "D90 [µm]"],
+    ["relative_span", "Relative span [-]"],
+    ["recovery_pct", "Recovery [%]"]
+  ];
+  // Formulation fields under "Report Options": [id of the input field, name sent to the server].
+  const FORMULATION_FIELDS = [
+    ["sieve-f-name", "Formulation"],
+    ["sieve-f-batch", "Batch ID"],
+    ["sieve-f-binder", "Binder / excipients"],
+    ["sieve-f-ls", "L/S ratio"],
+    ["sieve-f-notes", "Notes"]
+  ];
+  // Data of the last calculation, kept for the interactive graphs and the ZIP export.
+  let sieveGraphData = null;
+  let sieveStaticCharts = [];
+
+  // Writes "Sieve 1", "Sieve 2", ... in the first column; the last row is called "Pan" if its mesh size is 0.
+  function updateSieveStageLabels() {
+    const tbody = $("sieve-tbody");
+    const rows = tbody.querySelectorAll("tr");
+    rows.forEach(function (tr, rowIndex) {
+      const meshInput = tr.querySelector('input[data-col="mesh"]');
+      const stageEl = tr.querySelector(".stage-tag");
+      const meshVal = meshInput ? meshInput.value.trim().replace(",", ".") : "";
+      const isLastRow = rowIndex === rows.length - 1;
+      const isPan = (isLastRow && meshVal !== "" && (meshVal === "0" || Number(meshVal) === 0));
+      if (stageEl) {
+        stageEl.textContent = isPan ? "Pan" : ("Sieve " + (rowIndex + 1));
+      }
+    });
+  }
+
+  // Mesh sizes (µm) of the sieve stack shown at start, coarsest first; 0 is the pan.
+  // These are the sieves of the built-in samples (sample_data/sieve_PD01.csv).
+  const DEFAULT_SIEVE_MESH_UM = ["1600", "1400", "1000", "800", "630", "400", "315", "125", "0"];
+
+  // Creates one row of the sieve input table (mesh size, empty weight, full weight, Remove button).
+  function createSieveRow(mesh, emptyWeight, fullWeight) {
+    const tr = document.createElement("tr");
+    tr.innerHTML =
+      '<td><span class="stage-tag"></span></td>' +
+      '<td><input type="text" inputmode="decimal" data-col="mesh" value="' + escapeHtml(mesh) +
+      '" placeholder="e.g. 500"></td>' +
+      '<td><input type="text" inputmode="decimal" data-col="empty" value="' + escapeHtml(emptyWeight) +
+      '" placeholder="e.g. 320.0"></td>' +
+      '<td><input type="text" inputmode="decimal" data-col="full" value="' + escapeHtml(fullWeight) +
+      '" placeholder="e.g. 325.0"></td>' +
+      '<td class="col-action"><button type="button" class="btn-row-remove" title="Remove row">Remove</button></td>';
+
+    const meshInput = tr.querySelector('input[data-col="mesh"]');
+    meshInput.addEventListener("input", updateSieveStageLabels);
+
+    const removeBtn = tr.querySelector(".btn-row-remove");
+    removeBtn.addEventListener("click", function () {
+      const tbody = $("sieve-tbody");
+      if (tbody.querySelectorAll("tr").length <= 2) {
+        showError("sieve", "At least 2 rows (sieve + pan) are required.");
+        return;
+      }
+      clearError("sieve");
+      tr.remove();
+      updateSieveStageLabels();
+    });
+
+    return tr;
+  }
+
+  // Replaces all rows of the sieve input table; each row is [mesh, empty weight, full weight].
+  function setSieveTableRows(rows) {
+    const tbody = $("sieve-tbody");
+    tbody.innerHTML = "";
+    rows.forEach(function (row) {
+      tbody.appendChild(createSieveRow(row[0], row[1], row[2]));
+    });
+    updateSieveStageLabels();
+  }
+
+  // Adds an empty row to the sieve input table (above the pan row, if there is one).
+  function addSieveRow() {
+    clearError("sieve");
+    const tbody = $("sieve-tbody");
+    const newRow = createSieveRow("", "", "");
+    const existingRows = tbody.querySelectorAll("tr");
+    if (existingRows.length > 0) {
+      const lastRow = existingRows[existingRows.length - 1];
+      const lastMesh = lastRow.querySelector('input[data-col="mesh"]');
+      if (lastMesh && lastMesh.value.trim().replace(",", ".") === "0") {
+        tbody.insertBefore(newRow, lastRow);
+        updateSieveStageLabels();
+        return;
+      }
+    }
+    tbody.appendChild(newRow);
+    updateSieveStageLabels();
+  }
+
+  // Reads the sieve input table and returns a list of [mesh, empty weight, full weight] texts.
+  function collectSieveRows() {
+    const tbody = $("sieve-tbody");
+    const rows = [];
+    tbody.querySelectorAll("tr").forEach(function (tr) {
+      const mesh = tr.querySelector('input[data-col="mesh"]').value.trim();
+      const emptyWeight = tr.querySelector('input[data-col="empty"]').value.trim();
+      const fullWeight = tr.querySelector('input[data-col="full"]').value.trim();
+      rows.push([mesh, emptyWeight, fullWeight]);
+    });
+    return rows;
+  }
+
+  // Loads one of the built-in sample data sets into the sieve input table.
+  async function loadSieveSample(sampleKey) {
+    clearError("sieve");
+    try {
+      const data = await postJson("/api/sample", { sample: sampleKey });
+      if (!Array.isArray(data.rows) || data.rows.length === 0) {
+        throw new Error("Sample returned no sieve rows.");
+      }
+      setSieveTableRows(data.rows);
+    } catch (err) {
+      showError("sieve", err.message || "Could not load sample data.");
+    }
+  }
+
+  // The upper size limit must be larger than the coarsest sieve. If an uploaded
+  // file has larger sieves than the current limit allows, raise it and say so.
+  function fitUpperSizeLimit(coarsestSieve, suggestedLimit) {
+    const field = $("sieve-xmax");
+    const note = $("sieve-xmax-note");
+    const current = Number(field.value.trim().replace(",", "."));
+    if (current > Number(coarsestSieve)) {
+      note.classList.add("hidden");
+      return;
+    }
+    field.value = suggestedLimit;
+    note.textContent = "Raised to " + suggestedLimit + " µm, because the uploaded file contains a " +
+      coarsestSieve + " µm sieve.";
+    note.classList.remove("hidden");
+  }
+
+  // Writes a value into an input field, but only if the value is not empty.
+  function setFieldIfGiven(id, value) {
+    const field = $(id);
+    if (field && value != null && String(value).trim() !== "") {
+      field.value = String(value).trim();
+    }
+  }
+
+  // Fills the "Report Options" fields from the formulation details found in an uploaded CSV file.
+  function fillFormulationFields(formulation) {
+    setFieldIfGiven("sieve-f-name", formulation.formulation || formulation.Formulation);
+    setFieldIfGiven("sieve-f-batch", formulation.batch || formulation.batch_id || formulation["Batch ID"]);
+    setFieldIfGiven("sieve-f-binder", formulation.binder || formulation["Binder / excipients"]);
+    setFieldIfGiven("sieve-f-ls", formulation.ls_ratio || formulation["L/S ratio"]);
+    setFieldIfGiven("sieve-f-notes", formulation.notes || formulation.Notes);
+  }
+
+  // Puts the content of an uploaded sieve CSV file (already read by the server) into the page and calculates.
+  async function applySieveCsvData(data) {
+    setSieveTableRows(data.rows);
+    fitUpperSizeLimit(data.rows[0][0], data.x_max_um);
+
+    const initialMassField = $("sieve-initial");
+    if (initialMassField) {
+      const hasInitialMass = data.initial_mass != null && String(data.initial_mass).trim() !== "";
+      initialMassField.value = hasInitialMass ? String(data.initial_mass) : "";
+    }
+    fillFormulationFields(data.formulation || {});
+
+    // Auto-calculate immediately after valid CSV upload
+    await calculateSieve();
+  }
+
+  // Runs when the user picks a sieve CSV file: reads it and lets the server check and split it.
+  function handleSieveCsvUpload(event) {
+    const file = event.target.files && event.target.files[0];
+    event.target.value = "";
+    if (!file) {
+      return;
+    }
+    clearError("sieve");
+
+    const reader = new FileReader();
+    reader.onload = async function (loadEvent) {
+      try {
+        const text = String(loadEvent.target.result || "");
+        const data = await postJson("/api/read_sieve_csv", { text: text });
+        await applySieveCsvData(data);
+      } catch (err) {
+        showError("sieve", err.message || "Could not parse sieve CSV file.");
+      }
+    };
+    reader.onerror = function () {
+      showError("sieve", "Failed to read the selected CSV file.");
+    };
+    reader.readAsText(file);
+  }
+
+  // Describes the two interactive sieve graphs (Q3 and q3 density) for the graph code in graphs/.
+  function sieveGraphSpecs() {
+    if (!sieveGraphData) {
+      return [];
+    }
+    const datasets = sieveGraphData.datasets;
+    return [
+      {
+        id: "sieve.q3",
+        kind: "q3",
+        datasets: datasets,
+        sync: "sieve",
+        freshStyle: true,
+        file: "cumulative_Q3_customized",
+        staticPng: sieveStaticCharts[0]
+          ? { b64: sieveStaticCharts[0], filename: "cumulative_Q3_static.png" }
+          : null
+      },
+      {
+        id: "sieve.q3d",
+        kind: "q3d",
+        datasets: datasets,
+        sync: "sieve",
+        freshStyle: true,
+        file: "density_q3_customized",
+        staticPng: sieveStaticCharts[1]
+          ? { b64: sieveStaticCharts[1], filename: "density_q3_static.png" }
+          : null
+      }
+    ];
+  }
+
+  // Shows the two sieve graphs: interactive if possible, otherwise the PNG images made by Python (matplotlib).
+  function renderSieveCharts(data) {
+    const charts = Array.isArray(data.charts) ? data.charts : [];
+    sieveStaticCharts = charts;
+    if (charts.length >= 2) {
+      $("sieve-chart-q3").src = "data:image/png;base64," + charts[0];
+      $("sieve-chart-density").src = "data:image/png;base64," + charts[1];
+    }
+    const useInteractive = interactiveGraphs() && data.graph &&
+      Array.isArray(data.graph.datasets) && data.graph.datasets.length > 0;
+    $("sieve-charts").classList.toggle("g5-interactive", !!useInteractive);
+    ["q3", "density"].forEach(function (chartName) {
+      $("sieve-chart-" + chartName).classList.toggle("hidden", !!useInteractive);
+      $("sieve-graph-" + chartName).classList.toggle("hidden", !useInteractive);
+    });
+    if (!useInteractive) {
+      sieveGraphData = null;
+      return;
+    }
+    sieveGraphData = data.graph;
+    // The results block must be visible before Plotly measures the container width.
+    $("results-sieve").classList.remove("hidden");
+    const specs = sieveGraphSpecs();
+    window.G5Graphs.mount($("sieve-graph-q3"), specs[0]);
+    window.G5Graphs.mount($("sieve-graph-density"), specs[1]);
+  }
+
+  // Returns the value, or a dash if the server sent no value.
+  function valueOrDash(value) {
+    return value != null ? value : "—";
+  }
+
+  // Writes the main results (D10, D50, D90, span, relative span, mass) into the result boxes.
+  function showSieveAnswers(answers) {
+    $("sieve-ans-d10").textContent = valueOrDash(answers.d10);
+    $("sieve-ans-d50").textContent = valueOrDash(answers.d50);
+    $("sieve-ans-d90").textContent = valueOrDash(answers.d90);
+    $("sieve-ans-span").textContent = valueOrDash(answers.span);
+    $("sieve-ans-relspan").textContent = valueOrDash(answers.relative_span);
+    $("sieve-ans-mass").textContent = valueOrDash(answers.mass);
+  }
+
+  // Shows the note about the interpolation, or hides the note box if there is none.
+  function showInterpolationNote(noteText) {
+    const noteEl = $("sieve-interp-note");
+    if (noteText) {
+      noteEl.textContent = noteText;
+      noteEl.classList.remove("hidden");
+    } else {
+      noteEl.textContent = "";
+      noteEl.classList.add("hidden");
+    }
+  }
+
+  // Sends the sieve table to the server and shows results, graphs, summary table and report extras.
+  async function calculateSieve() {
+    clearError("sieve");
+    const calcButton = $("btn-calc-sieve");
+    calcButton.disabled = true;
+    try {
+      const payload = {
+        rows: collectSieveRows(),
+        x_max_um: $("sieve-xmax").value.trim(),
+        interp_mode: $("sieve-interp").value
+      };
+      const data = await postJson("/api/sieve", payload);
+
+      showSieveAnswers(data.answers || {});
+      showInterpolationNote(data.interpolation_note);
+      renderSieveCharts(data);
+
+      $("sieve-summary-title").textContent = data.table_title || "Sieve Analysis Summary Table";
+      renderDataTable(
+        "sieve-summary-head",
+        "sieve-summary-body",
+        data.table_header || [],
+        data.table_rows || [],
+        false
+      );
+
+      $("results-sieve").classList.remove("hidden");
+      await loadSieveReport();
+    } catch (err) {
+      const extrasEl = $("sieve-extras");
+      if (extrasEl) {
+        extrasEl.classList.add("hidden");
+      }
+      showError("sieve", err.message || "Sieve calculation failed.");
+    } finally {
+      calcButton.disabled = false;
+    }
+  }
+
+  // Asks the server for the report extras (powder balance, limit check, metadata, ZIP) and shows them.
+  async function loadSieveReport() {
+    const extras = $("sieve-extras");
+    if (!extras) {
+      return;
+    }
+    try {
+      const formulation = {};
+      FORMULATION_FIELDS.forEach(function (fieldDef) {
+        const field = $(fieldDef[0]);
+        formulation[fieldDef[1]] = field ? field.value.trim() : "";
+      });
+      const initialMassField = $("sieve-initial");
+      const data = await postJson("/api/sieve_report", {
+        rows: collectSieveRows(),
+        x_max_um: $("sieve-xmax").value.trim(),
+        interp_mode: $("sieve-interp").value,
+        initial_mass: initialMassField ? initialMassField.value.trim() : "",
+        limits: collectLimitInputs("sieve", LIMIT_DEFS_SIEVE),
+        formulation: formulation
+      });
+      renderSieveExtras(data);
+    } catch (err) {
+      extras.innerHTML = '<div class="alert alert-error">' +
+        escapeHtml(err.message || "Report could not be created.") + "</div>";
+      extras.classList.remove("hidden");
+    }
+  }
+
+  // Builds the HTML of the bar with the ZIP download buttons.
+  function sieveDownloadBarHtml() {
+    let customZipButton = "";
+    if (interactiveGraphs() && sieveGraphData) {
+      customZipButton =
+        '<button type="button" class="btn btn-secondary" id="btn-sieve-zip-custom" ' +
+        'title="Adds the customized interactive graphs (PNG + SVG) to the report ZIP">' +
+        "&#11015; ZIP incl. customized graphs</button>";
+    }
+    return (
+      '<div class="download-bar">' +
+      '<button type="button" class="btn btn-download" id="btn-sieve-zip">' +
+      "&#11015; Download Plots + Metadata (ZIP)</button>" +
+      customZipButton +
+      '<span class="field-hint">Both plots as PNG with a metadata footer, plus metadata.txt.</span></div>'
+    );
+  }
+
+  // Builds the badge of the powder-loss check; the server decides which of the three cases applies.
+  function lossCheckBadgeHtml(balance) {
+    if (balance.exceeds_loss_limit) {
+      return '<span class="badge badge-poor">Exceeds 5 % loss limit</span>';
+    }
+    if (balance.retained_exceeds_initial) {
+      return '<span class="badge badge-warn">Check weights (retained &gt; initial)</span>';
+    }
+    return '<span class="badge badge-good">Within 5 % limit</span>';
+  }
+
+  // Builds the bar and the table that show how much powder was retained and how much was lost.
+  function powderBalanceDetailsHtml(balance) {
+    const recovery = Math.max(0, Math.min(100, balance.recovery_pct));
+    const lostPct = 100 - recovery;
+    let lostBar = "";
+    if (lostPct > 0) {
+      lostBar = '<span class="bal-lost" style="width:' + lostPct + '%">Lost ' + lostPct.toFixed(1) + " %</span>";
+    }
+    let html =
+      '<div class="bal-bar">' +
+      '<span class="bal-ok" style="width:' + recovery + '%">Retained ' + balance.recovery_pct.toFixed(1) +
+      " %</span>" +
+      lostBar +
+      "</div>" +
+      '<div class="table-scroll"><table class="data-table"><thead><tr>' +
+      "<th>Initial mass [g]</th><th>Retained [g]</th><th>Lost [g]</th><th>Recovery [%]</th>" +
+      "<th>Ph. Eur. 2.9.38 Loss Check (&le; 5 %)</th>" +
+      "</tr></thead><tbody><tr>" +
+      "<td>" + balance.initial.toFixed(2) + "</td>" +
+      "<td>" + balance.retained.toFixed(2) + "</td>" +
+      "<td>" + balance.lost.toFixed(2) + "</td>" +
+      "<td>" + balance.recovery_pct.toFixed(1) + "</td>" +
+      "<td>" + lossCheckBadgeHtml(balance) +
+      "</td></tr></tbody></table></div>";
+    if (balance.retained_exceeds_initial) {
+      html += '<p class="field-hint">Retained mass exceeds the initial mass &mdash; please check the weights.</p>';
+    } else if (balance.exceeds_loss_limit) {
+      html += '<p class="field-hint">Warning: Powder loss (' + balance.loss_pct.toFixed(1) +
+        " %) exceeds the 5 % analytical sieving limit specified in Ph. Eur. 2.9.38.</p>";
+    }
+    return html;
+  }
+
+  // Builds the card "Powder Retained vs. Lost" (needs the initial sample mass for the full picture).
+  function powderBalanceCardHtml(balance) {
+    let html = '<div class="card"><h3>Powder Retained vs. Lost</h3>';
+    if (balance.initial != null) {
+      html += powderBalanceDetailsHtml(balance);
+    } else {
+      html += '<p class="card-desc">Retained powder: <strong>' + Number(balance.retained || 0).toFixed(2) +
+        " g</strong>. Enter the initial sample mass under &ldquo;Report Options&rdquo; and calculate again " +
+        "to see how much powder was lost.</p>";
+    }
+    html += "</div>";
+    return html;
+  }
+
+  // Builds the card "Limit Check" with an empty table (filled afterwards); empty text if no limits were set.
+  function limitCheckCardHtml(data) {
+    if (!(data.limit_rows && data.limit_rows.length)) {
+      return "";
+    }
+    let badgeClass = "badge-neutral";
+    if (data.overall === "Within limits") {
+      badgeClass = "badge-good";
+    } else if (data.overall === "Outside limits") {
+      badgeClass = "badge-poor";
+    }
+    return (
+      '<div class="card"><h3>Limit Check <span class="badge ' + badgeClass + '">' + escapeHtml(data.overall) +
+      "</span></h3>" +
+      '<div class="table-scroll"><table class="data-table"><thead id="sieve-lim-head"></thead>' +
+      '<tbody id="sieve-lim-body"></tbody></table></div></div>'
+    );
+  }
+
+  // Shows the report extras below the sieve results and connects the ZIP download buttons.
+  function renderSieveExtras(data) {
+    const html =
+      sieveDownloadBarHtml() +
+      powderBalanceCardHtml(data.balance || {}) +
+      limitCheckCardHtml(data) +
+      '<div class="card"><h3>Plot Metadata</h3><pre class="meta-pre">' +
+      escapeHtml((data.meta_lines || []).join("\n")) + "</pre></div>";
+
+    const extras = $("sieve-extras");
+    extras.innerHTML = html;
+    extras.classList.remove("hidden");
+
+    if (data.limit_rows && data.limit_rows.length) {
+      renderLimitStatusTable($("sieve-lim-head"), $("sieve-lim-body"), data.limit_header || [], data.limit_rows);
+    }
+    const zipBtn = $("btn-sieve-zip");
+    if (zipBtn) {
+      zipBtn.addEventListener("click", function () {
+        downloadFile(base64ToBytes(data.zip), data.zip_name, "application/zip");
+      });
+    }
+    const zipCustomBtn = $("btn-sieve-zip-custom");
+    if (zipCustomBtn) {
+      zipCustomBtn.addEventListener("click", function () {
+        downloadZipWithCustomGraphs(data.zip, data.zip_name, sieveGraphSpecs(), zipCustomBtn);
+      });
+    }
+  }
+
+  // Inserts the "Acceptance limits" fields into the Report Options of the sieve tab.
+  function initSieveReportOptions() {
+    const slot = $("sieve-limits-slot");
+    if (slot) {
+      slot.innerHTML = buildLimitsHtml("sieve", LIMIT_DEFS_SIEVE);
+    }
+  }
+
+  // Connects the buttons and the file input of the Sieve Analysis tab.
+  function initSieveTab() {
+    initSieveReportOptions();
+    $("sieve-csv-input").addEventListener("change", handleSieveCsvUpload);
+    $("btn-load-pd01").addEventListener("click", function () {
+      loadSieveSample("sieve_pd01");
+    });
+    $("btn-load-ref").addEventListener("click", function () {
+      loadSieveSample("sieve_reference");
+    });
+    $("btn-add-sieve-row").addEventListener("click", addSieveRow);
+    $("btn-calc-sieve").addEventListener("click", calculateSieve);
+  }
+
+  /* =======================================================================
+   * 3. SIEVE COMPARISON TAB
+   * Several sieve CSV files (batches) are compared in combined and individual
+   * graphs; one batch can be chosen as the reference for the others.
+   * ===================================================================== */
+
+  // Acceptance limits of this tab: the sieve limits plus three flowability limits.
+  const LIMIT_DEFS_COMPARE = LIMIT_DEFS_SIEVE.concat([
+    ["carr", "Carr index [%]"],
+    ["hausner", "Hausner ratio [-]"],
+    ["aor", "Angle of repose [°]"]
+  ]);
+  const MAX_COMPARE_FILES = 10;   // same limit as MAX_BATCH_FILES on the server
+  let compareFiles = [];          // uploaded files: { name, text }
+  let compareGraph = null;        // data for the interactive graphs (from /api/compare)
+  // Charts of the last comparison; the keys are also used in the data-grp attributes of the page.
+  const compareCharts = { combined: [], individual: [], detail: [] };
+  let compareZip = null;          // { b64, name } of the ZIP with all plots
+  let compareHistMode = "grouped";
+  let referenceKey = "";          // key of the selected reference batch ("" = none)
+  let reference = null;           // { key, results } from /api/graph_reference
+
+  // Shows a status text (for example "comparing ...") or hides it if the text is empty.
+  function setCompareStatus(message) {
+    const statusEl = $("status-compare");
+    if (!statusEl) {
+      return;
+    }
+    statusEl.textContent = message;
+    statusEl.classList.toggle("hidden", !message);
+  }
+
+  // Shows the list of loaded files, each with a small button to remove it.
+  function renderCompareFileList() {
+    const listEl = $("cmp-file-list");
+    if (!listEl) {
+      return;
+    }
+    listEl.innerHTML = compareFiles.map(function (file, fileIndex) {
+      return "<li>" + escapeHtml(file.name) + '<button type="button" data-rm="' + fileIndex +
+        '" title="Remove">&times;</button></li>';
+    }).join("");
+  }
+
+  // Reads all selected CSV files as text; the result is a list of { name, text }.
+  function readUploadedCsvFiles(fileList) {
+    return Promise.all(Array.prototype.slice.call(fileList).map(function (file) {
+      return new Promise(function (resolve, reject) {
+        const reader = new FileReader();
+        reader.onload = function (loadEvent) {
+          resolve({ name: file.name, text: String(loadEvent.target.result || "") });
+        };
+        reader.onerror = function () {
+          reject(new Error("Could not read " + file.name));
+        };
+        reader.readAsText(file);
+      });
+    }));
+  }
+
+  // Returns the graph datasets that belong to the given batch keys (in the same order).
+  function compareDatasetsFor(keys) {
+    if (!compareGraph) {
+      return [];
+    }
+    return keys.map(function (key) {
+      return compareGraph.datasets.filter(function (dataset) {
+        return dataset.key === key;
+      })[0];
+    }).filter(Boolean);
+  }
+
+  // Describes the interactive graph "Quantile comparison D10 / D50 / D90" for the graph code in graphs/.
+  function quantileGraphSpec() {
+    return {
+      id: "cmp.quantcmp",
+      kind: "quantcmp",
+      datasets: compareGraph.datasets,
+      sync: "cmp",
+      file: "compare_quantiles_customized",
+      extra: reference ? { reference: reference } : null,
+      stateKey: reference ? "ref:" + reference.key : ""
+    };
+  }
+
+  // Describes the interactive graph "Difference to reference batch"; null if no reference is chosen.
+  function differenceGraphSpec() {
+    if (!reference) {
+      return null;
+    }
+    return {
+      id: "cmp.q3diff",
+      kind: "q3diff",
+      datasets: compareGraph.datasets,
+      sync: "cmp",
+      file: "compare_difference_to_reference_customized",
+      extra: { reference: reference },
+      stateKey: "ref:" + reference.key
+    };
+  }
+
+  // Describes one interactive comparison graph for the graph code in graphs/; null if that graph cannot be drawn.
+  function compareGraphSpec(groupKey, chartIndex) {
+    if (!compareGraph) {
+      return null;
+    }
+    if (groupKey === "extra" && chartIndex === "quantcmp") {
+      return quantileGraphSpec();
+    }
+    if (groupKey === "extra" && chartIndex === "q3diff") {
+      return differenceGraphSpec();
+    }
+    const chart = (compareCharts[groupKey] || [])[Number(chartIndex)];
+    if (!chart || !chart.graph) {
+      return null;
+    }
+    const graph = chart.graph;
+    return {
+      id: graph.id,
+      kind: graph.kind,
+      datasets: compareDatasetsFor(graph.keys),
+      sync: graph.sync,
+      extra: graph.kind === "flow" ? { flow: compareGraph.flow, flow_specs: compareGraph.flow_specs } : null,
+      staticPng: { b64: chart.png, filename: chart.filename },
+      file: String(chart.filename || graph.id).replace(".png", "") + "_customized"
+    };
+  }
+
+  /* ----- reference batch (Delta D-values, Delta Q3 difference graph) ----- */
+
+  // Formats a number with a fixed count of decimals; a dash if it is not a usable number.
+  function formatNumber(value, decimals) {
+    return typeof value === "number" && isFinite(value) ? value.toFixed(decimals) : "—";
+  }
+
+  // Formats a difference with its sign in front (+, − or ± for zero); a dash if it is not a usable number.
+  function formatSigned(value, decimals) {
+    if (!(typeof value === "number" && isFinite(value))) {
+      return "—";
+    }
+    // A difference that would be displayed as 0 counts as exactly 0.
+    const rounded = Math.abs(value) < 0.5 * Math.pow(10, -decimals) ? 0 : value;
+    let sign = "±";
+    if (rounded > 0) {
+      sign = "+";
+    } else if (rounded < 0) {
+      sign = "−";
+    }
+    return sign + Math.abs(rounded).toFixed(decimals);
+  }
+
+  // Fills the drop-down list for the reference batch; the card is hidden if there are fewer than 2 batches.
+  function populateReferenceSelect() {
+    const card = $("cmp-ref-card");
+    const select = $("cmp-ref");
+    if (!card || !select) {
+      return;
+    }
+    const datasets = compareGraph && Array.isArray(compareGraph.datasets) ? compareGraph.datasets : [];
+    const referenceStillLoaded = datasets.some(function (dataset) {
+      return dataset.key === referenceKey;
+    });
+    if (!referenceStillLoaded) {
+      referenceKey = "";
+    }
+    select.innerHTML = '<option value="">No reference batch</option>' + datasets.map(function (dataset) {
+      return '<option value="' + escapeHtml(dataset.key) + '"' +
+        (dataset.key === referenceKey ? " selected" : "") + ">" + escapeHtml(dataset.name) + "</option>";
+    }).join("");
+    card.classList.toggle("hidden", datasets.length < 2);
+  }
+
+  // Builds one table row from the HTML of its cells.
+  function tableRowHtml(cells) {
+    return "<tr><td>" + cells.join("</td><td>") + "</td></tr>";
+  }
+
+  // Builds the table row of one batch in the reference comparison table.
+  function referenceRowHtml(result, batchNames) {
+    const name = escapeHtml(batchNames[result.key] || result.key);
+    if (!result.ok) {
+      return "<tr><td>" + name + '</td><td colspan="10">' + escapeHtml(result.error) + "</td></tr>";
+    }
+    const quantiles = {};
+    result.quantiles.forEach(function (quantile) {
+      quantiles[quantile.name] = quantile;
+    });
+    if (result.is_reference) {
+      return tableRowHtml([
+        "<strong>" + name + "</strong> (reference)",
+        formatNumber(quantiles.D10.value, 1),
+        "&mdash;",
+        formatNumber(quantiles.D50.value, 1),
+        "&mdash;",
+        "&mdash;",
+        formatNumber(quantiles.D90.value, 1),
+        "&mdash;",
+        "&mdash;",
+        "&mdash;",
+        "Reference"
+      ]);
+    }
+    const d50Delta = quantiles.D50.delta_um;
+    // D50 values closer than 0.5 % of the reference D50 are called "practically equal" (display wording only).
+    const tolerance = 0.005 * Math.abs(quantiles.D50.ref_value || 0);
+    let interpretation = "finer than reference";
+    if (Math.abs(d50Delta) <= tolerance) {
+      interpretation = "D50 practically equal";
+    } else if (d50Delta > 0) {
+      interpretation = "coarser than reference";
+    }
+    const largestDifference = result.max_abs
+      ? formatSigned(result.max_abs.dq3, 1) + " pp at " + formatNumber(result.max_abs.x, 0) + " &micro;m"
+      : "&mdash;";
+    return tableRowHtml([
+      name,
+      formatNumber(quantiles.D10.value, 1),
+      formatSigned(quantiles.D10.delta_um, 1),
+      formatNumber(quantiles.D50.value, 1),
+      "<strong>" + formatSigned(d50Delta, 1) + "</strong>",
+      formatSigned(quantiles.D50.delta_rel_pct, 1),
+      formatNumber(quantiles.D90.value, 1),
+      formatSigned(quantiles.D90.delta_um, 1),
+      formatSigned(result.delta_span_um, 1),
+      largestDifference,
+      interpretation
+    ]);
+  }
+
+  // Shows the table with the differences of every batch to the reference batch (hidden without a reference).
+  function renderReferenceTable() {
+    const resultBox = $("cmp-ref-result");
+    const errorBox = $("error-cmp-ref");
+    if (!resultBox) {
+      return;
+    }
+    if (!reference) {
+      resultBox.classList.add("hidden");
+      return;
+    }
+    if (errorBox) {
+      errorBox.classList.add("hidden");
+    }
+    const batchNames = {};
+    (compareGraph ? compareGraph.datasets : []).forEach(function (dataset) {
+      batchNames[dataset.key] = dataset.name;
+    });
+    $("cmp-ref-head").innerHTML = "<tr><th>" + [
+      "Batch",
+      "D10 [&micro;m]",
+      "&Delta;D10 [&micro;m]",
+      "D50 [&micro;m]",
+      "&Delta;D50 [&micro;m]",
+      "&Delta;D50 [%]",
+      "D90 [&micro;m]",
+      "&Delta;D90 [&micro;m]",
+      "&Delta;Span [&micro;m]",
+      "Largest |&Delta;Q<sub>3</sub>| (measured range)",
+      "Interpretation"
+    ].join("</th><th>") + "</th></tr>";
+    $("cmp-ref-body").innerHTML = reference.results.map(function (result) {
+      return referenceRowHtml(result, batchNames);
+    }).join("");
+    resultBox.classList.remove("hidden");
+  }
+
+  // Asks the Python backend for the differences to the selected reference (no rendering)
+  async function loadReference() {
+    const errorBox = $("error-cmp-ref");
+    if (errorBox) {
+      errorBox.classList.add("hidden");
+    }
+    if (!referenceKey || !compareGraph || !Array.isArray(compareGraph.datasets) ||
+        compareGraph.datasets.length < 2) {
+      reference = null;
+      renderReferenceTable();
+      return;
+    }
+    try {
+      const data = await postJson("/api/graph_reference", {
+        reference: referenceKey,
+        items: compareGraph.datasets.map(function (dataset) {
+          return { key: dataset.key, x: dataset.grid.x, q3: dataset.grid.q3, mode: dataset.interpolation_mode };
+        })
+      });
+      reference = { key: data.reference, results: data.results };
+    } catch (err) {
+      reference = null;
+      if (errorBox) {
+        errorBox.textContent = err.message || "Reference comparison failed.";
+        errorBox.classList.remove("hidden");
+      }
+    }
+    renderReferenceTable();
+  }
+
+  // Builds the HTML of the card that holds the "Difference to reference batch" graph.
+  function diffCardHtml() {
+    return '<div class="card chart-card" id="cmp-diff-card">' +
+      "<h3>Difference to reference batch &Delta;Q<sub>3</sub>(x)</h3>" +
+      '<div class="g5g-slot" data-grp="extra" data-idx="q3diff"></div></div>';
+  }
+
+  // Adds / removes the difference graph and updates the quantile graph in place
+  // (the other graphs keep their zoom, pins and read-outs).
+  function refreshReferenceGraphs() {
+    if (!interactiveGraphs() || !compareGraph) {
+      return;
+    }
+    const container = $("cmp-combined");
+    let card = $("cmp-diff-card");
+    if (reference && !card) {
+      const quantileSlot = container.querySelector('.g5g-slot[data-grp="extra"][data-idx="quantcmp"]');
+      const anchor = quantileSlot ? quantileSlot.closest(".chart-card") : null;
+      const wrapper = document.createElement("div");
+      wrapper.innerHTML = diffCardHtml();
+      card = wrapper.firstChild;
+      if (anchor) {
+        anchor.insertAdjacentElement("afterend", card);
+      } else {
+        container.appendChild(card);
+      }
+    } else if (!reference && card) {
+      window.G5Graphs.unmountWithin(card);
+      card.remove();
+    }
+    container.querySelectorAll('.g5g-slot[data-grp="extra"][data-mounted]').forEach(function (slot) {
+      const spec = compareGraphSpec("extra", slot.getAttribute("data-idx"));
+      if (spec) {
+        window.G5Graphs.mount(slot, spec);
+      }
+    });
+    mountCompareSlots(container);
+  }
+
+  // Runs when the user chooses another reference batch: loads the differences and updates the graphs.
+  async function setReference(key) {
+    referenceKey = key || "";
+    await loadReference();
+    refreshReferenceGraphs();
+  }
+
+  // Draws the interactive graphs into all empty graph places of a visible container.
+  function mountCompareSlots(container) {
+    if (!interactiveGraphs() || !container || container.offsetParent === null) {
+      return;
+    }
+    container.querySelectorAll(".g5g-slot:not([data-mounted])").forEach(function (slot) {
+      const spec = compareGraphSpec(slot.getAttribute("data-grp"), slot.getAttribute("data-idx"));
+      if (spec) {
+        window.G5Graphs.mount(slot, spec);
+      }
+    });
+    window.G5Graphs.resizeWithin(container);
+  }
+
+  // Collects the descriptions of all comparison graphs (for the ZIP with customized graphs).
+  function allCompareGraphSpecs() {
+    const specs = [];
+    compareCharts.combined.forEach(function (_chart, chartIndex) {
+      const spec = compareGraphSpec("combined", chartIndex);
+      if (spec) {
+        specs.push(spec);
+      }
+    });
+    const quantileSpec = compareGraphSpec("extra", "quantcmp");
+    if (quantileSpec) {
+      specs.push(quantileSpec);
+    }
+    const differenceSpec = compareGraphSpec("extra", "q3diff");
+    if (differenceSpec) {
+      specs.push(differenceSpec);
+    }
+    compareCharts.individual.forEach(function (_chart, chartIndex) {
+      const spec = compareGraphSpec("individual", chartIndex);
+      if (spec) {
+        specs.push(spec);
+      }
+    });
+    return specs;
+  }
+
+  // Builds the card of one chart: a place for the interactive graph, or the PNG image with a download button.
+  function renderCompareChartCard(chart, groupKey, chartIndex) {
+    if (interactiveGraphs() && compareGraph && chart.graph) {
+      return (
+        '<div class="card chart-card"><h3>' + escapeHtml(chart.title) + "</h3>" +
+        '<div class="g5g-slot" data-grp="' + groupKey + '" data-idx="' + chartIndex + '"></div></div>'
+      );
+    }
+    return (
+      '<div class="card chart-card"><h3>' + escapeHtml(chart.title) + "</h3>" +
+      '<img class="chart-img" alt="' + escapeHtml(chart.title) + '" src="data:image/png;base64,' + chart.png + '">' +
+      '<div class="chart-actions"><button type="button" class="btn btn-secondary btn-dl" data-grp="' + groupKey +
+      '" data-idx="' + chartIndex + '">&#11015; Download PNG</button></div></div>'
+    );
+  }
+
+  // Shows the charts that contain all batches together ("Combined" view).
+  function renderCompareCombined() {
+    const container = $("cmp-combined");
+    const interactive = interactiveGraphs() && !!compareGraph;
+    if (interactive) {
+      window.G5Graphs.unmountWithin(container);
+    }
+    let html = "";
+    compareCharts.combined.forEach(function (chart, chartIndex) {
+      // A histogram exists in two variants (grouped / panels); only the chosen one is shown.
+      if (chart.variant && chart.variant !== compareHistMode) {
+        return;
+      }
+      html += renderCompareChartCard(chart, "combined", chartIndex);
+      if (interactive && chartIndex === 0) {
+        html +=
+          '<div class="card chart-card"><h3>Quantile comparison D10 / D50 / D90</h3>' +
+          '<div class="g5g-slot" data-grp="extra" data-idx="quantcmp"></div></div>';
+        if (reference) {
+          html += diffCardHtml();
+        }
+      }
+    });
+    container.innerHTML = html;
+    container.classList.toggle("g5-interactive", interactive);
+    mountCompareSlots(container);
+  }
+
+  // Switches the histogram between "grouped" bars and separate "panels".
+  function setCompareHistMode(mode) {
+    compareHistMode = mode;
+    $("cmp-hist-grouped").classList.toggle("active", mode === "grouped");
+    $("cmp-hist-panels").classList.toggle("active", mode === "panels");
+    renderCompareCombined();
+  }
+
+  // Builds the block of one batch in the "Individual" view: name, key figures, charts and summary table.
+  function compareBatchHtml(detail, interactive) {
+    const kpis = detail.kpis.map(function (kpi) {
+      return '<div class="kpi-card' + (kpi[2] ? " kpi-highlight" : "") + '"><span class="kpi-label">' +
+        escapeHtml(kpi[0]) + '</span><span class="kpi-value">' + escapeHtml(kpi[1]) + "</span></div>";
+    }).join("");
+    const charts = detail.charts.map(function (chartIndex) {
+      return renderCompareChartCard(compareCharts.individual[chartIndex], "individual", chartIndex);
+    }).join("");
+    const head = "<tr>" + detail.table_header.map(function (headerText) {
+      return "<th>" + escapeHtml(headerText) + "</th>";
+    }).join("") + "</tr>";
+    const body = detail.table_rows.map(function (row) {
+      return "<tr>" + row.map(function (cell) {
+        return "<td>" + escapeHtml(cell) + "</td>";
+      }).join("") + "</tr>";
+    }).join("");
+    return (
+      '<div class="batch-head"><span class="batch-swatch" style="background:' + escapeHtml(detail.color) +
+      '"></span>' + escapeHtml(detail.name) + "</div>" +
+      (detail.extra.length ? '<div class="batch-extra">' + escapeHtml(detail.extra.join("  |  ")) + "</div>" : "") +
+      (detail.note ? '<div class="alert alert-info">' + escapeHtml(detail.note) + "</div>" : "") +
+      '<div class="kpi-grid kpi-grid-6">' + kpis + "</div>" +
+      '<div class="charts-grid' + (interactive ? " g5-interactive" : "") + '">' + charts + "</div>" +
+      '<div class="card"><h3>Sieve Analysis Summary Table</h3><div class="table-scroll">' +
+      '<table class="data-table"><thead>' + head + "</thead><tbody>" + body + "</tbody></table></div></div>"
+    );
+  }
+
+  // Shows one block per batch ("Individual" view).
+  function renderCompareIndividual() {
+    const interactive = interactiveGraphs() && !!compareGraph;
+    if (interactive) {
+      window.G5Graphs.unmountWithin($("cmp-individual"));
+    }
+    $("cmp-individual").innerHTML = compareCharts.detail.map(function (detail) {
+      return compareBatchHtml(detail, interactive);
+    }).join("");
+  }
+
+  // Switches between the "combined" and the "individual" view of the comparison results.
+  function setCompareDisplayMode(mode) {
+    const isCombined = mode === "combined";
+    $("cmp-combined").classList.toggle("hidden", !isCombined);
+    $("cmp-individual").classList.toggle("hidden", isCombined);
+    $("cmp-mode-combined").classList.toggle("active", isCombined);
+    $("cmp-mode-individual").classList.toggle("active", !isCombined);
+    const histToggle = $("cmp-hist-toggle");
+    if (histToggle) {
+      histToggle.classList.toggle("hidden", !isCombined);
+    }
+    mountCompareSlots(isCombined ? $("cmp-combined") : $("cmp-individual"));
+  }
+
+  // Sends all loaded files to the server and shows the comparison (charts, tables, limit check).
+  async function runCompareBatches() {
+    clearError("compare");
+    if (compareFiles.length < 1) {
+      showError("compare", "Add at least 1 sieve CSV file.");
+      return;
+    }
+    const runButton = $("btn-cmp-run");
+    runButton.disabled = true;
+    try {
+      const data = await postJson("/api/compare", {
+        files: compareFiles,
+        x_max_um: $("cmp-xmax").value.trim(),
+        interp_mode: $("cmp-interp").value,
+        limits: collectLimitInputs("cmp", LIMIT_DEFS_COMPARE)
+      });
+      compareCharts.combined = data.combined || [];
+      compareCharts.individual = data.individual || [];
+      compareCharts.detail = data.detail || [];
+      compareGraph = data.graph || null;
+      compareZip = { b64: data.zip, name: data.zip_name };
+      // Keep the chosen reference batch when the same batch is still present
+      populateReferenceSelect();
+      await loadReference();
+      const customZipBtn = $("btn-cmp-zip-custom");
+      if (customZipBtn) {
+        customZipBtn.classList.toggle("hidden", !(interactiveGraphs() && compareGraph));
+      }
+
+      const hasGrouped = compareCharts.combined.some(function (chart) {
+        return chart.variant === "grouped";
+      });
+      $("cmp-hist-grouped").classList.toggle("hidden", !hasGrouped);
+      if (!hasGrouped) {
+        compareHistMode = "panels";
+      } else if (compareHistMode !== "panels") {
+        compareHistMode = "grouped";
+      }
+      setCompareHistMode(compareHistMode);
+      renderCompareIndividual();
+      renderLimitStatusTable(
+        $("cmp-table-head"),
+        $("cmp-table-body"),
+        data.table_header || [],
+        data.table_rows || []
+      );
+      $("results-compare").classList.remove("hidden");
+      setCompareDisplayMode("combined");
+    } catch (err) {
+      showError("compare", err.message || "Comparison failed.");
+    } finally {
+      runButton.disabled = false;
+    }
+  }
+
+  // Runs when the user picks CSV files: adds them to the list (at most 10 in total) and compares at once.
+  async function handleCompareFilesSelected(event) {
+    const selected = event.target.files;
+    if (!selected || selected.length === 0) {
+      return;
+    }
+    clearError("compare");
+    try {
+      const added = await readUploadedCsvFiles(selected);
+      event.target.value = "";
+      if (compareFiles.length + added.length > MAX_COMPARE_FILES) {
+        showError("compare", "At most " + MAX_COMPARE_FILES + " files can be compared at once. " +
+          compareFiles.length + " file(s) are already loaded, so the " + added.length +
+          " selected file(s) were not added.");
+        return;
+      }
+      compareFiles = compareFiles.concat(added);
+      renderCompareFileList();
+      event.target.value = "";
+      setCompareStatus(added.length + " file(s) loaded - comparing ...");
+      await runCompareBatches();
+      setCompareStatus("");
+    } catch (err) {
+      setCompareStatus("");
+      showError("compare", err.message || "Could not read selected CSV files.");
+    }
+    event.target.value = "";
+  }
+
+  // Runs when the user clicks into the file list: removes the file whose remove button was clicked.
+  function handleCompareFileListClick(event) {
+    const fileIndex = event.target.getAttribute("data-rm");
+    if (fileIndex !== null) {
+      compareFiles.splice(Number(fileIndex), 1);
+      renderCompareFileList();
+    }
+  }
+
+  // Removes all loaded files and hides the comparison results.
+  function clearCompare() {
+    if (interactiveGraphs()) {
+      window.G5Graphs.unmountWithin($("results-compare"));
+    }
+    compareFiles = [];
+    referenceKey = "";
+    reference = null;
+    renderReferenceTable();
+    $("cmp-ref-card").classList.add("hidden");
+    renderCompareFileList();
+    clearError("compare");
+    setCompareStatus("");
+    $("results-compare").classList.add("hidden");
+  }
+
+  // Loads the two built-in sample files and compares them.
+  async function loadCompareDemo() {
+    clearError("compare");
+    try {
+      const pd01Sample = await postJson("/api/sample", { sample: "sieve_pd01" });
+      const referenceSample = await postJson("/api/sample", { sample: "sieve_reference" });
+      compareFiles = [
+        { name: "PD01_sample.csv", text: pd01Sample.csv_text },
+        { name: "Reference_sample.csv", text: referenceSample.csv_text }
+      ];
+      renderCompareFileList();
+      await runCompareBatches();
+    } catch (err) {
+      showError("compare", err.message || "Could not load sample files.");
+    }
+  }
+
+  // Runs on a click inside the results: downloads the PNG of the chart whose "Download PNG" button was clicked.
+  function handleCompareResultsClick(event) {
+    const button = event.target.closest(".btn-dl");
+    if (!button) {
+      return;
+    }
+    const group = compareCharts[button.getAttribute("data-grp")];
+    const chart = group ? group[Number(button.getAttribute("data-idx"))] : null;
+    if (chart) {
+      downloadFile(base64ToBytes(chart.png), chart.filename, "image/png");
+    }
+  }
+
+  // Connects the buttons, the file input and the lists of the Sieve Comparison tab.
+  function initCompareTab() {
+    if (!$("panel-compare")) {
+      return;
+    }
+    const limitsSlot = $("cmp-limits-slot");
+    if (limitsSlot) {
+      limitsSlot.innerHTML = buildLimitsHtml("cmp", LIMIT_DEFS_COMPARE);
+    }
+
+    $("cmp-file-input").addEventListener("change", handleCompareFilesSelected);
+    $("cmp-file-list").addEventListener("click", handleCompareFileListClick);
+    $("btn-cmp-clear").addEventListener("click", clearCompare);
+    $("btn-cmp-demo").addEventListener("click", loadCompareDemo);
+    $("btn-cmp-run").addEventListener("click", runCompareBatches);
+    $("cmp-ref").addEventListener("change", function (event) {
+      setReference(event.target.value);
+    });
+    $("cmp-hist-grouped").addEventListener("click", function () {
+      setCompareHistMode("grouped");
+    });
+    $("cmp-hist-panels").addEventListener("click", function () {
+      setCompareHistMode("panels");
+    });
+    $("cmp-mode-combined").addEventListener("click", function () {
+      setCompareDisplayMode("combined");
+    });
+    $("cmp-mode-individual").addEventListener("click", function () {
+      setCompareDisplayMode("individual");
+    });
+    $("btn-cmp-zip").addEventListener("click", function () {
+      if (compareZip) {
+        downloadFile(base64ToBytes(compareZip.b64), compareZip.name, "application/zip");
+      }
+    });
+    $("btn-cmp-zip-custom").addEventListener("click", function () {
+      if (compareZip && interactiveGraphs()) {
+        downloadZipWithCustomGraphs(compareZip.b64, compareZip.name, allCompareGraphSpecs(), $("btn-cmp-zip-custom"));
+      }
+    });
+    $("results-compare").addEventListener("click", handleCompareResultsClick);
+  }
+
+  /* =======================================================================
+   * 4. FLOWABILITY CALCULATIONS TAB (Carr & Hausner, angle of repose, orifice)
+   * All maths runs on the server (/api/flowability); this code only keeps the
+   * entered runs, draws the Ph. Eur. 2.9.36 relative-ranking scale and exports.
+   * ===================================================================== */
+
+  // The three tests. keys: names of the run values sent to the server.
+  // heads: column headers as [quantity, subscript, unit], shown as "quantity / unit" ("m / g").
+  // The sources of the three tests are shown once for the whole tab, in web/index.html (class "fl-sources").
+  const FLOW_TESTS = {
+    density: {
+      keys: ["m", "v0", "vf"],
+      heads: [["m", "", "g"], ["V", "0", "mL"], ["V", "f", "mL"]]
+    },
+    angle: {
+      keys: ["ht", "hb", "d"],
+      heads: [["h", "total", "mm"], ["h", "base", "mm"], ["d", "", "mm"]]
+    },
+    orifice: {
+      // The input columns of this test depend on the orifice mode of the batch: see flowTestColumns().
+      keys: ["fm", "ft"],
+      heads: [["m", "", "g"], ["t", "", "s"]],
+      // Calculated column behind the input columns (flow time per 100 g).
+      calcHead: ["Flow time per 100 g", "", "s"]
+    }
+  };
+  // Constants of the orifice test that a new batch starts with. The user can change them.
+  // Source: Ph. Eur. 2.9.36 (Flow through an orifice)
+  const ORIFICE_DEFAULT_MASS_G = "100";
+  const ORIFICE_DEFAULT_TIME_S = "10";
+  // The two constant modes of the orifice test (the third mode, "free", has no constant).
+  // field: batch value that holds the constant. column: position in FLOW_TESTS.orifice of the
+  // value that is still entered per run. The one-decimal reading is checked by the server.
+  // Source: Ph. Eur. 2.9.36 (Flow through an orifice)
+  const ORIFICE_CONSTANT_MODES = {
+    mass: {
+      field: "orifice_mass_g", column: 1, label: "Mass m / g, the same for every run",
+      hint: "Enter the time of each run to one decimal (nearest tenth of a second)."
+    },
+    time: {
+      field: "orifice_time_s", column: 0, label: "Time t / s, the same for every run",
+      hint: "Enter the mass of each run to one decimal (nearest tenth of a gram)."
+    }
+  };
+  // Orifice mode of a new, empty batch. A batch read from a CSV file has the mode of its file
+  // ("free" for a file without a mode).
+  const ORIFICE_MODE_OF_NEW_BATCH = "mass";
+  // The three results shown on the ranking scale: [key in the server answer, label as "quantity / unit",
+  // unit behind a value in a tooltip]. The Hausner ratio has no unit ("–").
+  const FLOW_METRICS = [
+    ["ci", "Carr index / %", " %"], ["hr", "Hausner ratio / –", ""], ["aor", "Angle of repose / °", "°"]
+  ];
+  // "Loading ..." is shown when an action of a button takes longer than this (milliseconds).
+  const FLOW_LOADING_DELAY_MS = 300;
+  // Everything this tab has to remember.
+  const flowState = {
+    batches: [],        // entered batches: { name, runs, orifice_mode, orifice_mass_g, orifice_time_s },
+                        // sent to the server as they are
+    selectedIndex: 0,   // position of the batch that is shown
+    test: "density",    // test that is shown: "density", "angle" or "orifice"
+    result: null,       // last answer of /api/flowability
+    timer: null,        // timer that delays the calculation while the user is typing
+    requestCount: 0,    // number of calculations started (to ignore outdated answers)
+    media: null         // experiment media: { exps, note }, set by loadExperimentMedia
+  };
+
+  // Returns a run with all fields empty.
+  function blankFlowRun() {
+    return { m: "", v0: "", vf: "", ht: "", hb: "", d: "", fm: "", ft: "" };
+  }
+
+  // Returns a batch with three empty runs.
+  function blankFlowBatch(name) {
+    return {
+      name: name,
+      runs: [blankFlowRun(), blankFlowRun(), blankFlowRun()],
+      orifice_mode: ORIFICE_MODE_OF_NEW_BATCH,
+      orifice_mass_g: ORIFICE_DEFAULT_MASS_G,
+      orifice_time_s: ORIFICE_DEFAULT_TIME_S
+    };
+  }
+
+  // Returns the columns of the run table for the chosen test: { keys, heads, calcHead }.
+  // In a constant mode of the orifice test only the value that differs from run to run is a column.
+  function flowTestColumns(batch) {
+    const test = FLOW_TESTS[flowState.test];
+    const constantMode = flowState.test === "orifice" && ORIFICE_CONSTANT_MODES[batch.orifice_mode];
+    if (!constantMode) {
+      return test;
+    }
+    return {
+      keys: [test.keys[constantMode.column]],
+      heads: [test.heads[constantMode.column]],
+      calcHead: test.calcHead
+    };
+  }
+
+  // Returns the batch that is shown at the moment.
+  function currentFlowBatch() {
+    return flowState.batches[flowState.selectedIndex];
+  }
+
+  // Returns the name of a batch, or "Batch 1", "Batch 2", ... if it has no name.
+  function flowBatchName(batch, batchIndex) {
+    return (batch && batch.name && batch.name.trim()) ? batch.name.trim() : "Batch " + (batchIndex + 1);
+  }
+
+  // Display position (0-100 %) on 7 equal-width class bands; the edges come from the server.
+  function scalePosition(value, edges) {
+    if (value <= edges[0]) {
+      return 0;
+    }
+    if (value >= edges[7]) {
+      return 100;
+    }
+    for (let i = 0; i < 7; i++) {
+      if (value <= edges[i + 1]) {
+        return (i + (value - edges[i]) / (edges[i + 1] - edges[i])) * 100 / 7;
+      }
+    }
+    return 100;
+  }
+
+  // Formats a number with a fixed count of decimals; "N/A" if there is no value.
+  function formatFlowNumber(value, decimals) {
+    return (value === null || value === undefined) ? "N/A" : Number(value).toFixed(decimals);
+  }
+
+  // Builds the HTML of one column header from [quantity, subscript, unit]: "quantity / unit".
+  function flowHeadHtml(head) {
+    return escapeHtml(head[0]) + (head[1] ? "<sub>" + escapeHtml(head[1]) + "</sub>" : "") + " / " +
+      escapeHtml(head[2]);
+  }
+
+  // Shows one button per batch (with its number of valid runs) and the "+ New batch" button.
+  function renderFlowBatchChips() {
+    const batchResults = flowState.result ? flowState.result.batches : [];
+    $("fl-batches").innerHTML = flowState.batches.map(function (batch, batchIndex) {
+      const validRuns = batchResults[batchIndex] ? batchResults[batchIndex].n_valid : 0;
+      const isSelected = batchIndex === flowState.selectedIndex;
+      return '<button type="button" class="fl-chip' + (isSelected ? " active" : "") + '" data-batch="' + batchIndex +
+        '" aria-pressed="' + (isSelected ? "true" : "false") + '">' + escapeHtml(flowBatchName(batch, batchIndex)) +
+        ' <span class="fl-n">n = ' + validRuns + "</span></button>";
+    }).join("") + '<button type="button" class="btn btn-secondary fl-chip-new" id="fl-btn-new">+ New batch</button>';
+  }
+
+  // Builds one row of the runs table: the run number and one input field per measured value.
+  function flowRunRowHtml(run, runIndex, test, batchResult) {
+    let cells = test.keys.map(function (key, columnIndex) {
+      const head = test.heads[columnIndex];
+      return '<td><input type="text" inputmode="decimal" data-run="' + runIndex + '" data-key="' + key +
+        '" aria-label="Run ' + (runIndex + 1) + " " + escapeHtml(head[0] + head[1] + " " + head[2]) +
+        '" value="' + escapeHtml(run[key]) + '"></td>';
+    }).join("");
+    // The orifice test has a calculated column behind its input columns (flow time per 100 g).
+    if (test.calcHead) {
+      const flowTimePer100g = batchResult && batchResult.t100_per_run ? batchResult.t100_per_run[runIndex] : null;
+      cells += '<td class="fl-calc" data-t100="' + runIndex + '">' + formatFlowNumber(flowTimePer100g, 1) + "</td>";
+    }
+    return '<tr><th scope="row">' + (runIndex + 1) + "</th>" + cells + "</tr>";
+  }
+
+  // Shows the runs table of the current batch for the chosen test and marks the chosen test button.
+  function renderFlowRuns() {
+    const batch = currentFlowBatch();
+    const test = flowTestColumns(batch);
+    $("fl-name").value = batch.name;
+    renderOrificeSetup(batch);
+    $("fl-runs-head").innerHTML = "<tr><th>No.</th>" + test.heads.concat(test.calcHead ? [test.calcHead] : [])
+      .map(function (head) {
+        return "<th>" + flowHeadHtml(head) + "</th>";
+      }).join("") + "</tr>";
+    const batchResult = flowState.result && flowState.result.batches[flowState.selectedIndex];
+    $("fl-runs-body").innerHTML = batch.runs.map(function (run, runIndex) {
+      return flowRunRowHtml(run, runIndex, test, batchResult);
+    }).join("");
+    document.querySelectorAll("#fl-tests button").forEach(function (button) {
+      const isChosen = button.getAttribute("data-test") === flowState.test;
+      button.classList.toggle("active", isChosen);
+      button.setAttribute("aria-pressed", isChosen ? "true" : "false");
+    });
+    renderFlowMedia();
+  }
+
+  // Shows the mode choice of the orifice test and, in a constant mode, the field of the constant.
+  function renderOrificeSetup(batch) {
+    $("fl-orifice-setup").classList.toggle("hidden", flowState.test !== "orifice");
+    document.querySelectorAll("#fl-orifice-modes button").forEach(function (button) {
+      const isChosen = button.getAttribute("data-orifice-mode") === batch.orifice_mode;
+      button.classList.toggle("active", isChosen);
+      button.setAttribute("aria-pressed", isChosen ? "true" : "false");
+    });
+    const constantMode = ORIFICE_CONSTANT_MODES[batch.orifice_mode];
+    $("fl-orifice-constant-field").classList.toggle("hidden", !constantMode);
+    if (constantMode) {
+      $("fl-orifice-constant-label").textContent = constantMode.label;
+      $("fl-orifice-constant").value = batch[constantMode.field];
+    }
+    $("fl-orifice-hint").textContent = constantMode ? constantMode.hint : "Enter mass and time of each run.";
+  }
+
+  // Runs when the user chooses a mode of the orifice test. No entered value is deleted: a value
+  // that is not a column in the new mode is kept and comes back with its mode.
+  function setOrificeMode(newMode) {
+    const batch = currentFlowBatch();
+    const oldConstantMode = ORIFICE_CONSTANT_MODES[batch.orifice_mode];
+    if (newMode === batch.orifice_mode) {
+      return;
+    }
+    if (newMode === "free" && oldConstantMode) {
+      // The constant is written into every run that has a reading and no value of its own,
+      // so the runs entered with the constant stay complete.
+      const orificeKeys = FLOW_TESTS.orifice.keys;
+      const constantKey = orificeKeys[1 - oldConstantMode.column];
+      const readingKey = orificeKeys[oldConstantMode.column];
+      batch.runs.forEach(function (run) {
+        if (String(run[readingKey]).trim() !== "" && String(run[constantKey]).trim() === "") {
+          run[constantKey] = batch[oldConstantMode.field];
+        }
+      });
+    }
+    batch.orifice_mode = newMode;
+    renderFlowRuns();
+    recalculateFlow();
+  }
+
+  // Runs when the user types into the field of the orifice constant.
+  function handleOrificeConstantInput(event) {
+    const batch = currentFlowBatch();
+    const constantMode = ORIFICE_CONSTANT_MODES[batch.orifice_mode];
+    if (constantMode) {
+      batch[constantMode.field] = event.target.value;
+      scheduleFlowRecalc();
+    }
+  }
+
+  // Builds one marker on the ranking scale (mean diamond or run dot) with a tooltip text.
+  function flowMarkHtml(markClass, position, tooltip) {
+    return '<button type="button" class="fl-mark ' + markClass + '" style="left:' + position.toFixed(2) +
+      '%" aria-label="' + escapeHtml(tooltip) + '"><i aria-hidden="true"></i>' +
+      '<span class="fl-tip" aria-hidden="true" style="transform:translateX(-' +
+      position.toFixed(2) + '%)">' + escapeHtml(tooltip) + "</span></button>";
+  }
+
+  // Builds the bar that shows mean ± SD on the scale; the server sends no SD for 2 or fewer valid runs.
+  function flowSdBandHtml(metric, edges) {
+    if (!(metric.sd !== null && metric.sd > 0)) {
+      return "";
+    }
+    const low = scalePosition(metric.mean - metric.sd, edges);
+    const high = scalePosition(metric.mean + metric.sd, edges);
+    return '<span class="fl-sd" style="left:' + low.toFixed(2) + "%;width:" + (high - low).toFixed(2) +
+      '%"></span>' +
+      '<span class="fl-cap" style="left:' + low.toFixed(2) + '%"></span>' +
+      '<span class="fl-cap" style="left:' + high.toFixed(2) + '%"></span>';
+  }
+
+  // Builds the dots of the single runs; runs that show the same value share one dot.
+  function flowRunDotsHtml(metric, edges, unit) {
+    const groups = [];
+    metric.runs.forEach(function (run) {
+      const text = formatFlowNumber(run.value, metric.decimals);
+      const group = groups.find(function (candidate) {
+        return candidate.text === text;
+      });
+      if (group) {
+        group.runNumbers.push(run.run);
+      } else {
+        groups.push({ text: text, value: run.value, runNumbers: [run.run] });
+      }
+    });
+    let html = "";
+    groups.forEach(function (group) {
+      const tooltip = (group.runNumbers.length > 1 ? "Runs " : "Run ") + group.runNumbers.join(", ") + ": " +
+        group.text + unit;
+      html += flowMarkHtml("fl-dot", scalePosition(group.value, edges), tooltip);
+    });
+    return html;
+  }
+
+  // Builds one ranking scale (7 class bands, markers, value and class name) for one result.
+  // The mean diamond is drawn from 2 valid runs, the SD bar from 3. The label names the unit
+  // ("Carr index / %"), so the value is shown without it; a tooltip still says "12.1 %".
+  function flowStripHtml(label, unit, metric, edges, classNames) {
+    let track = '<div class="fl-bands" aria-hidden="true">' + [0, 1, 2, 3, 4, 5, 6].map(function (bandIndex) {
+      return '<span class="fl-c' + bandIndex + '"></span>';
+    }).join("") + "</div>";
+    let value = "N/A";
+    let className = "not measured";
+    let noSdNote = "";
+    if (metric) {
+      const decimals = metric.decimals;
+      className = classNames[metric.class_index];
+      // metric.n counts the valid runs of this result, not the rows of the table.
+      if (metric.n === 1) {
+        // One valid run is not a mean: show its value and its dot only, without the mean marker.
+        value = formatFlowNumber(metric.runs[0].value, decimals);
+        noSdNote = '<span class="fl-nosd">n = 1, single run</span>';
+      } else {
+        value = formatFlowNumber(metric.mean, decimals) +
+          (metric.sd !== null ? " ± " + formatFlowNumber(metric.sd, decimals) : "");
+        if (metric.n === 2) {
+          noSdNote = '<span class="fl-nosd">n = 2, no SD</span>';
+        }
+        track += flowSdBandHtml(metric, edges);
+        const meanTooltip = flowBatchName(currentFlowBatch(), flowState.selectedIndex) + ": " +
+          formatFlowNumber(metric.mean, decimals) + unit;
+        track += flowMarkHtml("fl-mean", scalePosition(metric.mean, edges), meanTooltip);
+      }
+      track += flowRunDotsHtml(metric, edges, unit);
+    }
+    return '<div class="fl-row"><span class="fl-lab">' + escapeHtml(label) + '</span><div class="fl-trk">' + track +
+      '</div><span class="fl-val"><span class="fl-num">' + escapeHtml(value) + '</span><span class="fl-cls">' +
+      escapeHtml(className) + "</span>" + noSdNote + "</span></div>";
+  }
+
+  // Shows or hides the warning flags and the error messages of single runs.
+  function renderFlowWarnings(batchResult) {
+    const flagBox = $("fl-flag");
+    if (batchResult.flags.length) {
+      flagBox.innerHTML = "<strong>" + escapeHtml(batchResult.flags.join(" ")) + "</strong> " +
+        escapeHtml(batchResult.flag_message);
+      flagBox.classList.remove("hidden");
+    } else {
+      flagBox.classList.add("hidden");
+    }
+    const errorsBox = $("fl-run-errors");
+    if (batchResult.errors.length) {
+      errorsBox.innerHTML = batchResult.errors.map(function (errorText) {
+        return "<div>" + escapeHtml(errorText) + "</div>";
+      }).join("");
+      errorsBox.classList.remove("hidden");
+    } else {
+      errorsBox.classList.add("hidden");
+    }
+  }
+
+  // Shows the four small result boxes (densities, cone height, orifice flow time).
+  function renderFlowStats(stats) {
+    $("fl-stats").innerHTML = [
+      ["Bulk density", formatFlowNumber(stats.bulk, 3), "g/mL"],
+      ["Tapped density", formatFlowNumber(stats.tapped, 3), "g/mL"],
+      ["Cone height", formatFlowNumber(stats.hcone, 1), "mm"],
+      [
+        "Orifice flow time",
+        formatFlowNumber(stats.t100, 1),
+        stats.t100_n ? "s per 100 g / n = " + stats.t100_n : "not measured"
+      ]
+    ].map(function (stat) {
+      return '<div class="fl-stat"><span class="fl-k2">' + stat[0] + '</span><span class="fl-sv">' + stat[1] +
+        '</span><span class="field-hint">' + escapeHtml(stat[2]) + "</span></div>";
+    }).join("");
+  }
+
+  // Builds one cell of the "all batches" table: colour mark, value and class name of one result.
+  // The value is the mean of the valid runs; with one valid run it is the value of that run.
+  // The unit stands in the table header.
+  function flowSummaryCellHtml(batchResult, metricKey, classNames) {
+    const metric = batchResult.metrics[metricKey];
+    if (!metric) {
+      return "<td>N/A</td>";
+    }
+    return '<td><span class="fl-sw fl-c' + metric.class_index + '" aria-hidden="true"></span>' +
+      formatFlowNumber(metric.mean, metricKey === "hr" ? 2 : 1) + " " +
+      escapeHtml(classNames[metric.class_index]) + "</td>";
+  }
+
+  // Shows the table that compares all batches; the row of the current batch is highlighted.
+  function renderFlowAllBatchesTable(result) {
+    $("fl-all-body").innerHTML = result.batches.map(function (batchResult, batchIndex) {
+      return "<tr" + (batchIndex === flowState.selectedIndex ? ' class="fl-sel"' : "") + '><th scope="row">' +
+        escapeHtml(batchResult.name) + "</th><td>" + batchResult.n_valid + "</td>" +
+        flowSummaryCellHtml(batchResult, "ci", result.class_names) +
+        flowSummaryCellHtml(batchResult, "hr", result.class_names) +
+        flowSummaryCellHtml(batchResult, "aor", result.class_names) + "</tr>";
+    }).join("");
+  }
+
+  // Shows the results of the current batch: ranking scales, warnings, result boxes and the all-batches table.
+  function renderFlowResult() {
+    const result = flowState.result;
+    if (!result || !result.batches[flowState.selectedIndex]) {
+      return;
+    }
+    const batchResult = result.batches[flowState.selectedIndex];
+    $("fl-result-title").textContent = flowBatchName(currentFlowBatch(), flowState.selectedIndex) + " results";
+    $("fl-strips").innerHTML = FLOW_METRICS.map(function (metricDef) {
+      const metricKey = metricDef[0];
+      return flowStripHtml(
+        metricDef[1],
+        metricDef[2],
+        batchResult.metrics[metricKey],
+        result.scale_edges[metricKey],
+        result.class_names
+      );
+    }).join("");
+    renderFlowWarnings(batchResult);
+    renderFlowStats(batchResult.stats);
+    renderFlowAllBatchesTable(result);
+    document.querySelectorAll("#fl-runs-body [data-t100]").forEach(function (cell) {
+      cell.textContent = formatFlowNumber(batchResult.t100_per_run[Number(cell.getAttribute("data-t100"))], 1);
+    });
+    renderFlowBatchChips();
+  }
+
+  // The two places for an error message of this tab, each next to what caused it:
+  // "flowability" below the three buttons at the top, "flowability-runs" below the run table.
+  function showFlowError(errorKey, message) {
+    showError(errorKey, message);
+    // The message is brought into view if it is outside the visible part of the page.
+    $("error-" + errorKey).scrollIntoView({ block: "nearest" });
+  }
+
+  // Runs the action of one button that can take long (load example, CSV upload, export).
+  // control: the button, or the file field of an upload button. Until the action has ended
+  // the control cannot be used a second time; "Loading ..." appears next to it when the
+  // action takes longer than FLOW_LOADING_DELAY_MS.
+  async function runFlowAction(control, loadingId, action) {
+    if (control.disabled) {
+      return;
+    }
+    const loadingText = $(loadingId);
+    // An upload button is a label around its file field: the label gets the look of a disabled button.
+    const shownButton = control.closest("label") || control;
+    control.disabled = true;
+    shownButton.classList.add("fl-busy");
+    const timer = setTimeout(function () {
+      loadingText.classList.remove("hidden");
+    }, FLOW_LOADING_DELAY_MS);
+    try {
+      await action();
+    } finally {
+      clearTimeout(timer);
+      loadingText.classList.add("hidden");
+      shownButton.classList.remove("fl-busy");
+      control.disabled = false;
+    }
+  }
+
+  // Sends all batches to the server and shows the answer; an answer that arrives late (outdated) is ignored.
+  // errorKey: where an error is shown (default: below the run table, because typing caused it).
+  // Returns false when the calculation failed.
+  async function recalculateFlow(errorKey) {
+    const requestNumber = ++flowState.requestCount;
+    try {
+      const data = await postJson("/api/flowability", { batches: flowState.batches });
+      if (requestNumber !== flowState.requestCount) {
+        return true;
+      }
+      flowState.result = data;
+      clearError("flowability");
+      clearError("flowability-runs");
+      renderFlowResult();
+      return true;
+    } catch (err) {
+      if (requestNumber === flowState.requestCount) {
+        showFlowError(errorKey || "flowability-runs", err.message || "Flowability calculation failed.");
+      }
+      return false;
+    }
+  }
+
+  // Starts the calculation a quarter of a second after the last key press (not on every single key).
+  function scheduleFlowRecalc() {
+    clearTimeout(flowState.timer);
+    flowState.timer = setTimeout(function () {
+      recalculateFlow();
+    }, 250);
+  }
+
+  // Replaces all batches (after loading the example or a CSV file), shows the first one and calculates.
+  // errorKey: where an error of the calculation is shown. Ends when the results are shown.
+  async function setFlowBatches(batches, errorKey) {
+    flowState.batches = (batches || []).map(function (batch) {
+      // The server names the orifice mode of every batch it reads and the constant of that mode.
+      // The other constant starts with its default, in case the user changes the mode later.
+      return {
+        name: String(batch.name || ""),
+        runs: (batch.runs || []).map(function (run) {
+          return Object.assign(blankFlowRun(), run);
+        }),
+        orifice_mode: batch.orifice_mode || "free",
+        orifice_mass_g: batch.orifice_mass_g === undefined ? ORIFICE_DEFAULT_MASS_G : String(batch.orifice_mass_g),
+        orifice_time_s: batch.orifice_time_s === undefined ? ORIFICE_DEFAULT_TIME_S : String(batch.orifice_time_s)
+      };
+    });
+    if (!flowState.batches.length) {
+      flowState.batches = [blankFlowBatch("Batch 1")];
+    }
+    flowState.selectedIndex = 0;
+    flowState.result = null;
+    renderFlowBatchChips();
+    renderFlowRuns();
+    await recalculateFlow(errorKey);
+  }
+
+  // Loads the built-in example batch.
+  async function loadFlowExample() {
+    clearError("flowability");
+    try {
+      const sample = await postJson("/api/sample", { sample: "flowability_batch" });
+      const data = await postJson("/api/flowability_import", { text: sample.csv_text });
+      await setFlowBatches(data.batches, "flowability");
+    } catch (err) {
+      showFlowError("flowability", err.message || "Could not load the example.");
+    }
+  }
+
+  // Reads a file chosen by the user as text.
+  function readFlowFileText(file) {
+    return new Promise(function (resolve, reject) {
+      const reader = new FileReader();
+      reader.onload = function () {
+        resolve(String(reader.result || ""));
+      };
+      reader.onerror = function () {
+        reject(new Error("Failed to read the selected CSV file."));
+      };
+      reader.readAsText(file);
+    });
+  }
+
+  // Runs when the user picks a flowability CSV file: reads it and lets the server check and split it.
+  async function handleFlowCsvUpload(event) {
+    const fileField = event.target;
+    const file = fileField.files && fileField.files[0];
+    fileField.value = "";
+    if (!file) {
+      return;
+    }
+    clearError("flowability");
+    await runFlowAction(fileField, "fl-loading-tools", async function () {
+      try {
+        const data = await postJson("/api/flowability_import", { text: await readFlowFileText(file) });
+        await setFlowBatches(data.batches, "flowability");
+      } catch (err) {
+        showFlowError("flowability", err.message || "CSV import failed.");
+      }
+    });
+  }
+
+  // Downloads a CSV file: the summary of all batches, or the runs of the current batch.
+  // An error appears next to the button that was clicked.
+  async function exportFlowCsv(allBatches) {
+    clearTimeout(flowState.timer);
+    const calculated = await recalculateFlow(allBatches ? "flowability" : "flowability-runs");
+    if (!calculated || !flowState.result || !flowState.result.batches[flowState.selectedIndex]) {
+      return;
+    }
+    const csvType = "text/csv;charset=utf-8";
+    if (allBatches) {
+      downloadFile(flowState.result.csv_summary, "flowability_all_batches.csv", csvType);
+    } else {
+      const safeName = flowBatchName(currentFlowBatch(), flowState.selectedIndex)
+        .replace(/[^A-Za-z0-9_-]+/g, "_").slice(0, 60) || "batch";
+      const batchResult = flowState.result.batches[flowState.selectedIndex];
+      downloadFile(batchResult.csv_runs, "flowability_" + safeName + ".csv", csvType);
+    }
+  }
+
+  // Shows the experiment pictures / videos that belong to the chosen test.
+  function renderFlowMedia() {
+    if (!flowState.media) {
+      return;
+    }
+    let experimentKey = "flow";
+    if (flowState.test === "density") {
+      experimentKey = "carr";
+    } else if (flowState.test === "angle") {
+      experimentKey = "angle";
+    }
+    renderMediaSlot("media-slot-flowability", flowState.media.exps[experimentKey] || [], flowState.media.note);
+  }
+
+  // Runs when the user types into the batch name field.
+  function handleFlowNameInput(event) {
+    currentFlowBatch().name = event.target.value;
+    renderFlowBatchChips();
+    $("fl-result-title").textContent = flowBatchName(currentFlowBatch(), flowState.selectedIndex) + " results";
+    scheduleFlowRecalc();
+  }
+
+  // Runs when the user types into the runs table: stores the value and schedules a new calculation.
+  function handleFlowRunInput(event) {
+    const input = event.target;
+    if (!input.matches("input[data-run]")) {
+      return;
+    }
+    const runIndex = Number(input.getAttribute("data-run"));
+    const key = input.getAttribute("data-key");
+    currentFlowBatch().runs[runIndex][key] = input.value;
+    scheduleFlowRecalc();
+  }
+
+  // Runs when the user clicks a batch button: selects that batch, or creates a new one.
+  function handleFlowBatchClick(event) {
+    const button = event.target.closest("button");
+    if (!button) {
+      return;
+    }
+    if (button.id === "fl-btn-new") {
+      flowState.batches.push(blankFlowBatch("New batch"));
+      flowState.selectedIndex = flowState.batches.length - 1;
+    } else {
+      flowState.selectedIndex = Number(button.getAttribute("data-batch"));
+    }
+    renderFlowBatchChips();
+    renderFlowRuns();
+    recalculateFlow();
+  }
+
+  // Connects the buttons and input fields of the Flowability tab and shows one empty batch.
+  function initFlowabilityTab() {
+    $("fl-btn-example").addEventListener("click", function (event) {
+      runFlowAction(event.currentTarget, "fl-loading-tools", loadFlowExample);
+    });
+    $("fl-csv-input").addEventListener("change", handleFlowCsvUpload);
+    $("fl-btn-export-all").addEventListener("click", function (event) {
+      runFlowAction(event.currentTarget, "fl-loading-tools", function () {
+        return exportFlowCsv(true);
+      });
+    });
+    $("fl-btn-export-batch").addEventListener("click", function (event) {
+      runFlowAction(event.currentTarget, "fl-loading-batch", function () {
+        return exportFlowCsv(false);
+      });
+    });
+    $("fl-btn-add").addEventListener("click", function () {
+      currentFlowBatch().runs.push(blankFlowRun());
+      renderFlowRuns();
+      scheduleFlowRecalc();
+    });
+    $("fl-btn-clear").addEventListener("click", function () {
+      currentFlowBatch().runs = [blankFlowRun(), blankFlowRun(), blankFlowRun()];
+      renderFlowRuns();
+      scheduleFlowRecalc();
+    });
+    $("fl-name").addEventListener("input", handleFlowNameInput);
+    $("fl-orifice-constant").addEventListener("input", handleOrificeConstantInput);
+    document.querySelectorAll("#fl-orifice-modes button").forEach(function (button) {
+      button.addEventListener("click", function () {
+        setOrificeMode(button.getAttribute("data-orifice-mode"));
+      });
+    });
+    $("fl-runs-body").addEventListener("input", handleFlowRunInput);
+    $("fl-batches").addEventListener("click", handleFlowBatchClick);
+    document.querySelectorAll("#fl-tests button").forEach(function (button) {
+      button.addEventListener("click", function () {
+        flowState.test = button.getAttribute("data-test");
+        renderFlowRuns();
+      });
+    });
+    // The tab starts with one empty batch; the example comes from the "Load example" button.
+    setFlowBatches([]);
+  }
+
+  /* =======================================================================
+   * 5. MEDIA
+   * Experiment pictures, videos and PDF files from the external media/ folder.
+   * ===================================================================== */
+
+  // Replaces a picture or video that could not be loaded by a short message.
+  function showMediaError(brokenElement, figure, message) {
+    brokenElement.remove();
+    const messageEl = document.createElement("p");
+    messageEl.className = "media-empty";
+    messageEl.textContent = message;
+    figure.insertBefore(messageEl, figure.firstChild);
+  }
+
+  // Creates the page element for one media file: a video player, a PDF link or an image.
+  function createMediaFigure(item) {
+    const figure = document.createElement("figure");
+    figure.className = "media-figure";
+
+    if (item.kind === "video") {
+      const video = document.createElement("video");
+      video.controls = true;
+      video.preload = "metadata";
+      video.src = item.url;
+      video.addEventListener("error", function () {
+        showMediaError(video, figure, "Unable to play video file: media/" + item.filename);
+      });
+      figure.appendChild(video);
+    } else if (item.kind === "pdf") {
+      const link = document.createElement("a");
+      link.href = item.url;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.className = "btn btn-secondary";
+      link.textContent = "Open PDF Document: " + item.label;
+      figure.appendChild(link);
+    } else {
+      const image = document.createElement("img");
+      image.src = item.url;
+      image.alt = item.label || item.filename;
+      image.loading = "lazy";
+      image.addEventListener("error", function () {
+        showMediaError(image, figure, "Unable to load image file: media/" + item.filename);
+      });
+      figure.appendChild(image);
+    }
+    return figure;
+  }
+
+  // Fills one media area with the given files, or with a message if there are none.
+  function renderMediaSlot(slotId, items, emptyMessage) {
+    const slot = $(slotId);
+    if (!slot) {
+      return;
+    }
+    slot.innerHTML = "";
+
+    if (!Array.isArray(items) || items.length === 0) {
+      const messageEl = document.createElement("p");
+      messageEl.className = "media-empty";
+      messageEl.textContent = emptyMessage;
+      slot.appendChild(messageEl);
+      return;
+    }
+
+    const grid = document.createElement("div");
+    grid.className = "media-grid";
+    items.forEach(function (item) {
+      grid.appendChild(createMediaFigure(item));
+    });
+    slot.appendChild(grid);
+  }
+
+  // Asks the server which media files exist and shows them in the Sieve and the Flowability tab.
+  async function loadExperimentMedia() {
+    const fallbackNote = "No media files found in media/ for this experiment. " +
+      "Add images (.svg, .png, .jpg, .gif, .webp) or videos (.mp4, .webm) " +
+      "to the media/ folder next to Group_5_tool.py.";
+    try {
+      const response = await fetch("/api/media");
+      if (!response.ok) {
+        throw new Error("HTTP " + response.status);
+      }
+      const data = await response.json();
+      if (!data || data.ok === false) {
+        throw new Error((data && data.error) ? data.error : "Unable to inspect media/ folder.");
+      }
+      const experiments = data.experiments || {};
+      const missingDirNote = data.media_dir_exists
+        ? fallbackNote
+        : "The optional media/ folder was not found next to Group_5_tool.py. " +
+          "Place experiment diagrams or photos in a media/ subfolder to display them here.";
+
+      renderMediaSlot("media-slot-sieve", experiments.sieve || [], missingDirNote);
+      flowState.media = { exps: experiments, note: missingDirNote };
+      renderFlowMedia();
+    } catch (_err) {
+      ["media-slot-sieve", "media-slot-flowability"].forEach(function (slotId) {
+        renderMediaSlot(slotId, [], "External media preview is currently unavailable.");
+      });
+    }
+  }
+
+  /* =======================================================================
+   * 6. START-UP
+   * Tab switching, the Quit button, and what happens once the page is loaded.
+   * ===================================================================== */
+
+  // Shows the panel of the clicked tab button and marks that button as active.
+  function showTab(clickedButton, buttons, panels) {
+    const target = clickedButton.getAttribute("data-tab");
+    buttons.forEach(function (button) {
+      const active = button === clickedButton;
+      button.classList.toggle("active", active);
+      button.setAttribute("aria-selected", active ? "true" : "false");
+    });
+    panels.forEach(function (panel) {
+      panel.classList.toggle("active", panel.id === "panel-" + target);
+    });
+    // Interactive graphs measured while hidden need a resize / late mount once visible
+    if (interactiveGraphs()) {
+      const panel = $("panel-" + target);
+      if (target === "compare") {
+        mountCompareSlots($("cmp-combined"));
+        mountCompareSlots($("cmp-individual"));
+      }
+      if (panel) {
+        window.G5Graphs.resizeWithin(panel);
+      }
+    }
+  }
+
+  // Connects the three tab buttons at the top of the page.
+  function initTabs() {
+    const buttons = document.querySelectorAll(".tab-btn");
+    const panels = document.querySelectorAll(".tab-panel");
+
+    buttons.forEach(function (button) {
+      button.addEventListener("click", function () {
+        showTab(button, buttons, panels);
+      });
+    });
+  }
+
+  // Tells the Python server to stop and shows the "you can close this tab" overlay.
+  async function quitServer() {
+    const quitButton = $("btn-quit");
+    quitButton.disabled = true;
+    try {
+      await fetch("/api/quit", { method: "POST" });
+    } catch (_err) {
+      // Server may close the socket immediately while shutting down.
+    }
+    $("quit-overlay").classList.remove("hidden");
+  }
+
+  // Runs once, as soon as the browser has finished reading the page.
+  document.addEventListener("DOMContentLoaded", function () {
+    initTabs();
+    if (window.G5Graphs) {
+      window.G5Graphs.init();
+    }
+
+    // Tab 1: Sieve Analysis + Report Options
+    initSieveTab();
+
+    // Tab 2: Multi-Batch Sieve Comparison
+    initCompareTab();
+
+    // Tab 3: Flowability Calculations (merged Carr & Hausner, angle of repose, orifice)
+    initFlowabilityTab();
+
+    // Quit button
+    $("btn-quit").addEventListener("click", quitServer);
+
+    // Load external experiment diagrams/photos from media/ subdirectory
+    loadExperimentMedia();
+
+    // The Sieve Analysis tab starts with the usual sieve stack and empty weights.
+    setSieveTableRows(DEFAULT_SIEVE_MESH_UM.map(function (mesh) {
+      return [mesh, "", ""];
+    }));
+  });
+})();
