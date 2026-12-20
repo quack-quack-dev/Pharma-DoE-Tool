@@ -75,7 +75,7 @@ If `vendor/plotly.min.js` is missing, the tool still works and shows static imag
 
 ## CSV files
 
-Files may use commas with decimal points, or semicolons with decimal commas (as German Excel saves them). Examples are in `sample_data/`.
+Files may use commas with decimal points, or semicolons with decimal commas (as German Excel saves them). Every tab has a **Download CSV template** button and a fold-out column guide right below the upload button; the template files (`template_sieve.csv`, `template_sieve_comparison.csv`, `template_flowability.csv`) and lab examples are in `sample_data/`.
 
 **Sieve data** (Tabs 1 and 2): one row per sieve from the coarsest sieve down to the pan (`mesh_um` = 0 in the last row).
 

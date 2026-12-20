@@ -57,10 +57,28 @@
             Upload sieve CSV
             <input type="file" id="sieve-csv-input" accept=".csv,text/csv" hidden>
           </label>
+          <button type="button" id="btn-sieve-template" class="btn btn-secondary">Download CSV template</button>
           <button type="button" id="btn-load-pd01" class="btn btn-secondary">Load PD01 sample</button>
           <button type="button" id="btn-load-ref" class="btn btn-secondary">Load reference sample</button>
           <button type="button" id="btn-add-sieve-row" class="btn btn-secondary">+ Add sieve row</button>
         </div>
+
+        <details class="csv-guide">
+          <summary>CSV template &amp; column requirements (<code>template_sieve.csv</code>)</summary>
+          <div class="csv-guide-body">
+            <p class="csv-guide-note">Order rows strictly from coarsest top sieve down to the collection pan (<code>mesh_um = 0</code>). Both standard (<code>,</code> / <code>.</code>) and German Excel (<code>;</code> / <code>,</code>) CSV formats are accepted.</p>
+            <table class="csv-spec-table">
+              <thead>
+                <tr><th>Column header</th><th>Status</th><th>Description</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><code>mesh_um</code>, <code>empty_g</code>, <code>full_g</code></td><td><span class="badge badge-good">Required</span></td><td>Sieve aperture (&micro;m, ending at <code>0</code> pan), empty sieve mass (g), and sieve + retained powder mass (g) on every row.</td></tr>
+                <tr><td><code>initial_mass_g</code></td><td><span class="badge badge-neutral">Optional (row 1)</span></td><td>Initial sample mass (g) in the first data row; enables Ph. Eur. 2.9.38 (&le; 5 % loss) recovery check.</td></tr>
+                <tr><td><code>formulation</code>, <code>batch_id</code>, <code>binder</code>, <code>ls_ratio</code>, <code>notes</code></td><td><span class="badge badge-neutral">Optional (row 1)</span></td><td>Metadata read from the first data row only and auto-filled into Report options.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </details>
 
         <div class="form-grid form-grid-2">
           <div class="form-field">
@@ -217,7 +235,7 @@
         <div class="card-header">
           <div>
             <h2>Multi-batch sieve comparison</h2>
-            <p class="card-desc">Upload 1 to 10 sieve CSV files (columns <code>mesh_um, empty_g, full_g</code>; optional: <code>initial_mass_g</code>, flowability <code>powder_mass_g, v0_ml, vf_ml</code> and <code>aor_height_mm, aor_diameter_mm</code>, and formulation details such as <code>formulation</code>, <code>binder</code>) to compare batches in one graph or individually.</p>
+            <p class="card-desc">Upload 1 to 10 sieve CSV files (one batch per file) to compare particle size distributions and optional batch flowability in one graph or individually.</p>
           </div>
         </div>
         <div class="toolbar">
@@ -225,9 +243,28 @@
             Upload sieve CSV files
             <input type="file" id="cmp-file-input" accept=".csv,text/csv" multiple hidden>
           </label>
+          <button type="button" id="btn-cmp-template" class="btn btn-secondary">Download CSV template</button>
           <button type="button" id="btn-cmp-demo" class="btn btn-secondary">Load PD01 + reference samples</button>
           <button type="button" id="btn-cmp-clear" class="btn btn-secondary">Clear list</button>
         </div>
+
+        <details class="csv-guide">
+          <summary>CSV template &amp; column requirements (<code>template_sieve_comparison.csv</code>)</summary>
+          <div class="csv-guide-body">
+            <p class="csv-guide-note">Upload one CSV file per batch (up to 10 files). Sieve rows go from coarsest mesh down to <code>0</code> (pan); all optional batch columns are read from the first data row only. Both standard (<code>,</code> / <code>.</code>) and German Excel (<code>;</code> / <code>,</code>) CSVs are accepted.</p>
+            <table class="csv-spec-table">
+              <thead>
+                <tr><th>Column header</th><th>Status</th><th>Description</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><code>mesh_um</code>, <code>empty_g</code>, <code>full_g</code></td><td><span class="badge badge-good">Required</span></td><td>Sieve aperture (&micro;m, ending at <code>0</code> pan), empty sieve mass (g), and sieve + residue mass (g) on every row.</td></tr>
+                <tr><td><code>initial_mass_g</code>, <code>formulation</code>, <code>binder</code>, <code>ls_ratio</code></td><td><span class="badge badge-neutral">Optional (row 1)</span></td><td>Initial sample mass (g) and formulation metadata in the first data row.</td></tr>
+                <tr><td><code>powder_mass_g</code>, <code>v0_ml</code>, <code>vf_ml</code></td><td><span class="badge badge-neutral">Optional (row 1)</span></td><td>Bulk/tapped density inputs (g, mL, mL with <code>vf_ml &le; v0_ml</code>) for Carr index &amp; Hausner ratio comparison.</td></tr>
+                <tr><td><code>aor_height_mm</code>, <code>aor_base_height_mm</code>, <code>aor_diameter_mm</code></td><td><span class="badge badge-neutral">Optional (row 1)</span></td><td>Angle of repose cone height (mm), optional base height (mm, default <code>0</code>), and base diameter (mm).</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </details>
         <ul id="cmp-file-list" class="cmp-list"></ul>
         <div class="form-grid form-grid-2">
           <div class="form-field">
@@ -336,12 +373,31 @@
             Upload flowability CSV
             <input type="file" id="fl-csv-input" accept=".csv,text/csv" hidden>
           </label>
+          <button type="button" id="fl-btn-template" class="btn btn-secondary">Download CSV template</button>
           <button type="button" id="fl-btn-export-all" class="btn btn-primary">Export all batches as CSV</button>
           <span id="fl-loading-tools" class="field-hint hidden" role="status">Loading ...</span>
         </div>
 
-        <!-- Errors of the three buttons above appear here, directly below them -->
+        <!-- Errors of the toolbar buttons above appear here, directly below them -->
         <div id="error-flowability" class="alert alert-error fl-tools-error hidden" role="alert"></div>
+
+        <details class="csv-guide">
+          <summary>CSV template &amp; column requirements (<code>template_flowability.csv</code>)</summary>
+          <div class="csv-guide-body">
+            <p class="csv-guide-note">Rows sharing the same <code>sample_code</code> are grouped into one batch (up to 30 batches, 50 runs each). Leave unmeasured tests blank (e.g. density blank before granulation, angle blank after granulation). Single-batch <em>Export as CSV</em> files and German Excel (<code>;</code> / <code>,</code>) CSVs can also be uploaded directly.</p>
+            <table class="csv-spec-table">
+              <thead>
+                <tr><th>Column header</th><th>Status</th><th>Description</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><code>sample_code</code>, <code>group_run</code></td><td><span class="badge badge-good">Required</span></td><td>Batch name (non-empty, groups runs together) and run label (e.g. <code>Run 1</code> or <code>G3 (n=1)</code>).</td></tr>
+                <tr><td><code>mass_g</code>, <code>v0_ml</code>, <code>vt_ml</code></td><td><span class="badge badge-good">Required header</span></td><td>Bulk &amp; tapped density run values (g, mL, mL with <code>vt_ml &le; v0_ml</code>); leave cells blank if not measured.</td></tr>
+                <tr><td><code>total_height_mm</code>, <code>h_base_mm</code>, <code>diameter_mm</code></td><td><span class="badge badge-good">Required header</span></td><td>Angle of repose total height, base height (use <code>0</code> if measured directly from table), and diameter (mm); leave blank if not measured.</td></tr>
+                <tr><td><code>orifice_mass_g</code>, <code>orifice_time_s</code>, <code>orifice_mode</code></td><td><span class="badge badge-neutral">Optional</span></td><td>Flow through an orifice mass (g), time (s), and batch mode (<code>free</code>, <code>mass</code>, or <code>time</code>).</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </details>
       </div>
 
       <div class="card fl-batches-card">

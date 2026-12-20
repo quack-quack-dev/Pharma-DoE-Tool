@@ -387,6 +387,34 @@ def run_load_sample(inputs: dict) -> dict:
     return {"ok": True, "sample": sample, "rows": input_rows(mesh, empty, full), "csv_text": csv_text}
 
 
+# Name the page asks for -> downloadable CSV template file in sample_data/
+TEMPLATE_FILES = {
+    "sieve": "template_sieve.csv",
+    "compare": "template_sieve_comparison.csv",
+    "flowability": "template_flowability.csv",
+}
+
+
+def run_load_template(inputs: dict) -> dict:
+    """
+    /api/template: returns one of the ready-to-fill CSV template files from sample_data/
+    so users can download the exact column schema expected by the upload buttons.
+    """
+    if "template" not in inputs:
+        raise ValueError("Missing required input field: template.")
+    requested = inputs["template"]
+    if not isinstance(requested, str) or not requested.strip():
+        raise ValueError("Template identifier must be a non-empty string.")
+
+    template = requested.strip().lower()
+    if template not in TEMPLATE_FILES:
+        raise ValueError(
+            f"Unknown template '{requested}'. Expected 'sieve', 'compare', or 'flowability'."
+        )
+    file_name = TEMPLATE_FILES[template]
+    return {"ok": True, "template": template, "filename": file_name, "csv_text": read_sample_file(file_name)}
+
+
 # =============================================================================
 # Flowability Calculations tab
 # =============================================================================
@@ -1000,6 +1028,7 @@ CALCULATIONS = {
     "/api/sieve_report": run_sieve_report,
     "/api/read_sieve_csv": run_read_sieve_csv,
     "/api/sample": run_load_sample,
+    "/api/template": run_load_template,
     "/api/flowability": run_flowability,
     "/api/flowability_import": run_flowability_import,
     "/api/compare": run_compare,

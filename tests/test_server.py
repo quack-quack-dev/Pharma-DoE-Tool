@@ -83,6 +83,19 @@ def test_calculation_over_http(address):
     assert status == 200 and answer["ok"] is True
 
 
+@pytest.mark.parametrize("template, expected_file", [
+    ("sieve", "template_sieve.csv"),
+    ("compare", "template_sieve_comparison.csv"),
+    ("flowability", "template_flowability.csv"),
+])
+def test_template_download_over_http(address, template, expected_file):
+    payload = json.dumps({"template": template}).encode("utf-8")
+    status, answer = post(address + "/api/template", payload, {"Origin": address})
+    assert status == 200 and answer["ok"] is True
+    assert answer["filename"] == expected_file
+    assert len(answer["csv_text"]) > 50
+
+
 def test_bad_input_gives_a_readable_error(address):
     status, answer = post(address + "/api/sieve", b'{"rows": "nonsense"}')
     assert status == 200

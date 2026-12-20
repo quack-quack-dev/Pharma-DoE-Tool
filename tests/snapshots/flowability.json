@@ -1,7 +1,7 @@
 {
  "batches": [
   {
-   "csv_runs": "Batch,Run,m [g],V0 [mL],Vf [mL],h_total [mm],h_base [mm],d [mm],orifice m [g],orifice t [s],orifice mode,t100 [s/100 g]\nPD01-EFF (Effervescent),1,100.4,143.0,121.0,54.0,28.0,100.0,,,free,\nPD01-EFF (Effervescent),2,102.5,142.0,116.0,55.0,28.0,100.0,,,free,\nPD01-EFF (Effervescent),3,100.0,138.0,126.0,54.0,28.0,100.0,,,free,\nPD01-EFF (Effervescent),4,100.0,132.0,124.0,55.0,28.0,100.0,,,free,\n\nCarr index [%],n,mean,SD (n >= 3),class (Ph. Eur. 2.9.36)\nCarr index [%],4,12.1,5.7,Good\n\nHausner ratio,n,mean,SD (n >= 3),class (Ph. Eur. 2.9.36)\nHausner ratio,4,1.141,0.074,Good\n\nAngle of repose [deg],n,mean,SD (n >= 3),class (Ph. Eur. 2.9.36)\nAngle of repose [deg],4,27.9,0.5,Excellent\n",
+   "csv_runs": "Batch,Run,m [g],V0 [mL],Vf [mL],h_total [mm],h_base [mm],d [mm],orifice m [g],orifice t [s],orifice mode,t100 [s/100 g]\nPD01-EFF Powder Mix (before granulation),1,,,,54.0,28.0,100.0,,,free,\nPD01-EFF Powder Mix (before granulation),2,,,,55.0,28.0,100.0,,,free,\nPD01-EFF Powder Mix (before granulation),3,,,,54.0,28.0,100.0,,,free,\nPD01-EFF Powder Mix (before granulation),4,,,,55.0,28.0,100.0,,,free,\n\nAngle of repose [deg],n,mean,SD (n >= 3),class (Ph. Eur. 2.9.36)\nAngle of repose [deg],4,27.9,0.5,Excellent\n",
    "errors": [],
    "flag_message": "",
    "flags": [],
@@ -32,6 +32,32 @@
      ],
      "sd": 0.5165060188
     },
+    "ci": null,
+    "hr": null
+   },
+   "n_valid": 4,
+   "name": "PD01-EFF Powder Mix (before granulation)",
+   "stats": {
+    "bulk": null,
+    "hcone": 26.5,
+    "t100": null,
+    "t100_n": 0,
+    "tapped": null
+   },
+   "t100_per_run": [
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "csv_runs": "Batch,Run,m [g],V0 [mL],Vf [mL],h_total [mm],h_base [mm],d [mm],orifice m [g],orifice t [s],orifice mode,t100 [s/100 g]\nPD01-EFF Granules (after granulation),1,100.4,143.0,121.0,,,,,,free,\nPD01-EFF Granules (after granulation),2,102.5,142.0,116.0,,,,,,free,\nPD01-EFF Granules (after granulation),3,100.0,138.0,126.0,,,,,,free,\nPD01-EFF Granules (after granulation),4,100.0,132.0,124.0,,,,,,free,\n\nCarr index [%],n,mean,SD (n >= 3),class (Ph. Eur. 2.9.36)\nCarr index [%],4,12.1,5.7,Good\n\nHausner ratio,n,mean,SD (n >= 3),class (Ph. Eur. 2.9.36)\nHausner ratio,4,1.141,0.074,Good\n",
+   "errors": [],
+   "flag_message": "",
+   "flags": [],
+   "metrics": {
+    "aor": null,
     "ci": {
      "class_index": 1,
      "decimals": 1,
@@ -86,10 +112,10 @@
     }
    },
    "n_valid": 4,
-   "name": "PD01-EFF (Effervescent)",
+   "name": "PD01-EFF Granules (after granulation)",
    "stats": {
     "bulk": 0.726536,
-    "hcone": 26.5,
+    "hcone": null,
     "t100": null,
     "t100_n": 0,
     "tapped": 0.828369
@@ -102,7 +128,7 @@
    ]
   },
   {
-   "csv_runs": "Batch,Run,m [g],V0 [mL],Vf [mL],h_total [mm],h_base [mm],d [mm],orifice m [g],orifice t [s],orifice mode,t100 [s/100 g]\nPD01-CON-S1 (L/S=0.1),1,75.6,240.0,149.0,90.0,28.0,100.0,,,free,\nPD01-CON-S1 (L/S=0.1),2,78.0,240.0,157.0,90.0,28.0,100.0,,,free,\nPD01-CON-S1 (L/S=0.1),3,78.0,240.0,154.0,87.0,28.0,100.0,,,free,\n\nCarr index [%],n,mean,SD (n >= 3),class (Ph. Eur. 2.9.36)\nCarr index [%],3,36.1,1.7,Very poor\n\nHausner ratio,n,mean,SD (n >= 3),class (Ph. Eur. 2.9.36)\nHausner ratio,3,1.566,0.042,Very poor\n\nAngle of repose [deg],n,mean,SD (n >= 3),class (Ph. Eur. 2.9.36)\nAngle of repose [deg],3,50.7,0.8,\"Poor (must agitate, vibrate)\"\n",
+   "csv_runs": "Batch,Run,m [g],V0 [mL],Vf [mL],h_total [mm],h_base [mm],d [mm],orifice m [g],orifice t [s],orifice mode,t100 [s/100 g]\nPD01-CON-S1 Powder Mix (before granulation),1,,,,90.0,28.0,100.0,,,free,\nPD01-CON-S1 Powder Mix (before granulation),2,,,,87.0,28.0,100.0,,,free,\nPD01-CON-S1 Powder Mix (before granulation),3,,,,90.0,28.0,100.0,,,free,\n\nAngle of repose [deg],n,mean,SD (n >= 3),class (Ph. Eur. 2.9.36)\nAngle of repose [deg],3,50.7,0.8,\"Poor (must agitate, vibrate)\"\n",
    "errors": [],
    "flag_message": "",
    "flags": [],
@@ -120,15 +146,40 @@
       },
       {
        "run": 2,
-       "value": 51.115504
+       "value": 49.720137
       },
       {
        "run": 3,
-       "value": 49.720137
+       "value": 51.115504
       }
      ],
      "sd": 0.8056153025
     },
+    "ci": null,
+    "hr": null
+   },
+   "n_valid": 3,
+   "name": "PD01-CON-S1 Powder Mix (before granulation)",
+   "stats": {
+    "bulk": null,
+    "hcone": 61.0,
+    "t100": null,
+    "t100_n": 0,
+    "tapped": null
+   },
+   "t100_per_run": [
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "csv_runs": "Batch,Run,m [g],V0 [mL],Vf [mL],h_total [mm],h_base [mm],d [mm],orifice m [g],orifice t [s],orifice mode,t100 [s/100 g]\nPD01-CON-S1 Granules (L/S=0.1 after granulation),1,75.6,240.0,149.0,,,,,,free,\nPD01-CON-S1 Granules (L/S=0.1 after granulation),2,78.0,240.0,157.0,,,,,,free,\nPD01-CON-S1 Granules (L/S=0.1 after granulation),3,78.0,240.0,154.0,,,,,,free,\n\nCarr index [%],n,mean,SD (n >= 3),class (Ph. Eur. 2.9.36)\nCarr index [%],3,36.1,1.7,Very poor\n\nHausner ratio,n,mean,SD (n >= 3),class (Ph. Eur. 2.9.36)\nHausner ratio,3,1.566,0.042,Very poor\n",
+   "errors": [],
+   "flag_message": "",
+   "flags": [],
+   "metrics": {
+    "aor": null,
     "ci": {
      "class_index": 5,
      "decimals": 1,
@@ -175,10 +226,10 @@
     }
    },
    "n_valid": 3,
-   "name": "PD01-CON-S1 (L/S=0.1)",
+   "name": "PD01-CON-S1 Granules (L/S=0.1 after granulation)",
    "stats": {
     "bulk": 0.321667,
-    "hcone": 61.0,
+    "hcone": null,
     "t100": null,
     "t100_n": 0,
     "tapped": 0.503564
@@ -190,7 +241,7 @@
    ]
   },
   {
-   "csv_runs": "Batch,Run,m [g],V0 [mL],Vf [mL],h_total [mm],h_base [mm],d [mm],orifice m [g],orifice t [s],orifice mode,t100 [s/100 g]\nPD01-CON-S2 (L/S=0.3),1,72.9,200.0,160.0,85.0,28.0,100.0,,,free,\nPD01-CON-S2 (L/S=0.3),2,60.0,150.0,140.0,86.0,28.0,100.0,,,free,\n\nCarr index [%],n,mean,SD (n >= 3),class (Ph. Eur. 2.9.36)\nCarr index [%],2,13.3,,Good\n\nHausner ratio,n,mean,SD (n >= 3),class (Ph. Eur. 2.9.36)\nHausner ratio,2,1.161,,Good\n\nAngle of repose [deg],n,mean,SD (n >= 3),class (Ph. Eur. 2.9.36)\nAngle of repose [deg],2,49.0,,\"Poor (must agitate, vibrate)\"\n",
+   "csv_runs": "Batch,Run,m [g],V0 [mL],Vf [mL],h_total [mm],h_base [mm],d [mm],orifice m [g],orifice t [s],orifice mode,t100 [s/100 g]\nPD01-CON-S2 Powder Mix (before granulation),1,,,,85.0,28.0,100.0,,,free,\nPD01-CON-S2 Powder Mix (before granulation),2,,,,86.0,28.0,100.0,,,free,\n\nAngle of repose [deg],n,mean,SD (n >= 3),class (Ph. Eur. 2.9.36)\nAngle of repose [deg],2,49.0,,\"Poor (must agitate, vibrate)\"\n",
    "errors": [],
    "flag_message": "",
    "flags": [],
@@ -213,6 +264,30 @@
      ],
      "sd": null
     },
+    "ci": null,
+    "hr": null
+   },
+   "n_valid": 2,
+   "name": "PD01-CON-S2 Powder Mix (before granulation)",
+   "stats": {
+    "bulk": null,
+    "hcone": 57.5,
+    "t100": null,
+    "t100_n": 0,
+    "tapped": null
+   },
+   "t100_per_run": [
+    null,
+    null
+   ]
+  },
+  {
+   "csv_runs": "Batch,Run,m [g],V0 [mL],Vf [mL],h_total [mm],h_base [mm],d [mm],orifice m [g],orifice t [s],orifice mode,t100 [s/100 g]\nPD01-CON-S2 Granules (L/S=0.3 after granulation),1,72.9,200.0,160.0,,,,,,free,\nPD01-CON-S2 Granules (L/S=0.3 after granulation),2,60.0,150.0,140.0,,,,,,free,\n\nCarr index [%],n,mean,SD (n >= 3),class (Ph. Eur. 2.9.36)\nCarr index [%],2,13.3,,Good\n\nHausner ratio,n,mean,SD (n >= 3),class (Ph. Eur. 2.9.36)\nHausner ratio,2,1.161,,Good\n",
+   "errors": [],
+   "flag_message": "",
+   "flags": [],
+   "metrics": {
+    "aor": null,
     "ci": {
      "class_index": 1,
      "decimals": 1,
@@ -251,10 +326,10 @@
     }
    },
    "n_valid": 2,
-   "name": "PD01-CON-S2 (L/S=0.3)",
+   "name": "PD01-CON-S2 Granules (L/S=0.3 after granulation)",
    "stats": {
     "bulk": 0.38225,
-    "hcone": 57.5,
+    "hcone": null,
     "t100": null,
     "t100_n": 0,
     "tapped": 0.442098
@@ -265,33 +340,12 @@
    ]
   },
   {
-   "csv_runs": "Batch,Run,m [g],V0 [mL],Vf [mL],h_total [mm],h_base [mm],d [mm],orifice m [g],orifice t [s],orifice mode,t100 [s/100 g]\nProduct 3: High-Shear F1 (PVP K30),1,100.5,188.0,152.0,54.0,28.0,100.0,,,free,\nProduct 3: High-Shear F1 (PVP K30),2,100.0,176.0,148.0,54.0,28.0,100.0,,,free,\nProduct 3: High-Shear F1 (PVP K30),3,100.0,182.0,155.0,54.0,28.0,100.0,,,free,\n\nCarr index [%],n,mean,SD (n >= 3),class (Ph. Eur. 2.9.36)\nCarr index [%],3,16.6,2.2,Fair\n\nHausner ratio,n,mean,SD (n >= 3),class (Ph. Eur. 2.9.36)\nHausner ratio,3,1.200,0.033,Fair\n\nAngle of repose [deg],n,mean,SD (n >= 3),class (Ph. Eur. 2.9.36)\nAngle of repose [deg],3,27.5,0.0,Excellent\n",
+   "csv_runs": "Batch,Run,m [g],V0 [mL],Vf [mL],h_total [mm],h_base [mm],d [mm],orifice m [g],orifice t [s],orifice mode,t100 [s/100 g]\nPD01-CAF-F1 Granules (PVP K30 after granulation),1,100.5,188.0,152.0,,,,,,free,\nPD01-CAF-F1 Granules (PVP K30 after granulation),2,100.0,176.0,148.0,,,,,,free,\nPD01-CAF-F1 Granules (PVP K30 after granulation),3,100.0,182.0,155.0,,,,,,free,\n\nCarr index [%],n,mean,SD (n >= 3),class (Ph. Eur. 2.9.36)\nCarr index [%],3,16.6,2.2,Fair\n\nHausner ratio,n,mean,SD (n >= 3),class (Ph. Eur. 2.9.36)\nHausner ratio,3,1.200,0.033,Fair\n",
    "errors": [],
    "flag_message": "",
    "flags": [],
    "metrics": {
-    "aor": {
-     "class_index": 0,
-     "decimals": 1,
-     "mean": 27.474432,
-     "n": 3,
-     "rating": "Excellent",
-     "runs": [
-      {
-       "run": 1,
-       "value": 27.474432
-      },
-      {
-       "run": 2,
-       "value": 27.474432
-      },
-      {
-       "run": 3,
-       "value": 27.474432
-      }
-     ],
-     "sd": 0.0
-    },
+    "aor": null,
     "ci": {
      "class_index": 2,
      "decimals": 1,
@@ -338,10 +392,10 @@
     }
    },
    "n_valid": 3,
-   "name": "Product 3: High-Shear F1 (PVP K30)",
+   "name": "PD01-CAF-F1 Granules (PVP K30 after granulation)",
    "stats": {
     "bulk": 0.550736,
-    "hcone": 26.0,
+    "hcone": null,
     "t100": null,
     "t100_n": 0,
     "tapped": 0.660674
@@ -353,25 +407,12 @@
    ]
   },
   {
-   "csv_runs": "Batch,Run,m [g],V0 [mL],Vf [mL],h_total [mm],h_base [mm],d [mm],orifice m [g],orifice t [s],orifice mode,t100 [s/100 g]\nProduct 3: High-Shear F2 (PVP K90),1,100.0,190.0,153.0,54.0,28.0,100.0,,,free,\n\nCarr index [%],n,mean,SD (n >= 3),class (Ph. Eur. 2.9.36)\nCarr index [%],1,19.5,,Fair\n\nHausner ratio,n,mean,SD (n >= 3),class (Ph. Eur. 2.9.36)\nHausner ratio,1,1.242,,Fair\n\nAngle of repose [deg],n,mean,SD (n >= 3),class (Ph. Eur. 2.9.36)\nAngle of repose [deg],1,27.5,,Excellent\n",
+   "csv_runs": "Batch,Run,m [g],V0 [mL],Vf [mL],h_total [mm],h_base [mm],d [mm],orifice m [g],orifice t [s],orifice mode,t100 [s/100 g]\nPD01-CAF-F2 Granules (PVP K90 after granulation),1,100.0,190.0,153.0,,,,,,free,\n\nCarr index [%],n,mean,SD (n >= 3),class (Ph. Eur. 2.9.36)\nCarr index [%],1,19.5,,Fair\n\nHausner ratio,n,mean,SD (n >= 3),class (Ph. Eur. 2.9.36)\nHausner ratio,1,1.242,,Fair\n",
    "errors": [],
    "flag_message": "",
    "flags": [],
    "metrics": {
-    "aor": {
-     "class_index": 0,
-     "decimals": 1,
-     "mean": 27.474432,
-     "n": 1,
-     "rating": "Excellent",
-     "runs": [
-      {
-       "run": 1,
-       "value": 27.474432
-      }
-     ],
-     "sd": null
-    },
+    "aor": null,
     "ci": {
      "class_index": 2,
      "decimals": 1,
@@ -402,10 +443,10 @@
     }
    },
    "n_valid": 1,
-   "name": "Product 3: High-Shear F2 (PVP K90)",
+   "name": "PD01-CAF-F2 Granules (PVP K90 after granulation)",
    "stats": {
     "bulk": 0.526316,
-    "hcone": 26.0,
+    "hcone": null,
     "t100": null,
     "t100_n": 0,
     "tapped": 0.653595
@@ -424,7 +465,7 @@
   "Very poor",
   "Very, very poor"
  ],
- "csv_summary": "Batch,n,Carr index mean [%],Carr index SD [%],Carr index class,Hausner ratio mean,Hausner ratio SD,Hausner ratio class,Angle of repose mean [deg],Angle of repose SD [deg],Angle of repose class,Bulk density mean [g/mL],Tapped density mean [g/mL],Orifice flow time mean [s/100 g]\nPD01-EFF (Effervescent),4,12.1,5.7,Good,1.141,0.074,Good,27.9,0.5,Excellent,0.7265,0.8284,\nPD01-CON-S1 (L/S=0.1),3,36.1,1.7,Very poor,1.566,0.042,Very poor,50.7,0.8,\"Poor (must agitate, vibrate)\",0.3217,0.5036,\nPD01-CON-S2 (L/S=0.3),2,13.3,,Good,1.161,,Good,49.0,,\"Poor (must agitate, vibrate)\",0.3822,0.4421,\nProduct 3: High-Shear F1 (PVP K30),3,16.6,2.2,Fair,1.200,0.033,Fair,27.5,0.0,Excellent,0.5507,0.6607,\nProduct 3: High-Shear F2 (PVP K90),1,19.5,,Fair,1.242,,Fair,27.5,,Excellent,0.5263,0.6536,\n",
+ "csv_summary": "Batch,n,Carr index mean [%],Carr index SD [%],Carr index class,Hausner ratio mean,Hausner ratio SD,Hausner ratio class,Angle of repose mean [deg],Angle of repose SD [deg],Angle of repose class,Bulk density mean [g/mL],Tapped density mean [g/mL],Orifice flow time mean [s/100 g]\nPD01-EFF Powder Mix (before granulation),4,,,,,,,27.9,0.5,Excellent,,,\nPD01-EFF Granules (after granulation),4,12.1,5.7,Good,1.141,0.074,Good,,,,0.7265,0.8284,\nPD01-CON-S1 Powder Mix (before granulation),3,,,,,,,50.7,0.8,\"Poor (must agitate, vibrate)\",,,\nPD01-CON-S1 Granules (L/S=0.1 after granulation),3,36.1,1.7,Very poor,1.566,0.042,Very poor,,,,0.3217,0.5036,\nPD01-CON-S2 Powder Mix (before granulation),2,,,,,,,49.0,,\"Poor (must agitate, vibrate)\",,,\nPD01-CON-S2 Granules (L/S=0.3 after granulation),2,13.3,,Good,1.161,,Good,,,,0.3822,0.4421,\nPD01-CAF-F1 Granules (PVP K30 after granulation),3,16.6,2.2,Fair,1.200,0.033,Fair,,,,0.5507,0.6607,\nPD01-CAF-F2 Granules (PVP K90 after granulation),1,19.5,,Fair,1.242,,Fair,,,,0.5263,0.6536,\n",
  "ok": true,
  "scale_edges": {
   "aor": [

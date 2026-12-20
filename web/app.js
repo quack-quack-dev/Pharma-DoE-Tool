@@ -164,6 +164,17 @@
     }, 1500);
   }
 
+  // Fetches one of the ready-to-fill CSV template files from the server and downloads it.
+  async function downloadCsvTemplate(templateKey, errorTabKey) {
+    clearError(errorTabKey);
+    try {
+      const data = await postJson("/api/template", { template: templateKey });
+      downloadFile(data.csv_text, data.filename, "text/csv;charset=utf-8");
+    } catch (err) {
+      showError(errorTabKey, err.message || "Could not download CSV template.");
+    }
+  }
+
   // Tells whether the interactive graphs (Plotly.js, graphs/) can be used; otherwise PNG images are shown.
   function interactiveGraphs() {
     return !!(window.G5Graphs && window.G5Graphs.available());
@@ -762,6 +773,9 @@
   function initSieveTab() {
     initSieveReportOptions();
     $("sieve-csv-input").addEventListener("change", handleSieveCsvUpload);
+    $("btn-sieve-template").addEventListener("click", function () {
+      downloadCsvTemplate("sieve", "sieve");
+    });
     $("btn-load-pd01").addEventListener("click", function () {
       loadSieveSample("sieve_pd01");
     });
@@ -1439,6 +1453,9 @@
     }
 
     $("cmp-file-input").addEventListener("change", handleCompareFilesSelected);
+    $("btn-cmp-template").addEventListener("click", function () {
+      downloadCsvTemplate("compare", "compare");
+    });
     $("cmp-file-list").addEventListener("click", handleCompareFileListClick);
     $("btn-cmp-clear").addEventListener("click", clearCompare);
     $("btn-cmp-demo").addEventListener("click", loadCompareDemo);
@@ -1553,11 +1570,11 @@
     };
   }
 
-  // Returns the columns of the run table for the chosen test: { keys, heads, calcHead }.
+  // Returns the columns of the run table for a given test: { keys, heads, calcHead }.
   // In a constant mode of the orifice test only the value that differs from run to run is a column.
-  function flowTestColumns(batch) {
-    const test = FLOW_TESTS[flowState.test];
-    const constantMode = flowState.test === "orifice" && ORIFICE_CONSTANT_MODES[batch.orifice_mode];
+  function flowTestColumnsFor(batch, testKey) {
+    const test = FLOW_TESTS[testKey];
+    const constantMode = testKey === "orifice" && ORIFICE_CONSTANT_MODES[batch.orifice_mode];
     if (!constantMode) {
       return test;
     }
@@ -1566,6 +1583,39 @@
       heads: [test.heads[constantMode.column]],
       calcHead: test.calcHead
     };
+  }
+
+  // Returns the columns of the run table for the chosen test.
+  function flowTestColumns(batch) {
+    return flowTestColumnsFor(batch, flowState.test);
+  }
+
+  // True when at least one run of the batch has a non-empty input cell for the given test.
+  function batchHasTestInputs(batch, testKey) {
+    if (!batch || !Array.isArray(batch.runs)) {
+      return false;
+    }
+    const activeKeys = flowTestColumnsFor(batch, testKey).keys;
+    return batch.runs.some(function (run) {
+      return activeKeys.some(function (key) {
+        return String(run[key] == null ? "" : run[key]).trim() !== "";
+      });
+    });
+  }
+
+  // If the batch has no measurements in the currently shown test (for example a pre-granulation
+  // powder mix with angle of repose only), switch automatically to the first test that has inputs.
+  function selectMeasuredFlowTest(batch) {
+    if (batchHasTestInputs(batch, flowState.test)) {
+      return;
+    }
+    const testOrder = ["density", "angle", "orifice"];
+    for (let i = 0; i < testOrder.length; i++) {
+      if (batchHasTestInputs(batch, testOrder[i])) {
+        flowState.test = testOrder[i];
+        return;
+      }
+    }
   }
 
   // Returns the batch that is shown at the moment.
@@ -1962,6 +2012,7 @@
     }
     flowState.selectedIndex = 0;
     flowState.result = null;
+    selectMeasuredFlowTest(currentFlowBatch());
     renderFlowBatchChips();
     renderFlowRuns();
     await recalculateFlow(errorKey);
@@ -2076,6 +2127,7 @@
       flowState.selectedIndex = flowState.batches.length - 1;
     } else {
       flowState.selectedIndex = Number(button.getAttribute("data-batch"));
+      selectMeasuredFlowTest(currentFlowBatch());
     }
     renderFlowBatchChips();
     renderFlowRuns();
@@ -2088,6 +2140,11 @@
       runFlowAction(event.currentTarget, "fl-loading-tools", loadFlowExample);
     });
     $("fl-csv-input").addEventListener("change", handleFlowCsvUpload);
+    $("fl-btn-template").addEventListener("click", function (event) {
+      runFlowAction(event.currentTarget, "fl-loading-tools", function () {
+        return downloadCsvTemplate("flowability", "flowability");
+      });
+    });
     $("fl-btn-export-all").addEventListener("click", function (event) {
       runFlowAction(event.currentTarget, "fl-loading-tools", function () {
         return exportFlowCsv(true);

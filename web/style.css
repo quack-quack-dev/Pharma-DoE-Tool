@@ -348,6 +348,88 @@ body {
   margin-top: 16px;
 }
 
+/* Collapsible CSV template & column guide directly below upload toolbars */
+.csv-guide {
+  margin: -6px 0 16px;
+  padding: 8px 12px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+
+.fl-tools ~ .csv-guide {
+  margin: 12px 0 0;
+}
+
+.csv-guide summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--text-secondary);
+  user-select: none;
+}
+
+.csv-guide summary:hover {
+  color: var(--primary);
+}
+
+.csv-guide summary code,
+.csv-guide-body code {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  padding: 1px 5px;
+  background: var(--surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 4px;
+  color: var(--text);
+}
+
+.csv-guide-body {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.csv-guide-note {
+  margin: 0 0 8px;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
+.csv-spec-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+  background: var(--surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 4px;
+}
+
+.csv-spec-table th,
+.csv-spec-table td {
+  padding: 6px 9px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.csv-spec-table tr:last-child td {
+  border-bottom: none;
+}
+
+.csv-spec-table th {
+  background: var(--surface-inset);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.csv-spec-table td:nth-child(2) {
+  white-space: nowrap;
+}
+
 .btn {
   display: inline-flex;
   align-items: center;

@@ -37,8 +37,19 @@ def test_flowability_sample_can_be_imported():
     sample = call("/api/sample", {"sample": "flowability_batch"})
     assert "rows" not in sample
     batches = call("/api/flowability_import", {"text": sample["csv_text"]})["batches"]
-    assert len(batches) == 5
-    assert sum(len(batch["runs"]) for batch in batches) == 13
+    assert len(batches) == 8
+    assert sum(len(batch["runs"]) for batch in batches) == 22
+    evaluated = call("/api/flowability", {"batches": batches})["batches"]
+    for batch in evaluated:
+        assert batch["errors"] == []
+        if "before granulation" in batch["name"]:
+            assert batch["metrics"]["aor"] is not None
+            assert batch["metrics"]["ci"] is None
+            assert batch["metrics"]["hr"] is None
+        else:
+            assert batch["metrics"]["ci"] is not None
+            assert batch["metrics"]["hr"] is not None
+            assert batch["metrics"]["aor"] is None
 
 
 @pytest.mark.parametrize("sample, file_name", SAMPLES)
@@ -65,3 +76,51 @@ def test_sample_is_read_from_the_sample_data_folder(monkeypatch, tmp_path):
 def test_unknown_or_missing_sample_name_is_refused(payload, message):
     with pytest.raises(ValueError, match=message):
         call("/api/sample", payload)
+
+
+TEMPLATES = [
+    ("sieve", "template_sieve.csv"),
+    ("compare", "template_sieve_comparison.csv"),
+    ("flowability", "template_flowability.csv"),
+]
+
+
+@pytest.mark.parametrize("template, file_name", TEMPLATES)
+def test_template_answer_equals_the_file_content(template, file_name):
+    result = call("/api/template", {"template": template})
+    assert result["ok"] is True
+    assert result["template"] == template
+    assert result["filename"] == file_name
+    assert result["csv_text"] == sample_text(file_name)
+    assert "\r" not in result["csv_text"]
+
+
+def test_templates_upload_cleanly_without_errors_or_warnings():
+    sieve_tpl = call("/api/template", {"template": "sieve"})["csv_text"]
+    parsed_sieve = call("/api/read_sieve_csv", {"text": sieve_tpl})
+    assert parsed_sieve["warnings"] == []
+    assert parsed_sieve["initial_mass"] == "65.5"
+    assert parsed_sieve["formulation"]["batch_id"] == "PD01-CON-S2"
+    assert call("/api/sieve", {"rows": parsed_sieve["rows"], "x_max_um": parsed_sieve["x_max_um"]})["ok"] is True
+
+    compare_tpl = call("/api/template", {"template": "compare"})
+    compared = call("/api/compare", {"files": [{"name": compare_tpl["filename"], "text": compare_tpl["csv_text"]}]})
+    assert compared["ok"] is True
+    assert compared["warnings"] == []
+
+    flow_tpl = call("/api/template", {"template": "flowability"})["csv_text"]
+    flow_batches = call("/api/flowability_import", {"text": flow_tpl})["batches"]
+    assert len(flow_batches) == 2
+    evaluated_flow = call("/api/flowability", {"batches": flow_batches})["batches"]
+    assert all(batch["errors"] == [] for batch in evaluated_flow)
+
+
+@pytest.mark.parametrize("payload, message", [
+    ({"template": "no_such_template"}, "Unknown template 'no_such_template'"),
+    ({"template": ""}, "non-empty string"),
+    ({"template": 7}, "non-empty string"),
+    ({}, "Missing required input field: template"),
+])
+def test_unknown_or_missing_template_name_is_refused(payload, message):
+    with pytest.raises(ValueError, match=message):
+        call("/api/template", payload)
