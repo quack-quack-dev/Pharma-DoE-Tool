@@ -3,8 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Offline powder characterization tool for analytical sieving, multi-batch sieve comparison, and pharmacopoeial flowability evaluation (HHU Düsseldorf).">
   <title>Group 5 — Powder Characterization Tool</title>
-  <!-- An empty icon, so the browser does not ask the server for a favicon that does not exist -->
+  <!-- Empty data icon prevents unnecessary /favicon.ico requests to the local server -->
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="/style.css">
   <link rel="stylesheet" href="/graphs.css">
@@ -19,9 +20,9 @@
       <div class="header-actions">
         <span class="status-pill" aria-label="Application status">
           <span class="status-dot" aria-hidden="true"></span>
-          Offline Local Mode
+          127.0.0.1 &middot; Offline local
         </span>
-        <button type="button" id="btn-quit" class="btn btn-danger-outline">Quit Server</button>
+        <button type="button" id="btn-quit" class="btn btn-danger-outline">Quit server</button>
       </div>
     </div>
   </header>
@@ -29,13 +30,13 @@
   <main class="container">
     <nav class="tab-bar" role="tablist" aria-label="Powder characterization modules">
       <button type="button" class="tab-btn active" role="tab" id="tab-btn-sieve" aria-selected="true" aria-controls="panel-sieve" data-tab="sieve">
-        Sieve Analysis
+        Sieve analysis
       </button>
       <button type="button" class="tab-btn" role="tab" id="tab-btn-compare" aria-selected="false" aria-controls="panel-compare" data-tab="compare">
-        Sieve Comparison
+        Sieve comparison
       </button>
       <button type="button" class="tab-btn" role="tab" id="tab-btn-flowability" aria-selected="false" aria-controls="panel-flowability" data-tab="flowability">
-        Flowability Calculations
+        Flowability calculations
       </button>
     </nav>
 
@@ -46,32 +47,30 @@
       <div class="card">
         <div class="card-header">
           <div>
-            <h2>Particle Size Distribution by Sieving</h2>
-            <p class="card-desc">Enter sieve weights from largest mesh aperture (top sieve) down to the pan (0 &micro;m), or upload a CSV file.</p>
+            <h2>Particle size distribution by sieving</h2>
+            <p class="card-desc">Enter sieve weights from coarsest mesh aperture (top sieve) down to the collection pan (0 &micro;m), or upload a CSV file.</p>
           </div>
         </div>
 
-        <div id="error-sieve" class="alert alert-error hidden" role="alert"></div>
-
         <div class="toolbar">
           <label class="btn btn-secondary file-label">
-            Upload Sieve CSV
+            Upload sieve CSV
             <input type="file" id="sieve-csv-input" accept=".csv,text/csv" hidden>
           </label>
-          <button type="button" id="btn-load-pd01" class="btn btn-secondary">Load PD01 Sample</button>
-          <button type="button" id="btn-load-ref" class="btn btn-secondary">Load Reference Sample</button>
-          <button type="button" id="btn-add-sieve-row" class="btn btn-accent-outline">+ Add Sieve Row</button>
+          <button type="button" id="btn-load-pd01" class="btn btn-secondary">Load PD01 sample</button>
+          <button type="button" id="btn-load-ref" class="btn btn-secondary">Load reference sample</button>
+          <button type="button" id="btn-add-sieve-row" class="btn btn-secondary">+ Add sieve row</button>
         </div>
 
         <div class="form-grid form-grid-2">
           <div class="form-field">
-            <label for="sieve-xmax">Upper Size Limit x<sub>max</sub> [&micro;m]</label>
+            <label for="sieve-xmax">Upper size limit x<sub>max</sub> / &micro;m</label>
             <input type="text" id="sieve-xmax" inputmode="decimal" value="2000" placeholder="e.g. 2000">
             <span class="field-hint">Assumed upper bound above top sieve (must exceed largest mesh size).</span>
             <span id="sieve-xmax-note" class="field-hint hidden"></span>
           </div>
           <div class="form-field">
-            <label for="sieve-interp">Quantile Interpolation Mode</label>
+            <label for="sieve-interp">Quantile interpolation mode</label>
             <select id="sieve-interp">
               <option value="linear" selected>Linear (Ph. Eur. 2.9.38)</option>
               <option value="log">Logarithmic (ISO 9276-1)</option>
@@ -85,9 +84,9 @@
             <thead>
               <tr>
                 <th>Sieve</th>
-                <th>Mesh Size [&micro;m]</th>
-                <th>Empty Sieve [g]</th>
-                <th>Sieve + Residue [g]</th>
+                <th>Mesh size / &micro;m</th>
+                <th>Empty sieve / g</th>
+                <th>Sieve + residue / g</th>
                 <th class="col-action">Action</th>
               </tr>
             </thead>
@@ -95,16 +94,20 @@
           </table>
         </div>
 
+        <!-- Placed directly above the action button so errors stay visible on laptop screens -->
+        <div id="error-sieve" class="alert alert-error action-error hidden" role="alert"></div>
+
         <div class="action-bar">
-          <button type="button" id="btn-calc-sieve" class="btn btn-primary">Calculate Sieve Analysis</button>
+          <button type="button" id="btn-calc-sieve" class="btn btn-primary">Calculate sieve analysis</button>
+          <span id="sieve-loading" class="field-hint hidden" role="status">Loading ...</span>
         </div>
       </div>
 
       <div class="card">
-        <h3>Report Options <span class="opt-tag">optional</span></h3>
+        <h3>Report options <span class="opt-tag">optional</span></h3>
         <div class="form-grid form-grid-2">
           <div class="form-field">
-            <label for="sieve-initial">Initial Sample Mass [g]</label>
+            <label for="sieve-initial">Initial sample mass / g</label>
             <input type="text" id="sieve-initial" inputmode="decimal" placeholder="e.g. 100.0">
             <span class="field-hint">Enables powder retained vs. lost balance and Ph. Eur. 2.9.38 (&le; 5 % loss) check.</span>
           </div>
@@ -142,39 +145,39 @@
 
         <div class="kpi-grid kpi-grid-6">
           <div class="kpi-card">
-            <span class="kpi-label">D10 [&micro;m]</span>
-            <span class="kpi-value" id="sieve-ans-d10">&mdash;</span>
+            <span class="kpi-label">D10 / &micro;m</span>
+            <span class="kpi-value" id="sieve-ans-d10">N/A</span>
           </div>
           <div class="kpi-card kpi-highlight">
-            <span class="kpi-label">D50 (Median) [&micro;m]</span>
-            <span class="kpi-value" id="sieve-ans-d50">&mdash;</span>
+            <span class="kpi-label">D50 (median) / &micro;m</span>
+            <span class="kpi-value" id="sieve-ans-d50">N/A</span>
           </div>
           <div class="kpi-card">
-            <span class="kpi-label">D90 [&micro;m]</span>
-            <span class="kpi-value" id="sieve-ans-d90">&mdash;</span>
+            <span class="kpi-label">D90 / &micro;m</span>
+            <span class="kpi-value" id="sieve-ans-d90">N/A</span>
           </div>
           <div class="kpi-card">
-            <span class="kpi-label">Span (D90 &minus; D10) [&micro;m]</span>
-            <span class="kpi-value" id="sieve-ans-span">&mdash;</span>
+            <span class="kpi-label">Span (D90 &minus; D10) / &micro;m</span>
+            <span class="kpi-value" id="sieve-ans-span">N/A</span>
           </div>
           <div class="kpi-card">
-            <span class="kpi-label">Relative Span [-]</span>
-            <span class="kpi-value" id="sieve-ans-relspan">&mdash;</span>
+            <span class="kpi-label">Relative span / &ndash;</span>
+            <span class="kpi-value" id="sieve-ans-relspan">N/A</span>
           </div>
           <div class="kpi-card">
-            <span class="kpi-label">Total Retained Mass [g]</span>
-            <span class="kpi-value" id="sieve-ans-mass">&mdash;</span>
+            <span class="kpi-label">Total retained mass / g</span>
+            <span class="kpi-value" id="sieve-ans-mass">N/A</span>
           </div>
         </div>
 
         <div class="charts-grid" id="sieve-charts">
           <div class="card chart-card">
-            <h3>Cumulative Undersize Distribution Q<sub>3</sub></h3>
+            <h3>Cumulative undersize distribution Q<sub>3</sub></h3>
             <img id="sieve-chart-q3" class="chart-img" alt="Cumulative undersize particle size distribution Q3 plot">
             <div id="sieve-graph-q3" class="g5g-slot hidden"></div>
           </div>
           <div class="card chart-card">
-            <h3>Density Size Distribution q<sub>3</sub></h3>
+            <h3>Density size distribution q<sub>3</sub></h3>
             <img id="sieve-chart-density" class="chart-img" alt="Density particle size distribution q3 histogram">
             <div id="sieve-graph-density" class="g5g-slot hidden"></div>
           </div>
@@ -183,7 +186,7 @@
         <div id="sieve-extras" class="hidden"></div>
 
         <div class="card">
-          <h3 id="sieve-summary-title">Sieve Analysis Summary Table</h3>
+          <h3 id="sieve-summary-title">Sieve analysis summary table</h3>
           <div class="table-scroll">
             <table class="data-table" id="sieve-summary-table">
               <thead id="sieve-summary-head"></thead>
@@ -193,8 +196,13 @@
         </div>
       </div>
 
-      <details class="card media-card" open>
-        <summary class="media-summary">Experiment Guide &mdash; Analytical Sieving</summary>
+      <div class="tab-sources">
+        <p class="field-hint">Source: Ph. Eur. 2.9.38 (Particle-size distribution estimation by analytical sieving; &le; 5 % mass loss check).</p>
+        <p class="field-hint">Source: ISO 9276-1 (Representation of results of particle size analysis &mdash; cumulative Q<sub>3</sub> and density q<sub>3</sub> distributions).</p>
+      </div>
+
+      <details class="card media-card">
+        <summary class="media-summary">Experiment guide</summary>
         <div class="media-body" id="media-slot-sieve">
           <p class="media-empty">Loading experiment media&hellip;</p>
         </div>
@@ -208,29 +216,27 @@
       <div class="card">
         <div class="card-header">
           <div>
-            <h2>Multi-Batch Sieve Comparison</h2>
-            <p class="card-desc">Upload several sieve CSV files (columns <code>mesh_um, empty_g, full_g</code>; optional: <code>initial_mass_g</code>; flowability <code>powder_mass_g, v0_ml, vf_ml</code> (Carr/Hausner) and <code>aor_height_mm, aor_diameter_mm</code> (angle of repose); formulation columns such as <code>formulation</code>, <code>binder</code>) to compare batches in one graph or individually.</p>
+            <h2>Multi-batch sieve comparison</h2>
+            <p class="card-desc">Upload 1 to 10 sieve CSV files (columns <code>mesh_um, empty_g, full_g</code>; optional: <code>initial_mass_g</code>, flowability <code>powder_mass_g, v0_ml, vf_ml</code> and <code>aor_height_mm, aor_diameter_mm</code>, and formulation details such as <code>formulation</code>, <code>binder</code>) to compare batches in one graph or individually.</p>
           </div>
         </div>
-        <div id="error-compare" class="alert alert-error hidden" role="alert"></div>
-        <div id="status-compare" class="alert alert-info hidden" role="status"></div>
         <div class="toolbar">
           <label class="btn btn-secondary file-label">
-            Upload Sieve CSV Files
+            Upload sieve CSV files
             <input type="file" id="cmp-file-input" accept=".csv,text/csv" multiple hidden>
           </label>
-          <button type="button" id="btn-cmp-demo" class="btn btn-secondary">Load PD01 + Reference Samples</button>
-          <button type="button" id="btn-cmp-clear" class="btn btn-accent-outline">Clear List</button>
+          <button type="button" id="btn-cmp-demo" class="btn btn-secondary">Load PD01 + reference samples</button>
+          <button type="button" id="btn-cmp-clear" class="btn btn-secondary">Clear list</button>
         </div>
         <ul id="cmp-file-list" class="cmp-list"></ul>
         <div class="form-grid form-grid-2">
           <div class="form-field">
-            <label for="cmp-xmax">Upper Size Limit x<sub>max</sub> [&micro;m]</label>
+            <label for="cmp-xmax">Upper size limit x<sub>max</sub> / &micro;m</label>
             <input type="text" id="cmp-xmax" inputmode="decimal" value="2000" placeholder="e.g. 2000">
             <span class="field-hint">Assumed upper bound above top sieve (must exceed largest mesh size).</span>
           </div>
           <div class="form-field">
-            <label for="cmp-interp">Quantile Interpolation Mode</label>
+            <label for="cmp-interp">Quantile interpolation mode</label>
             <select id="cmp-interp">
               <option value="linear" selected>Linear (Ph. Eur. 2.9.38)</option>
               <option value="log">Logarithmic (ISO 9276-1)</option>
@@ -239,25 +245,35 @@
           </div>
         </div>
         <div id="cmp-limits-slot"></div>
+        <div id="error-compare" class="alert alert-error action-error hidden" role="alert"></div>
+        <div id="status-compare" class="alert alert-info action-error hidden" role="status"></div>
         <div class="action-bar">
-          <button type="button" id="btn-cmp-run" class="btn btn-primary">Compare / Plot Batches</button>
+          <button type="button" id="btn-cmp-run" class="btn btn-primary">Compare batches</button>
+          <span id="cmp-loading" class="field-hint hidden" role="status">Loading ...</span>
         </div>
       </div>
 
       <div id="results-compare" class="results-block hidden">
+        <div id="warnings-compare" class="alert alert-warn hidden" role="status"></div>
+
         <div class="download-bar">
-          <div class="seg-toggle" role="group" aria-label="Plot display mode">
-            <button type="button" id="cmp-mode-combined" class="active">All batches in one graph</button>
-            <button type="button" id="cmp-mode-individual">Show individually</button>
+          <div class="download-bar-controls">
+            <div class="seg-toggle" role="group" aria-label="Plot display mode">
+              <button type="button" id="cmp-mode-combined" class="active">All batches in one graph</button>
+              <button type="button" id="cmp-mode-individual">Show individually</button>
+            </div>
+            <div class="seg-toggle" id="cmp-hist-toggle" role="group" aria-label="Histogram type">
+              <button type="button" id="cmp-hist-grouped" class="active">Grouped bars</button>
+              <button type="button" id="cmp-hist-panels">One panel per batch</button>
+            </div>
           </div>
-          <div class="seg-toggle" id="cmp-hist-toggle" role="group" aria-label="Histogram type">
-            <button type="button" id="cmp-hist-grouped" class="active">Histogram: grouped bars</button>
-            <button type="button" id="cmp-hist-panels">Histogram: one panel per batch</button>
+          <div class="download-bar-actions">
+            <button type="button" id="btn-cmp-zip-custom" class="btn btn-secondary hidden" title="Adds your customized interactive graphs (PNG + SVG) to the report ZIP">ZIP incl. customized graphs</button>
+            <button type="button" id="btn-cmp-zip" class="btn btn-download">Download all graphs (ZIP)</button>
           </div>
-          <button type="button" id="btn-cmp-zip" class="btn btn-download">&#11015; Download All Graphs (ZIP)</button>
-          <button type="button" id="btn-cmp-zip-custom" class="btn btn-secondary hidden" title="Adds your customized interactive graphs (PNG + SVG) to the report ZIP">&#11015; ZIP incl. customized graphs</button>
-          <span class="field-hint">Every graph is also downloadable on its own below. Files are compared automatically after upload. Interactive graphs: use &ldquo;Edit Graph&rdquo; to customize and &ldquo;Export&rdquo; for PNG/SVG/PDF/HTML/CSV/JSON.</span>
+          <span class="field-hint">Files are compared automatically after upload. Use &ldquo;Edit Graph&rdquo; on any chart to customize styles and &ldquo;Export&rdquo; for single PNG, SVG, PDF, HTML, CSV, or JSON files.</span>
         </div>
+
         <div class="card hidden" id="cmp-ref-card">
           <h3>Reference batch</h3>
           <div class="form-grid form-grid-2">
@@ -280,7 +296,7 @@
         <div id="cmp-combined" class="charts-grid"></div>
         <div id="cmp-individual" class="hidden"></div>
         <div class="card">
-          <h3>Batch Comparison Table</h3>
+          <h3>Batch comparison table</h3>
           <div class="table-scroll">
             <table class="data-table">
               <thead id="cmp-table-head"></thead>
@@ -289,6 +305,17 @@
           </div>
         </div>
       </div>
+
+      <div class="tab-sources">
+        <p class="field-hint">Source: Ph. Eur. 2.9.38 &amp; ISO 9276-1 (Analytical sieving, Q<sub>3</sub> / q<sub>3</sub> distributions); Ph. Eur. 2.9.34 &amp; 2.9.36 (Optional batch density, Carr index, Hausner ratio, and angle of repose columns).</p>
+      </div>
+
+      <details class="card media-card">
+        <summary class="media-summary">Experiment guide</summary>
+        <div class="media-body" id="media-slot-compare">
+          <p class="media-empty">Loading experiment media&hellip;</p>
+        </div>
+      </details>
     </section>
 
     <!-- =================================================================== -->
@@ -404,13 +431,13 @@
   </main>
 
   <footer class="app-footer">
-    <p>Group 5 &mdash; Powder Characterization Tool &middot; Offline Local Execution (127.0.0.1) &middot; Ph. Eur. 2.9.16, 2.9.34, 2.9.36, 2.9.38 &amp; ISO 9276-1</p>
+    <p>Group 5 &mdash; Powder Characterization Tool &middot; Offline local execution (127.0.0.1) &middot; Ph. Eur. 2.9.16, 2.9.34, 2.9.36, 2.9.38 &amp; ISO 9276-1</p>
   </footer>
 
   <div id="quit-overlay" class="quit-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="quit-title">
     <div class="quit-modal">
       <div class="quit-icon" aria-hidden="true">&#10003;</div>
-      <h2 id="quit-title">Local Server Stopped</h2>
+      <h2 id="quit-title">Local server stopped</h2>
       <p>The offline Powder Characterization Tool server has shut down cleanly.</p>
       <p class="quit-sub">You may now close this browser tab safely.</p>
     </div>

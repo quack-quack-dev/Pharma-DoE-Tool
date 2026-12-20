@@ -46,6 +46,7 @@
     }
     errorBox.textContent = message;
     errorBox.classList.remove("hidden");
+    errorBox.scrollIntoView({ block: "nearest" });
   }
 
   // Empties and hides the error box of one tab.
@@ -253,11 +254,11 @@
 
   // Acceptance limits of this tab: [key sent to the server, label shown to the user].
   const LIMIT_DEFS_SIEVE = [
-    ["d10", "D10 [µm]"],
-    ["d50", "D50 [µm]"],
-    ["d90", "D90 [µm]"],
-    ["relative_span", "Relative span [-]"],
-    ["recovery_pct", "Recovery [%]"]
+    ["d10", "D10 / µm"],
+    ["d50", "D50 / µm"],
+    ["d90", "D90 / µm"],
+    ["relative_span", "Relative span / –"],
+    ["recovery_pct", "Recovery / %"]
   ];
   // Formulation fields under "Report Options": [id of the input field, name sent to the server].
   const FORMULATION_FIELDS = [
@@ -373,6 +374,12 @@
         throw new Error("Sample returned no sieve rows.");
       }
       setSieveTableRows(data.rows);
+      $("sieve-xmax-note").classList.add("hidden");
+      if (interactiveGraphs()) {
+        window.G5Graphs.unmountWithin($("results-sieve"));
+      }
+      $("results-sieve").classList.add("hidden");
+      $("sieve-extras").classList.add("hidden");
     } catch (err) {
       showError("sieve", err.message || "Could not load sample data.");
     }
@@ -511,9 +518,9 @@
     window.G5Graphs.mount($("sieve-graph-density"), specs[1]);
   }
 
-  // Returns the value, or a dash if the server sent no value.
+  // Returns the value, or "N/A" if the server sent no value.
   function valueOrDash(value) {
-    return value != null ? value : "—";
+    return value != null ? value : "N/A";
   }
 
   // Writes the main results (D10, D50, D90, span, relative span, mass) into the result boxes.
@@ -542,7 +549,13 @@
   async function calculateSieve() {
     clearError("sieve");
     const calcButton = $("btn-calc-sieve");
+    const loadingEl = $("sieve-loading");
     calcButton.disabled = true;
+    const loadingTimer = setTimeout(function () {
+      if (loadingEl) {
+        loadingEl.classList.remove("hidden");
+      }
+    }, 300);
     try {
       const payload = {
         rows: collectSieveRows(),
@@ -555,7 +568,7 @@
       showInterpolationNote(data.interpolation_note);
       renderSieveCharts(data);
 
-      $("sieve-summary-title").textContent = data.table_title || "Sieve Analysis Summary Table";
+      $("sieve-summary-title").textContent = data.table_title || "Sieve analysis summary table";
       renderDataTable(
         "sieve-summary-head",
         "sieve-summary-body",
@@ -573,6 +586,10 @@
       }
       showError("sieve", err.message || "Sieve calculation failed.");
     } finally {
+      clearTimeout(loadingTimer);
+      if (loadingEl) {
+        loadingEl.classList.add("hidden");
+      }
       calcButton.disabled = false;
     }
   }
@@ -613,14 +630,16 @@
       customZipButton =
         '<button type="button" class="btn btn-secondary" id="btn-sieve-zip-custom" ' +
         'title="Adds the customized interactive graphs (PNG + SVG) to the report ZIP">' +
-        "&#11015; ZIP incl. customized graphs</button>";
+        "ZIP incl. customized graphs</button>";
     }
     return (
       '<div class="download-bar">' +
-      '<button type="button" class="btn btn-download" id="btn-sieve-zip">' +
-      "&#11015; Download Plots + Metadata (ZIP)</button>" +
+      '<div class="download-bar-controls"><span class="field-hint">Report archive includes both plots as PNG with metadata footers, plus metadata.txt.</span></div>' +
+      '<div class="download-bar-actions">' +
       customZipButton +
-      '<span class="field-hint">Both plots as PNG with a metadata footer, plus metadata.txt.</span></div>'
+      '<button type="button" class="btn btn-download" id="btn-sieve-zip">' +
+      "Download plots + metadata (ZIP)</button>" +
+      "</div></div>"
     );
   }
 
@@ -650,8 +669,8 @@
       lostBar +
       "</div>" +
       '<div class="table-scroll"><table class="data-table"><thead><tr>' +
-      "<th>Initial mass [g]</th><th>Retained [g]</th><th>Lost [g]</th><th>Recovery [%]</th>" +
-      "<th>Ph. Eur. 2.9.38 Loss Check (&le; 5 %)</th>" +
+      "<th>Initial mass / g</th><th>Retained / g</th><th>Lost / g</th><th>Recovery / %</th>" +
+      "<th>Ph. Eur. 2.9.38 loss check (&le; 5 %)</th>" +
       "</tr></thead><tbody><tr>" +
       "<td>" + balance.initial.toFixed(2) + "</td>" +
       "<td>" + balance.retained.toFixed(2) + "</td>" +
@@ -668,21 +687,21 @@
     return html;
   }
 
-  // Builds the card "Powder Retained vs. Lost" (needs the initial sample mass for the full picture).
+  // Builds the card "Powder retained vs. lost" (needs the initial sample mass for the full picture).
   function powderBalanceCardHtml(balance) {
-    let html = '<div class="card"><h3>Powder Retained vs. Lost</h3>';
+    let html = '<div class="card"><h3>Powder retained vs. lost</h3>';
     if (balance.initial != null) {
       html += powderBalanceDetailsHtml(balance);
     } else {
       html += '<p class="card-desc">Retained powder: <strong>' + Number(balance.retained || 0).toFixed(2) +
-        " g</strong>. Enter the initial sample mass under &ldquo;Report Options&rdquo; and calculate again " +
-        "to see how much powder was lost.</p>";
+        " g</strong>. Enter the initial sample mass under &ldquo;Report options&rdquo; and calculate again " +
+        "to evaluate sieving mass loss.</p>";
     }
     html += "</div>";
     return html;
   }
 
-  // Builds the card "Limit Check" with an empty table (filled afterwards); empty text if no limits were set.
+  // Builds the card "Limit check" with an empty table (filled afterwards); empty text if no limits were set.
   function limitCheckCardHtml(data) {
     if (!(data.limit_rows && data.limit_rows.length)) {
       return "";
@@ -694,7 +713,7 @@
       badgeClass = "badge-poor";
     }
     return (
-      '<div class="card"><h3>Limit Check <span class="badge ' + badgeClass + '">' + escapeHtml(data.overall) +
+      '<div class="card"><h3>Limit check <span class="badge ' + badgeClass + '">' + escapeHtml(data.overall) +
       "</span></h3>" +
       '<div class="table-scroll"><table class="data-table"><thead id="sieve-lim-head"></thead>' +
       '<tbody id="sieve-lim-body"></tbody></table></div></div>'
@@ -707,7 +726,7 @@
       sieveDownloadBarHtml() +
       powderBalanceCardHtml(data.balance || {}) +
       limitCheckCardHtml(data) +
-      '<div class="card"><h3>Plot Metadata</h3><pre class="meta-pre">' +
+      '<div class="card"><h3>Plot metadata</h3><pre class="meta-pre">' +
       escapeHtml((data.meta_lines || []).join("\n")) + "</pre></div>";
 
     const extras = $("sieve-extras");
@@ -761,9 +780,9 @@
 
   // Acceptance limits of this tab: the sieve limits plus three flowability limits.
   const LIMIT_DEFS_COMPARE = LIMIT_DEFS_SIEVE.concat([
-    ["carr", "Carr index [%]"],
-    ["hausner", "Hausner ratio [-]"],
-    ["aor", "Angle of repose [°]"]
+    ["carr", "Carr index / %"],
+    ["hausner", "Hausner ratio / –"],
+    ["aor", "Angle of repose / °"]
   ]);
   const MAX_COMPARE_FILES = 10;   // same limit as MAX_BATCH_FILES on the server
   let compareFiles = [];          // uploaded files: { name, text }
@@ -883,15 +902,15 @@
 
   /* ----- reference batch (Delta D-values, Delta Q3 difference graph) ----- */
 
-  // Formats a number with a fixed count of decimals; a dash if it is not a usable number.
+  // Formats a number with a fixed count of decimals; "N/A" if it is not a usable number.
   function formatNumber(value, decimals) {
-    return typeof value === "number" && isFinite(value) ? value.toFixed(decimals) : "—";
+    return typeof value === "number" && isFinite(value) ? value.toFixed(decimals) : "N/A";
   }
 
-  // Formats a difference with its sign in front (+, − or ± for zero); a dash if it is not a usable number.
+  // Formats a difference with its sign in front (+, − or ± for zero); "N/A" if it is not a usable number.
   function formatSigned(value, decimals) {
     if (!(typeof value === "number" && isFinite(value))) {
-      return "—";
+      return "N/A";
     }
     // A difference that would be displayed as 0 counts as exactly 0.
     const rounded = Math.abs(value) < 0.5 * Math.pow(10, -decimals) ? 0 : value;
@@ -944,14 +963,14 @@
       return tableRowHtml([
         "<strong>" + name + "</strong> (reference)",
         formatNumber(quantiles.D10.value, 1),
-        "&mdash;",
+        "&ndash;",
         formatNumber(quantiles.D50.value, 1),
-        "&mdash;",
-        "&mdash;",
+        "&ndash;",
+        "&ndash;",
         formatNumber(quantiles.D90.value, 1),
-        "&mdash;",
-        "&mdash;",
-        "&mdash;",
+        "&ndash;",
+        "&ndash;",
+        "&ndash;",
         "Reference"
       ]);
     }
@@ -966,7 +985,7 @@
     }
     const largestDifference = result.max_abs
       ? formatSigned(result.max_abs.dq3, 1) + " pp at " + formatNumber(result.max_abs.x, 0) + " &micro;m"
-      : "&mdash;";
+      : "N/A";
     return tableRowHtml([
       name,
       formatNumber(quantiles.D10.value, 1),
@@ -1002,14 +1021,14 @@
     });
     $("cmp-ref-head").innerHTML = "<tr><th>" + [
       "Batch",
-      "D10 [&micro;m]",
-      "&Delta;D10 [&micro;m]",
-      "D50 [&micro;m]",
-      "&Delta;D50 [&micro;m]",
-      "&Delta;D50 [%]",
-      "D90 [&micro;m]",
-      "&Delta;D90 [&micro;m]",
-      "&Delta;Span [&micro;m]",
+      "D10 / &micro;m",
+      "&Delta;D10 / &micro;m",
+      "D50 / &micro;m",
+      "&Delta;D50 / &micro;m",
+      "&Delta;D50 / %",
+      "D90 / &micro;m",
+      "&Delta;D90 / &micro;m",
+      "&Delta;Span / &micro;m",
       "Largest |&Delta;Q<sub>3</sub>| (measured range)",
       "Interpretation"
     ].join("</th><th>") + "</th></tr>";
@@ -1211,7 +1230,7 @@
       (detail.note ? '<div class="alert alert-info">' + escapeHtml(detail.note) + "</div>" : "") +
       '<div class="kpi-grid kpi-grid-6">' + kpis + "</div>" +
       '<div class="charts-grid' + (interactive ? " g5-interactive" : "") + '">' + charts + "</div>" +
-      '<div class="card"><h3>Sieve Analysis Summary Table</h3><div class="table-scroll">' +
+      '<div class="card"><h3>Sieve analysis summary table</h3><div class="table-scroll">' +
       '<table class="data-table"><thead>' + head + "</thead><tbody>" + body + "</tbody></table></div></div>"
     );
   }
@@ -1241,6 +1260,23 @@
     mountCompareSlots(isCombined ? $("cmp-combined") : $("cmp-individual"));
   }
 
+  // Shows or hides non-fatal comparison warnings (for example when V_f > V_0 leaves density out as N/A).
+  function renderCompareWarnings(warnings) {
+    const warningsBox = $("warnings-compare");
+    if (!warningsBox) {
+      return;
+    }
+    if (Array.isArray(warnings) && warnings.length > 0) {
+      warningsBox.innerHTML = warnings.map(function (warningText) {
+        return "<div>" + escapeHtml(warningText) + "</div>";
+      }).join("");
+      warningsBox.classList.remove("hidden");
+    } else {
+      warningsBox.innerHTML = "";
+      warningsBox.classList.add("hidden");
+    }
+  }
+
   // Sends all loaded files to the server and shows the comparison (charts, tables, limit check).
   async function runCompareBatches() {
     clearError("compare");
@@ -1249,7 +1285,13 @@
       return;
     }
     const runButton = $("btn-cmp-run");
+    const loadingEl = $("cmp-loading");
     runButton.disabled = true;
+    const loadingTimer = setTimeout(function () {
+      if (loadingEl) {
+        loadingEl.classList.remove("hidden");
+      }
+    }, 300);
     try {
       const data = await postJson("/api/compare", {
         files: compareFiles,
@@ -1262,6 +1304,7 @@
       compareCharts.detail = data.detail || [];
       compareGraph = data.graph || null;
       compareZip = { b64: data.zip, name: data.zip_name };
+      renderCompareWarnings(data.warnings);
       // Keep the chosen reference batch when the same batch is still present
       populateReferenceSelect();
       await loadReference();
@@ -1292,6 +1335,10 @@
     } catch (err) {
       showError("compare", err.message || "Comparison failed.");
     } finally {
+      clearTimeout(loadingTimer);
+      if (loadingEl) {
+        loadingEl.classList.add("hidden");
+      }
       runButton.disabled = false;
     }
   }
@@ -1343,6 +1390,7 @@
     referenceKey = "";
     reference = null;
     renderReferenceTable();
+    renderCompareWarnings([]);
     $("cmp-ref-card").classList.add("hidden");
     renderCompareFileList();
     clearError("compare");
@@ -2152,7 +2200,7 @@
     slot.appendChild(grid);
   }
 
-  // Asks the server which media files exist and shows them in the Sieve and the Flowability tab.
+  // Asks the server which media files exist and shows them in all three tabs.
   async function loadExperimentMedia() {
     const fallbackNote = "No media files found in media/ for this experiment. " +
       "Add images (.svg, .png, .jpg, .gif, .webp) or videos (.mp4, .webm) " +
@@ -2173,10 +2221,11 @@
           "Place experiment diagrams or photos in a media/ subfolder to display them here.";
 
       renderMediaSlot("media-slot-sieve", experiments.sieve || [], missingDirNote);
+      renderMediaSlot("media-slot-compare", experiments.sieve || [], missingDirNote);
       flowState.media = { exps: experiments, note: missingDirNote };
       renderFlowMedia();
     } catch (_err) {
-      ["media-slot-sieve", "media-slot-flowability"].forEach(function (slotId) {
+      ["media-slot-sieve", "media-slot-compare", "media-slot-flowability"].forEach(function (slotId) {
         renderMediaSlot(slotId, [], "External media preview is currently unavailable.");
       });
     }
