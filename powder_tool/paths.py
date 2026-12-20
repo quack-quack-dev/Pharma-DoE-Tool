@@ -49,9 +49,19 @@ def bundled_media_dir() -> Path | None:
 def get_resource_dir(name: str) -> Path:
     """
     Returns a folder that belongs to the tool itself (web/, vendor/, sample_data/):
-    next to Group_5_tool.py, or inside the packaged executable.
+    inside the packaged executable, next to the packaged executable, or next to Group_5_tool.py.
     """
-    unpacked_dir = getattr(sys, "_MEIPASS", None)
-    if getattr(sys, "frozen", False) and unpacked_dir:
-        return Path(unpacked_dir).resolve() / name
+    if getattr(sys, "frozen", False):
+        unpacked_dir = getattr(sys, "_MEIPASS", None)
+        if unpacked_dir:
+            bundled = Path(unpacked_dir).resolve() / name
+            if bundled.is_dir():
+                return bundled
+        external = executable_base_dir() / name
+        if external.is_dir():
+            return external
+        if unpacked_dir:
+            return Path(unpacked_dir).resolve() / name
+        return external
     return PROJECT_DIR / name
+

@@ -151,3 +151,35 @@ def test_many_requests_at_the_same_moment_are_all_answered(address):
     for thread in threads:
         thread.join()
     assert answers == [200] * len(paths)
+
+
+def test_second_server_on_occupied_port_is_refused(address):
+    occupied_port = int(address.rsplit(":", 1)[1])
+    with pytest.raises(OSError):
+        duplicate = LocalHTTPServer(("127.0.0.1", occupied_port), RequestHandler)
+        duplicate.server_close()
+
+
+def test_frozen_server_survives_temp_cleanup_of_web_files(address, monkeypatch, tmp_path):
+    import sys
+    import powder_tool.server as srv
+
+    meipass = tmp_path / "meipass"
+    (meipass / "web").mkdir(parents=True)
+    index_file = meipass / "web" / "index.html"
+    index_file.write_text("<html><body>Preloaded Powder Tool</body></html>", encoding="utf-8")
+    exe_dir = tmp_path / "app"
+    exe_dir.mkdir()
+
+    monkeypatch.setattr(sys, "frozen", True, raising=False)
+    monkeypatch.setattr(sys, "_MEIPASS", str(meipass), raising=False)
+    monkeypatch.setattr(sys, "executable", str(exe_dir / "Group_5_tool.exe"))
+    monkeypatch.setattr(srv, "_PRELOADED_WEB_FILES", {})
+
+    srv.preload_runtime_resources()
+    index_file.unlink()
+
+    status, body = get(address + "/")
+    assert status == 200
+    assert b"Preloaded Powder Tool" in body
+

@@ -12,7 +12,9 @@ from __future__ import annotations
 from datetime import datetime
 import csv
 import io
+from pathlib import Path
 import re
+import sys
 
 from .export import (
     TOOL_VERSION,
@@ -61,7 +63,7 @@ from .numeric import (
     table_from_dataframe,
     write_csv_text,
 )
-from .paths import get_resource_dir
+from .paths import executable_base_dir, get_resource_dir
 from .plots import (
     COMPARE_COLORS,
     COMPARE_MARKERS,
@@ -351,17 +353,53 @@ SAMPLE_FILES = {
     "flowability_batch": "flowability_complete_dataset.csv",
 }
 
+# Name the page asks for -> downloadable CSV template file in sample_data/
+TEMPLATE_FILES = {
+    "sieve": "template_sieve.csv",
+    "compare": "template_sieve_comparison.csv",
+    "flowability": "template_flowability.csv",
+}
+
+# In-memory copy of bundled sample and template CSV files populated at server start-up,
+# so a running single-file executable keeps working even if the OS cleans its temp folder later.
+_PRELOADED_SAMPLE_FILES: dict[str, str] = {}
+
+
+def _read_utf8_text(path: Path) -> str:
+    """Reads a UTF-8 CSV file; stored Windows line endings become plain '\\n' line ends."""
+    with open(path, encoding="utf-8", newline=None) as file:
+        return file.read()
+
+
+def preload_sample_files() -> None:
+    """Caches available sample and template CSV files in memory when the server starts."""
+    for file_name in (*SAMPLE_FILES.values(), *TEMPLATE_FILES.values()):
+        path = get_resource_dir("sample_data") / file_name
+        if not path.is_file() and getattr(sys, "frozen", False):
+            path = executable_base_dir() / "sample_data" / file_name
+        if path.is_file():
+            try:
+                _PRELOADED_SAMPLE_FILES[file_name] = _read_utf8_text(path)
+            except OSError:
+                continue
+
 
 def read_sample_file(file_name: str) -> str:
     """Returns the text of one file in sample_data/, or raises a ValueError when the file is missing."""
     path = get_resource_dir("sample_data") / file_name
-    if not path.is_file():
-        raise ValueError(
-            f"Sample file '{file_name}' is missing. Put it back into the folder 'sample_data' next to the tool."
-        )
-    # The files are stored with Windows line endings; reading as text gives plain "\n" line ends
-    with open(path, encoding="utf-8", newline=None) as file:
-        return file.read()
+    if path.is_file():
+        return _read_utf8_text(path)
+
+    if getattr(sys, "frozen", False):
+        external_path = executable_base_dir() / "sample_data" / file_name
+        if external_path.is_file():
+            return _read_utf8_text(external_path)
+        if file_name in _PRELOADED_SAMPLE_FILES:
+            return _PRELOADED_SAMPLE_FILES[file_name]
+
+    raise ValueError(
+        f"Sample file '{file_name}' is missing. Put it back into the folder 'sample_data' next to the tool."
+    )
 
 
 def run_load_sample(inputs: dict) -> dict:
@@ -385,14 +423,6 @@ def run_load_sample(inputs: dict) -> dict:
         return {"ok": True, "sample": sample, "csv_text": csv_text}
     mesh, empty, full = read_sieve_csv(csv_text)
     return {"ok": True, "sample": sample, "rows": input_rows(mesh, empty, full), "csv_text": csv_text}
-
-
-# Name the page asks for -> downloadable CSV template file in sample_data/
-TEMPLATE_FILES = {
-    "sieve": "template_sieve.csv",
-    "compare": "template_sieve_comparison.csv",
-    "flowability": "template_flowability.csv",
-}
 
 
 def run_load_template(inputs: dict) -> dict:
