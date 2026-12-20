@@ -48,6 +48,13 @@ Things to know about the executables:
 - **macOS:** the file runs on Macs with Apple Silicon (M1 and newer), not on Macs with an Intel processor. Unpack the inner ZIP by double-click. If macOS blocks the first start, right-click the file and choose "Open" (see `README_macOS.txt` next to the file).
 - **Windows:** the file is not signed, so Windows may warn at the first start. Click "More info" and then "Run anyway".
 - Your own pictures can be placed in a `media/` folder next to the program.
+- **Building locally with PyInstaller:** if you build an executable on your own computer instead of downloading the GitHub Actions artifact, include all four runtime folders (`media`, `web`, `vendor`, `sample_data`) — on Windows use `;`, on macOS/Linux use `:`:
+
+  ```bash
+  # Windows (PowerShell / CMD)
+  pyinstaller --noconfirm --clean --onefile --name Group_5_tool --add-data "media;media" --add-data "web;web" --add-data "vendor;vendor" --add-data "sample_data;sample_data" --hidden-import matplotlib.backends.backend_agg Group_5_tool.py
+  ```
+
 
 ## Where the code lives
 

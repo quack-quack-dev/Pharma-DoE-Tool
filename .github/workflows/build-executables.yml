@@ -13,6 +13,8 @@ on:
   pull_request:
     branches:
       - main
+      - KIIA-refactor-cleanup
+      - BAO-ui-polish
 
 permissions:
   contents: read
@@ -74,7 +76,7 @@ jobs:
           import subprocess
           import sys
 
-          # Folders the executable needs at run time: pictures, the web page and Plotly.js
+          # Folders the executable needs at run time: pictures, the web page, Plotly.js and sample/template CSVs
           data_folders = ["media", "web", "vendor", "sample_data"]
           add_data_args = []
           for folder in data_folders:
@@ -214,10 +216,13 @@ jobs:
                   )
                   print(f"Standalone binary listening at {base_url}")
 
-                  # 1. Main UI loads offline
+                  # 1. Main UI, scripts, styles and bundled Plotly.js load offline
                   status, html_bytes = http_get(f"{base_url}/")
                   assert status == 200
                   assert b"Powder Characterization Tool" in html_bytes
+                  for asset_path in ("/style.css", "/app.js", "/graphs.css", "/vendor/plotly.min.js"):
+                      asset_status, asset_bytes = http_get(f"{base_url}{asset_path}")
+                      assert asset_status == 200 and len(asset_bytes) > 1000, asset_path
 
                   # 2. Bundled sys._MEIPASS/media SVGs work with ZERO external media/ folder
                   status, media_bytes = http_get(f"{base_url}/api/media")
@@ -231,9 +236,17 @@ jobs:
                   assert status == 200
                   assert b"<svg" in svg_bytes
 
-                  # 3. Scientific calculation + Matplotlib Agg PNG + ZIP report inside frozen binary
+                  # 3. Scientific calculation + all sample_data sets + CSV templates inside frozen binary
                   _, sample_data = http_post_json(f"{base_url}/api/sample", {"sample": "sieve_pd01"})
                   assert sample_data["ok"] is True
+                  _, ref_sample = http_post_json(f"{base_url}/api/sample", {"sample": "sieve_reference"})
+                  assert ref_sample["ok"] is True
+                  _, flow_sample = http_post_json(f"{base_url}/api/sample", {"sample": "flowability_batch"})
+                  assert flow_sample["ok"] is True
+
+                  for tpl_key in ("sieve", "compare", "flowability"):
+                      _, tpl_res = http_post_json(f"{base_url}/api/template", {"template": tpl_key})
+                      assert tpl_res["ok"] is True and len(tpl_res["csv_text"]) > 50, tpl_key
 
                   _, sieve_res = http_post_json(
                       f"{base_url}/api/sieve",
@@ -241,6 +254,24 @@ jobs:
                   )
                   assert sieve_res["ok"] is True
                   assert len(sieve_res["charts"]) == 2
+
+                  _, cmp_res = http_post_json(
+                      f"{base_url}/api/compare",
+                      {
+                          "files": [
+                              {"name": "PD01_sample.csv", "text": sample_data["csv_text"]},
+                              {"name": "Reference_sample.csv", "text": ref_sample["csv_text"]},
+                          ],
+                          "x_max_um": 2000,
+                          "interp_mode": "linear",
+                      },
+                  )
+                  assert cmp_res["ok"] is True
+
+                  _, flow_imp = http_post_json(f"{base_url}/api/flowability_import", {"text": flow_sample["csv_text"]})
+                  assert flow_imp["ok"] is True
+                  _, flow_res = http_post_json(f"{base_url}/api/flowability", {"batches": flow_imp["batches"]})
+                  assert flow_res["ok"] is True
 
                   _, report_res = http_post_json(
                       f"{base_url}/api/sieve_report",

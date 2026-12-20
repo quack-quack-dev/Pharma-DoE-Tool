@@ -12,16 +12,18 @@ from functools import lru_cache
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import importlib
 import json
+import os
 import re
+import socket
 import sys
 import threading
 from urllib.parse import urlsplit
 import webbrowser
 
-from .api import CALCULATIONS
+from .api import CALCULATIONS, preload_sample_files
 from .export import TOOL_VERSION
 from .media import list_available_media, resolve_media_file
-from .paths import get_resource_dir
+from .paths import executable_base_dir, get_resource_dir
 
 # Port of the local web page. If it is already in use, a free one is chosen at start-up.
 PORT = 8765
@@ -58,6 +60,10 @@ WEB_FILES = {
     "/graphs/api.js": ("graphs/api.js", "application/javascript; charset=utf-8"),
 }
 
+# In-memory copy of bundled web/ files populated at server start-up so a running
+# single-file executable survives temporary-folder clean-up on Windows.
+_PRELOADED_WEB_FILES: dict[str, bytes] = {}
+
 # Matplotlib must not draw two figures at the same time, so calculations run one after another.
 CALCULATION_LOCK = threading.Lock()
 
@@ -77,7 +83,27 @@ def load_plotly() -> bytes | None:
     try:
         return (get_resource_dir("vendor") / PLOTLY_FILE).read_bytes()
     except OSError:
+        if getattr(sys, "frozen", False):
+            try:
+                return (executable_base_dir() / "vendor" / PLOTLY_FILE).read_bytes()
+            except OSError:
+                return None
         return None
+
+
+def preload_runtime_resources() -> None:
+    """Caches sample CSVs, web page files and Plotly.js in memory at server start-up."""
+    load_plotly()
+    preload_sample_files()
+    for file_name, _content_type in WEB_FILES.values():
+        path = get_resource_dir("web") / file_name
+        if not path.is_file() and getattr(sys, "frozen", False):
+            path = executable_base_dir() / "web" / file_name
+        if path.is_file():
+            try:
+                _PRELOADED_WEB_FILES[file_name] = path.read_bytes()
+            except OSError:
+                continue
 
 
 def plotly_version(data: bytes) -> str:
@@ -107,10 +133,18 @@ class LocalHTTPServer(ThreadingHTTPServer):
     """Web server whose worker threads end together with the tool."""
 
     daemon_threads = True
+    # On Windows, SO_REUSEADDR lets a second running instance bind the same port 8765 instead
+    # of raising OSError, allowing a stale background server to steal requests from the new one.
+    allow_reuse_address = os.name != "nt"
     # How many new connections may wait until the server gets to them. The page consists of
     # 14 files that a browser requests at the same moment; with Python's default of 5,
     # some of those connections are refused and the page starts without some of its scripts.
     request_queue_size = 128
+
+    def server_bind(self) -> None:
+        if hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
+            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        super().server_bind()
 
 
 class RequestHandler(BaseHTTPRequestHandler):
@@ -207,9 +241,16 @@ class RequestHandler(BaseHTTPRequestHandler):
 
     def send_web_file(self, file_name: str, content_type: str) -> None:
         """Sends one file of the page from the web/ folder."""
+        data: bytes | None = None
         try:
             data = (get_resource_dir("web") / file_name).read_bytes()
         except OSError:
+            if getattr(sys, "frozen", False):
+                try:
+                    data = (executable_base_dir() / "web" / file_name).read_bytes()
+                except OSError:
+                    data = _PRELOADED_WEB_FILES.get(file_name)
+        if data is None:
             self.send_text(500, f"The file web/{file_name} is missing.")
             return
         self.send_answer(200, content_type, data)
@@ -323,6 +364,8 @@ def main(argv: list[str] | None = None) -> None:
     """Starts the local server, opens the page in the browser and waits until the tool is quit."""
     args = sys.argv[1:] if argv is None else list(argv)
     open_browser = "--no-browser" not in args
+
+    preload_runtime_resources()
 
     try:
         server = LocalHTTPServer(("127.0.0.1", PORT), RequestHandler)

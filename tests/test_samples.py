@@ -124,3 +124,54 @@ def test_templates_upload_cleanly_without_errors_or_warnings():
 def test_unknown_or_missing_template_name_is_refused(payload, message):
     with pytest.raises(ValueError, match=message):
         call("/api/template", payload)
+
+
+def test_frozen_executable_falls_back_to_external_sample_data_next_to_exe(monkeypatch, tmp_path):
+    import sys
+    from powder_tool import paths
+
+    meipass = tmp_path / "meipass"
+    (meipass / "sample_data").mkdir(parents=True)  # bundled folder exists but is empty or incomplete
+    exe_dir = tmp_path / "app"
+    (exe_dir / "sample_data").mkdir(parents=True)
+    csv_content = "mesh_um,empty_g,full_g\n500,100,110\n0,100,105\n"
+    (exe_dir / "sample_data" / "sieve_PD01.csv").write_text(csv_content, encoding="utf-8")
+
+    monkeypatch.setattr(sys, "frozen", True, raising=False)
+    monkeypatch.setattr(sys, "_MEIPASS", str(meipass), raising=False)
+    monkeypatch.setattr(sys, "executable", str(exe_dir / "Group_5_tool.exe"))
+    monkeypatch.setattr(api, "_PRELOADED_SAMPLE_FILES", {})
+
+    assert call("/api/sample", {"sample": "sieve_pd01"})["rows"] == [["500", "100", "110"], ["0", "100", "105"]]
+
+    # When sys._MEIPASS has no sample_data folder at all, get_resource_dir itself resolves to exe_dir/sample_data
+    (meipass / "sample_data").rmdir()
+    assert paths.get_resource_dir("sample_data") == (exe_dir / "sample_data").resolve()
+
+
+def test_frozen_executable_survives_temp_cleanup_via_preloaded_samples(monkeypatch, tmp_path):
+    import sys
+
+    meipass = tmp_path / "meipass"
+    bundled_samples = meipass / "sample_data"
+    bundled_samples.mkdir(parents=True)
+    exe_dir = tmp_path / "app"
+    exe_dir.mkdir()
+
+    sieve_file = bundled_samples / "sieve_PD01.csv"
+    tpl_file = bundled_samples / "template_sieve_comparison.csv"
+    sieve_file.write_text("mesh_um,empty_g,full_g\n500,100,112\n0,100,104\n", encoding="utf-8")
+    tpl_file.write_text("mesh_um,empty_g,full_g\n1000,100,120\n0,100,105\n", encoding="utf-8")
+
+    monkeypatch.setattr(sys, "frozen", True, raising=False)
+    monkeypatch.setattr(sys, "_MEIPASS", str(meipass), raising=False)
+    monkeypatch.setattr(sys, "executable", str(exe_dir / "Group_5_tool.exe"))
+    monkeypatch.setattr(api, "_PRELOADED_SAMPLE_FILES", {})
+
+    api.preload_sample_files()
+    sieve_file.unlink()
+    tpl_file.unlink()
+
+    assert call("/api/sample", {"sample": "sieve_pd01"})["rows"] == [["500", "100", "112"], ["0", "100", "104"]]
+    assert "1000,100,120" in call("/api/template", {"template": "compare"})["csv_text"]
+
