@@ -44,15 +44,15 @@ The GitHub Actions workflow `.github/workflows/build-executables.yml` builds a s
 
 Things to know about the executables:
 
-- **The start takes a while.** On first start it may take 10 to 30 seconds while Matplotlib builds its local font cache. This is normal.
+- **Silent background start with loading splash.** Both `Group_5_tool.exe` (Windows) and `Group_5_tool.app` (macOS) run without opening a terminal window. On Windows, a Group 5 splash card shows unpacking and library-loading progress until the browser opens (first start may take 10 to 30 seconds while Matplotlib builds its local font cache); click **Quit server** in the top-right header of the web page when finished.
 - **macOS:** `Group_5_tool.app` runs on Macs with Apple Silicon (M1 and newer). Unpack the inner `Group_5_tool-macOS-app.zip` by double-click to extract `Group_5_tool.app`. If macOS blocks the first start, right-click `Group_5_tool.app` and choose "Open", or run `xattr -cr Group_5_tool.app` (see `README_macOS.txt` next to the archive).
 - **Windows:** `Group_5_tool.exe` is not code-signed, so Windows SmartScreen may warn at the first start. Click "More info" and then "Run anyway".
 - Your own pictures can be placed in a `media/` folder next to `Group_5_tool.exe` or `Group_5_tool.app`.
 - **Building locally with PyInstaller:** if you build on your own computer instead of downloading the GitHub Actions artifact, include all four runtime folders (`media`, `web`, `vendor`, `sample_data`) — on Windows use `;`, on macOS/Linux use `:`:
 
   ```bash
-  # Windows (PowerShell / CMD)
-  pyinstaller --noconfirm --clean --onefile --name Group_5_tool --icon .github/icons/Group_5_tool.ico --add-data "media;media" --add-data "web;web" --add-data "vendor;vendor" --add-data "sample_data;sample_data" --hidden-import matplotlib.backends.backend_agg Group_5_tool.py
+  # Windows (PowerShell / CMD — no terminal window, with startup splash screen)
+  pyinstaller --noconfirm --clean --onefile --windowed --name Group_5_tool --icon .github/icons/Group_5_tool.ico --splash .github/icons/Group_5_splash.png --splash-center active --add-data "media;media" --add-data "web;web" --add-data "vendor;vendor" --add-data "sample_data;sample_data" --hidden-import matplotlib.backends.backend_agg Group_5_tool.py
 
   # macOS (.app bundle)
   pyinstaller --noconfirm --clean --onedir --windowed --name Group_5_tool --icon .github/icons/Group_5_tool.icns --osx-bundle-identifier de.hhu.group5.powder-tool --add-data "media:media" --add-data "web:web" --add-data "vendor:vendor" --add-data "sample_data:sample_data" --hidden-import matplotlib.backends.backend_agg Group_5_tool.py

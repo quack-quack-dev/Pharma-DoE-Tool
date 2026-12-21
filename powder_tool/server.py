@@ -345,10 +345,46 @@ class RequestHandler(BaseHTTPRequestHandler):
 
 def say(message: str) -> None:
     """Prints a status line. Does nothing when no console is attached (packaged executable)."""
+    if sys.stdout is None:
+        return
     try:
         print(message, flush=True)
-    except (OSError, ValueError):
+    except (OSError, ValueError, AttributeError):
         pass
+
+
+def update_splash(status: str) -> None:
+    """Updates the native PyInstaller splash screen caption when running as a packaged app."""
+    if not getattr(sys, "frozen", False) and "pyi_splash" not in sys.modules:
+        return
+    try:
+        import pyi_splash  # type: ignore[import-not-found]
+        if pyi_splash.is_alive():
+            clean = status.replace("(", "").replace(")", "")
+            pyi_splash.update_text(clean)
+    except Exception:
+        pass
+
+
+def close_splash() -> None:
+    """Dismisses the native PyInstaller splash screen once the server is ready."""
+    if not getattr(sys, "frozen", False) and "pyi_splash" not in sys.modules:
+        return
+    try:
+        import pyi_splash  # type: ignore[import-not-found]
+        pyi_splash.close()
+    except Exception:
+        pass
+
+
+def _parse_url_file_arg(args: list[str]) -> str | None:
+    """Extracts an optional --url-file path used by automated smoke tests of windowed builds."""
+    for idx, arg in enumerate(args):
+        if arg == "--url-file" and idx + 1 < len(args):
+            return args[idx + 1]
+        if arg.startswith("--url-file="):
+            return arg.split("=", 1)[1]
+    return None
 
 
 def report_graph_features() -> None:
@@ -366,9 +402,12 @@ def main(argv: list[str] | None = None) -> None:
     """Starts the local server, opens the page in the browser and waits until the tool is quit."""
     args = sys.argv[1:] if argv is None else list(argv)
     open_browser = "--no-browser" not in args
+    url_file = _parse_url_file_arg(args)
 
+    update_splash("Preloading offline web interface...")
     preload_runtime_resources()
 
+    update_splash("Binding local server on 127.0.0.1...")
     try:
         server = LocalHTTPServer(("127.0.0.1", PORT), RequestHandler)
     except OSError:
@@ -376,22 +415,34 @@ def main(argv: list[str] | None = None) -> None:
         server = LocalHTTPServer(("127.0.0.1", 0), RequestHandler)
 
     address = f"http://127.0.0.1:{server.server_address[1]}/"
+    if url_file:
+        try:
+            with open(url_file, "w", encoding="utf-8") as fh:
+                fh.write(address + "\n")
+        except OSError:
+            pass
+
     say("Group 5 - Powder Characterization Tool (Offline Local Mode)")
     say(f"Open in your browser: {address}")
     report_graph_features()
     say("To stop: click 'Quit Server' on the web page or press Ctrl+C here.")
 
     if open_browser:
+        update_splash("Opening browser...")
         try:
             webbrowser.open(address)
         except Exception:  # no browser available: the address is printed above
             pass
+
+    close_splash()
 
     try:
         server.serve_forever()
     except KeyboardInterrupt:
         pass
     finally:
+        close_splash()
         server.server_close()
 
     say("Group 5 Powder Characterization Tool stopped cleanly.")
+

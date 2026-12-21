@@ -18,10 +18,44 @@ Where the code lives:
 """
 
 import importlib
+import io
 import multiprocessing
 import sys
 
 REQUIRED_PACKAGES = ("numpy", "pandas", "matplotlib")
+
+
+class _SilentStream(io.TextIOBase):
+    """Safe no-op text stream used when a windowed executable has no console attached."""
+
+    encoding = "utf-8"
+
+    def write(self, text: str) -> int:
+        return len(text) if isinstance(text, str) else 0
+
+    def flush(self) -> None:
+        return None
+
+
+def ensure_standard_streams() -> None:
+    """Replaces missing stdout/stderr in console-less windowed builds so writes never fail."""
+    if sys.stdout is None:
+        sys.stdout = _SilentStream()
+    if sys.stderr is None:
+        sys.stderr = _SilentStream()
+
+
+def update_startup_splash(status: str) -> None:
+    """Updates the native PyInstaller splash screen caption when available."""
+    if not getattr(sys, "frozen", False) and "pyi_splash" not in sys.modules:
+        return
+    try:
+        import pyi_splash  # type: ignore[import-not-found]
+        if pyi_splash.is_alive():
+            clean = status.replace("(", "").replace(")", "")
+            pyi_splash.update_text(clean)
+    except Exception:
+        pass
 
 
 def check_dependencies() -> None:
@@ -41,6 +75,10 @@ def check_dependencies() -> None:
 
 if __name__ == "__main__":
     multiprocessing.freeze_support()  # needed by the packaged executable (PyInstaller)
+    ensure_standard_streams()
+    update_startup_splash("Loading scientific libraries...")
     check_dependencies()
+    update_startup_splash("Starting local offline server...")
     from powder_tool.server import main
     main()
+

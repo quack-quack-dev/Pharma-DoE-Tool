@@ -77,6 +77,7 @@ jobs:
           import os
           import pathlib
           import plistlib
+          import struct
           import subprocess
           import sys
 
@@ -86,37 +87,7 @@ jobs:
           for folder in data_folders:
               add_data_args += ["--add-data", f"{folder}{os.pathsep}{folder}"]
 
-          is_macos = sys.platform == "darwin"
-          platform_args = []
-          if is_macos:
-              icon_path = pathlib.Path(".github/icons/Group_5_tool.icns")
-              assert icon_path.is_file(), f"Missing macOS icon: {icon_path}"
-              platform_args += [
-                  "--onedir",
-                  "--windowed",
-                  "--icon",
-                  str(icon_path),
-                  "--osx-bundle-identifier",
-                  "de.hhu.group5.powder-tool",
-              ]
-          else:
-              icon_path = pathlib.Path(".github/icons/Group_5_tool.ico")
-              assert icon_path.is_file(), f"Missing Windows icon: {icon_path}"
-              platform_args += [
-                  "--onefile",
-                  "--icon",
-                  str(icon_path),
-              ]
-
-          cmd = [
-              sys.executable,
-              "-m",
-              "PyInstaller",
-              "--noconfirm",
-              "--clean",
-              "--name",
-              "Group_5_tool",
-              *platform_args,
+          common_module_args = [
               *add_data_args,
               "--hidden-import",
               "matplotlib.backends.backend_agg",
@@ -140,12 +111,32 @@ jobs:
               "pytest",
               "--exclude-module",
               "scipy",
-              "Group_5_tool.py",
           ]
-          print("Executing:", " ".join(cmd))
-          subprocess.run(cmd, check=True)
 
+          is_macos = sys.platform == "darwin"
           if is_macos:
+              icon_path = pathlib.Path(".github/icons/Group_5_tool.icns")
+              assert icon_path.is_file(), f"Missing macOS icon: {icon_path}"
+              cmd = [
+                  sys.executable,
+                  "-m",
+                  "PyInstaller",
+                  "--noconfirm",
+                  "--clean",
+                  "--name",
+                  "Group_5_tool",
+                  "--onedir",
+                  "--windowed",
+                  "--icon",
+                  str(icon_path),
+                  "--osx-bundle-identifier",
+                  "de.hhu.group5.powder-tool",
+                  *common_module_args,
+                  "Group_5_tool.py",
+              ]
+              print("Executing:", " ".join(cmd))
+              subprocess.run(cmd, check=True)
+
               plist_path = pathlib.Path("dist/Group_5_tool.app/Contents/Info.plist")
               assert plist_path.is_file(), f"Missing Info.plist: {plist_path}"
               with plist_path.open("rb") as fh:
@@ -158,6 +149,63 @@ jobs:
               info["LSUIElement"] = True
               with plist_path.open("wb") as fh:
                   plistlib.dump(info, fh)
+          else:
+              icon_path = pathlib.Path(".github/icons/Group_5_tool.ico")
+              splash_path = pathlib.Path(".github/icons/Group_5_splash.png")
+              assert icon_path.is_file(), f"Missing Windows icon: {icon_path}"
+              assert splash_path.is_file(), f"Missing Windows splash image: {splash_path}"
+
+              makespec_cmd = [
+                  sys.executable,
+                  "-m",
+                  "PyInstaller.utils.cliutils.makespec",
+                  "--name",
+                  "Group_5_tool",
+                  "--onefile",
+                  "--windowed",
+                  "--icon",
+                  str(icon_path),
+                  "--splash",
+                  str(splash_path),
+                  "--splash-center",
+                  "active",
+                  *common_module_args,
+                  "Group_5_tool.py",
+              ]
+              print("Generating spec:", " ".join(makespec_cmd))
+              subprocess.run(makespec_cmd, check=True)
+
+              spec_path = pathlib.Path("Group_5_tool.spec")
+              spec_text = spec_path.read_text(encoding="utf-8")
+              target_snippet = "    text_pos=None,\n    text_size=12,"
+              assert target_snippet in spec_text, f"Expected splash text placeholder in {spec_path}"
+              spec_text = spec_text.replace(
+                  target_snippet,
+                  "    text_pos=(46, 267),\n"
+                  "    text_size=-13,\n"
+                  "    text_color='#475569',\n"
+                  "    text_default='Starting offline scientific runtime...',",
+                  1,
+              )
+              spec_path.write_text(spec_text, encoding="utf-8")
+
+              build_cmd = [
+                  sys.executable,
+                  "-m",
+                  "PyInstaller",
+                  "--noconfirm",
+                  "--clean",
+                  str(spec_path),
+              ]
+              print("Executing:", " ".join(build_cmd))
+              subprocess.run(build_cmd, check=True)
+
+              # Verify Windows PE header uses IMAGE_SUBSYSTEM_WINDOWS_GUI (2) so no terminal opens
+              exe_bytes = pathlib.Path("dist/Group_5_tool.exe").read_bytes()[:2048]
+              pe_offset = struct.unpack_from("<I", exe_bytes, 0x3C)[0]
+              assert exe_bytes[pe_offset:pe_offset + 4] == b"PE\x00\x00"
+              subsystem = struct.unpack_from("<H", exe_bytes, pe_offset + 24 + 68)[0]
+              assert subsystem == 2, f"Expected Windows GUI subsystem (2), got {subsystem}"
           PY
 
       - name: Verify macOS .app bundle, icon & code signature
@@ -223,10 +271,13 @@ jobs:
                   if os.name != "nt":
                       iso_bin.chmod(0o755)
 
+              url_file = iso_dir / "server_url.txt"
               env = os.environ.copy()
               env["PYTHONUNBUFFERED"] = "1"
+              # Suppress Tk splash window on headless CI runners while exercising full server runtime
+              env["PYINSTALLER_SUPPRESS_SPLASH_SCREEN"] = "1"
               proc = subprocess.Popen(
-                  [str(iso_bin), "--no-browser"],
+                  [str(iso_bin), "--no-browser", "--url-file", str(url_file)],
                   cwd=str(iso_dir),
                   stdout=subprocess.PIPE,
                   stderr=subprocess.STDOUT,
@@ -250,10 +301,16 @@ jobs:
                   captured_lines: list[str] = []
                   deadline = time.monotonic() + 60.0
                   while time.monotonic() < deadline:
+                      if url_file.is_file():
+                          url_text = url_file.read_text(encoding="utf-8", errors="replace").strip()
+                          url_match = re.search(r"(http://127\.0\.0\.1:\d+)", url_text)
+                          if url_match:
+                              base_url = url_match.group(1)
+                              break
                       if proc.poll() is not None and line_queue.empty():
                           break
                       try:
-                          line = line_queue.get(timeout=1.0)
+                          line = line_queue.get(timeout=0.25)
                       except queue.Empty:
                           continue
                       captured_lines.append(line.rstrip())
@@ -268,10 +325,11 @@ jobs:
                   )
                   print(f"Standalone binary listening at {base_url}")
 
-                  # 1. Main UI, branding SVGs, scripts, styles and bundled Plotly.js load offline
+                  # 1. Main UI, loading overlay, branding SVGs, scripts, styles and bundled Plotly.js load offline
                   status, html_bytes = http_get(f"{base_url}/")
                   assert status == 200
                   assert b"Powder Characterization Tool" in html_bytes
+                  assert b'id="app-loading-overlay"' in html_bytes
                   for asset_path in ("/favicon.svg", "/logo.svg", "/style.css", "/app.js", "/graphs.css", "/vendor/plotly.min.js"):
                       asset_status, asset_bytes = http_get(f"{base_url}{asset_path}")
                       assert asset_status == 200 and len(asset_bytes) > 1000, asset_path

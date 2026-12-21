@@ -207,3 +207,115 @@ def test_branding_assets_and_macos_app_base_dir(address, monkeypatch, tmp_path):
     assert executable_base_dir() == (tmp_path / "Applications").resolve()
 
 
+def test_loading_overlay_and_desktop_splash_asset(address):
+    import struct
+    from powder_tool.paths import PROJECT_DIR
+
+    page = get(address + "/")[1].decode("utf-8")
+    assert 'id="app-loading-overlay"' in page
+    assert 'id="app-loading-bar"' in page
+    assert 'id="app-loading-status"' in page
+    assert len(re.findall(r"<h1\b", page)) == 1
+
+    css = get(address + "/style.css")[1].decode("utf-8")
+    assert ".app-loading-overlay" in css
+    assert ".app-loading-overlay.is-ready" in css
+
+    splash_png = PROJECT_DIR / ".github" / "icons" / "Group_5_splash.png"
+    assert splash_png.is_file()
+    raw = splash_png.read_bytes()
+    assert raw[:8] == b"\x89PNG\r\n\x1a\n"
+    assert raw[12:16] == b"IHDR"
+    width, height, bit_depth, color_type = struct.unpack(">IIBB", raw[16:26])
+    # Opaque RGB (color_type == 2) avoids semi-transparent magenta fringes in Windows Tcl splash
+    assert (width, height) == (560, 284)
+    assert bit_depth == 8 and color_type == 2
+
+
+def test_windowed_none_streams_and_splash_lifecycle(monkeypatch):
+    import sys
+    import types
+    import Group_5_tool as entry
+    import powder_tool.server as srv
+
+    monkeypatch.setattr(sys, "stdout", None)
+    monkeypatch.setattr(sys, "stderr", None)
+    # Before ensure_standard_streams(), say() still must not crash when stdout is None
+    srv.say("no console attached")
+
+    entry.ensure_standard_streams()
+    assert sys.stdout is not None and sys.stderr is not None
+    print("windowed print works", flush=True)
+    sys.stderr.write("windowed stderr works\n")
+    sys.stderr.flush()
+
+    # Without pyi_splash installed, splash helpers are safe no-ops
+    monkeypatch.setattr(sys, "frozen", True, raising=False)
+    entry.update_startup_splash("Loading (NumPy)...")
+    srv.update_splash("Starting (127.0.0.1)...")
+    srv.close_splash()
+
+    # With active pyi_splash, status updates strip Tcl RPC parentheses and close() shuts it down
+    events = []
+    fake_splash = types.SimpleNamespace(
+        alive=True,
+        is_alive=lambda: fake_splash.alive,
+        update_text=lambda msg: events.append(("text", msg)),
+        close=lambda: (events.append(("close", "")), setattr(fake_splash, "alive", False)),
+    )
+    monkeypatch.setitem(sys.modules, "pyi_splash", fake_splash)
+    entry.update_startup_splash("Loading (scientific) libraries...")
+    srv.update_splash("Binding (127.0.0.1)...")
+    srv.close_splash()
+    srv.update_splash("Ignored after close")
+    assert events == [
+        ("text", "Loading scientific libraries..."),
+        ("text", "Binding 127.0.0.1..."),
+        ("close", ""),
+    ]
+
+    # Faulty pyi_splash IPC socket must never crash startup
+    broken_splash = types.SimpleNamespace(
+        is_alive=lambda: True,
+        update_text=lambda _msg: (_ for _ in ()).throw(ConnectionError("IPC closed")),
+        close=lambda: (_ for _ in ()).throw(RuntimeError("not initialized")),
+    )
+    monkeypatch.setitem(sys.modules, "pyi_splash", broken_splash)
+    entry.update_startup_splash("Still safe")
+    srv.update_splash("Still safe")
+    srv.close_splash()
+
+
+def test_server_main_writes_url_file_and_quits_cleanly(tmp_path):
+    import time
+    import powder_tool.server as srv
+
+    url_file = tmp_path / "url.txt"
+    worker = threading.Thread(
+        target=srv.main,
+        args=(["--no-browser", "--url-file", str(url_file)],),
+        daemon=True,
+    )
+    worker.start()
+
+    deadline = time.monotonic() + 10.0
+    listen_url = ""
+    while time.monotonic() < deadline:
+        if url_file.is_file():
+            content = url_file.read_text(encoding="utf-8").strip()
+            if content.startswith("http://127.0.0.1:"):
+                listen_url = content.rstrip("/")
+                break
+        time.sleep(0.05)
+
+    assert listen_url.startswith("http://127.0.0.1:")
+    status, html = get(listen_url + "/")
+    assert status == 200 and b"app-loading-overlay" in html
+
+    q_status, q_res = post(listen_url + "/api/quit", b"{}", {"Origin": listen_url})
+    assert q_status == 200 and q_res["ok"] is True
+    worker.join(timeout=5.0)
+    assert not worker.is_alive()
+
+
+

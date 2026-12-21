@@ -3001,27 +3001,99 @@
     $("quit-overlay").classList.remove("hidden");
   }
 
+  // Updates the caption shown on the initial startup loading card.
+  function updateLoadingStatus(message) {
+    const statusEl = $("app-loading-status");
+    if (statusEl) {
+      statusEl.textContent = message;
+    }
+  }
+
+  // Smoothly completes and fades out the startup loading overlay so it never blocks interaction.
+  let loadingDismissed = false;
+  function dismissLoadingScreen(immediate) {
+    if (loadingDismissed) {
+      return;
+    }
+    loadingDismissed = true;
+    const overlay = $("app-loading-overlay");
+    if (!overlay) {
+      return;
+    }
+    const bar = $("app-loading-bar");
+    if (bar) {
+      bar.classList.add("is-complete");
+    }
+    if (immediate) {
+      overlay.classList.add("is-ready", "hidden");
+      return;
+    }
+    overlay.classList.add("is-ready");
+    window.setTimeout(function () {
+      overlay.classList.add("hidden");
+    }, 280);
+  }
+
+  // Hard failsafe so an unexpected browser quirk can never leave the loading overlay visible.
+  window.setTimeout(function () {
+    dismissLoadingScreen(true);
+  }, 2500);
+
   // Runs once, as soon as the browser has finished reading the page.
   document.addEventListener("DOMContentLoaded", function () {
-    initThemeToggle();
-    initTabs();
-    if (window.G5Graphs) {
-      window.G5Graphs.init();
+    try {
+      initThemeToggle();
+      initTabs();
+
+      updateLoadingStatus("Initializing interactive graphing engine\u2026");
+      if (window.G5Graphs) {
+        window.G5Graphs.init();
+      }
+
+      updateLoadingStatus("Preparing sieve and flowability workspaces\u2026");
+      // Tab 1: Sieve Analysis + Batches + Report Options
+      initSieveTab();
+
+      // Tab 2: Multi-Batch Sieve Comparison + Batches
+      initCompareTab();
+
+      // Tab 3: Flowability Calculations (merged Carr & Hausner, angle of repose, orifice)
+      initFlowabilityTab();
+
+      // Quit button
+      $("btn-quit").addEventListener("click", quitServer);
+    } catch (_err) {
+      dismissLoadingScreen(true);
+      return;
     }
 
-    // Tab 1: Sieve Analysis + Batches + Report Options
-    initSieveTab();
-
-    // Tab 2: Multi-Batch Sieve Comparison + Batches
-    initCompareTab();
-
-    // Tab 3: Flowability Calculations (merged Carr & Hausner, angle of repose, orifice)
-    initFlowabilityTab();
-
-    // Quit button
-    $("btn-quit").addEventListener("click", quitServer);
-
     // Load external experiment diagrams/photos from media/ subdirectory
-    loadExperimentMedia();
+    updateLoadingStatus("Loading experiment schematics\u2026");
+    const mediaReady = Promise.race([
+      loadExperimentMedia(),
+      new Promise(function (resolve) {
+        window.setTimeout(resolve, 600);
+      })
+    ]);
+
+    const elapsedMs = (window.performance && typeof window.performance.now === "function")
+      ? window.performance.now()
+      : 0;
+    const minVisualDwellMs = Math.max(0, 380 - elapsedMs);
+    const minDwellReady = new Promise(function (resolve) {
+      window.setTimeout(resolve, minVisualDwellMs);
+    });
+
+    Promise.all([mediaReady, minDwellReady]).then(function () {
+      updateLoadingStatus("Workspace ready");
+      const bar = $("app-loading-bar");
+      if (bar) {
+        bar.classList.add("is-complete");
+      }
+      window.setTimeout(function () {
+        dismissLoadingScreen(false);
+      }, 90);
+    });
   });
 })();
+
