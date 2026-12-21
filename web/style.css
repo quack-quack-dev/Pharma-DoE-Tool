@@ -65,10 +65,16 @@
 
   --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --logo-ink: #0f1f36;
+  --logo-mesh: #727b80;
 }
 
 html[data-theme="dark"] {
   color-scheme: dark;
+
+  --logo-ink: #e6edf3;
+  --logo-mesh: #919aa3;
 
   --bg: #0d1117;
   --surface: #161b22;
@@ -170,9 +176,61 @@ body {
   flex-wrap: wrap;
 }
 
+.header-brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.brand-logo {
+  height: 44px;
+  width: auto;
+  display: block;
+  flex-shrink: 0;
+}
+
+.brand-logo .g5-ink {
+  fill: var(--logo-ink);
+}
+
+.brand-logo .g5-mesh-fill {
+  fill: var(--logo-mesh);
+}
+
+.brand-logo .g5-mesh-stroke {
+  stroke: var(--logo-mesh);
+}
+
+.brand-logo .g5-title {
+  font-family: var(--font-sans);
+  font-size: 64px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+}
+
+.brand-logo .g5-sub {
+  font-family: var(--font-sans);
+  font-size: 21.5px;
+  font-weight: 500;
+  letter-spacing: 0.9px;
+}
+
+.header-divider {
+  width: 1px;
+  height: 30px;
+  background: var(--border);
+  flex-shrink: 0;
+}
+
+.header-title-group {
+  min-width: 0;
+}
+
 .header-brand h1 {
   margin: 0;
-  font-size: 1.15rem;
+  font-size: 1.12rem;
   font-weight: 700;
   color: var(--text);
   letter-spacing: -0.015em;
@@ -1898,6 +1956,14 @@ html[data-theme="dark"] .fl-c3 {
   .header-inner {
     padding-left: 14px;
     padding-right: 14px;
+  }
+
+  .brand-logo {
+    height: 36px;
+  }
+
+  .header-divider {
+    display: none;
   }
 
   .form-grid-2,

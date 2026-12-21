@@ -40,19 +40,22 @@ The tool works without it. With `cairosvg` installed (or `svglib` and `reportlab
 
 ### Executables
 
-The GitHub Actions workflow `.github/workflows/build-executables.yml` builds a single-file program for Windows (`Group_5_tool.exe`) and for macOS (`Group_5_tool`). These need no Python installation. The workflow runs on every push to `main` and to the working branches named in the file. It first runs the tests, then builds the program, then starts it once to check that it answers. The two files can be downloaded from the finished run on GitHub (tab "Actions", section "Artifacts").
+The GitHub Actions workflow `.github/workflows/build-executables.yml` builds a standalone Windows executable (`Group_5_tool.exe`) and a macOS application bundle (`Group_5_tool.app`) branded with the Group 5 icon. These need no Python installation. The workflow runs on every push to `main` and to the working branches named in the file. It first runs the tests, then builds the package, then starts it once in an isolated offline folder to check that it answers. Both builds can be downloaded from the finished run on GitHub (tab "Actions", section "Artifacts": `Group_5_tool-Windows-exe` and `Group_5_tool-macOS-app`).
 
 Things to know about the executables:
 
-- **The start takes a while.** On a Mac it takes about 20 to 35 seconds until the address appears; the window shows "Matplotlib is building the font cache" during that time. This is normal.
-- **macOS:** the file runs on Macs with Apple Silicon (M1 and newer), not on Macs with an Intel processor. Unpack the inner ZIP by double-click. If macOS blocks the first start, right-click the file and choose "Open" (see `README_macOS.txt` next to the file).
-- **Windows:** the file is not signed, so Windows may warn at the first start. Click "More info" and then "Run anyway".
-- Your own pictures can be placed in a `media/` folder next to the program.
-- **Building locally with PyInstaller:** if you build an executable on your own computer instead of downloading the GitHub Actions artifact, include all four runtime folders (`media`, `web`, `vendor`, `sample_data`) — on Windows use `;`, on macOS/Linux use `:`:
+- **The start takes a while.** On first start it may take 10 to 30 seconds while Matplotlib builds its local font cache. This is normal.
+- **macOS:** `Group_5_tool.app` runs on Macs with Apple Silicon (M1 and newer). Unpack the inner `Group_5_tool-macOS-app.zip` by double-click to extract `Group_5_tool.app`. If macOS blocks the first start, right-click `Group_5_tool.app` and choose "Open", or run `xattr -cr Group_5_tool.app` (see `README_macOS.txt` next to the archive).
+- **Windows:** `Group_5_tool.exe` is not code-signed, so Windows SmartScreen may warn at the first start. Click "More info" and then "Run anyway".
+- Your own pictures can be placed in a `media/` folder next to `Group_5_tool.exe` or `Group_5_tool.app`.
+- **Building locally with PyInstaller:** if you build on your own computer instead of downloading the GitHub Actions artifact, include all four runtime folders (`media`, `web`, `vendor`, `sample_data`) — on Windows use `;`, on macOS/Linux use `:`:
 
   ```bash
   # Windows (PowerShell / CMD)
-  pyinstaller --noconfirm --clean --onefile --name Group_5_tool --add-data "media;media" --add-data "web;web" --add-data "vendor;vendor" --add-data "sample_data;sample_data" --hidden-import matplotlib.backends.backend_agg Group_5_tool.py
+  pyinstaller --noconfirm --clean --onefile --name Group_5_tool --icon .github/icons/Group_5_tool.ico --add-data "media;media" --add-data "web;web" --add-data "vendor;vendor" --add-data "sample_data;sample_data" --hidden-import matplotlib.backends.backend_agg Group_5_tool.py
+
+  # macOS (.app bundle)
+  pyinstaller --noconfirm --clean --onedir --windowed --name Group_5_tool --icon .github/icons/Group_5_tool.icns --osx-bundle-identifier de.hhu.group5.powder-tool --add-data "media:media" --add-data "web:web" --add-data "vendor:vendor" --add-data "sample_data:sample_data" --hidden-import matplotlib.backends.backend_agg Group_5_tool.py
   ```
 
 

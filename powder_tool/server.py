@@ -46,6 +46,8 @@ PLOTLY_FILE = "plotly.min.js"
 # The page itself: address in the browser -> (file in web/, content type)
 WEB_FILES = {
     "/": ("index.html", "text/html; charset=utf-8"),
+    "/favicon.svg": ("favicon.svg", "image/svg+xml; charset=utf-8"),
+    "/logo.svg": ("logo.svg", "image/svg+xml; charset=utf-8"),
     "/style.css": ("style.css", "text/css; charset=utf-8"),
     "/app.js": ("app.js", "application/javascript; charset=utf-8"),
     "/graphs.css": ("graphs.css", "text/css; charset=utf-8"),

@@ -35,12 +35,12 @@ jobs:
         include:
           - os: windows-latest
             platform_name: Windows
-            binary_name: Group_5_tool.exe
+            bundle_name: Group_5_tool.exe
             artifact_name: Group_5_tool-Windows-exe
           - os: macos-latest
             platform_name: macOS
-            binary_name: Group_5_tool
-            artifact_name: Group_5_tool-macOS
+            bundle_name: Group_5_tool.app
+            artifact_name: Group_5_tool-macOS-app
 
     steps:
       - name: Checkout repository
@@ -70,11 +70,13 @@ jobs:
           python -m pip install -r requirements-dev.txt
           python -m pytest -q
 
-      - name: Build standalone offline executable with PyInstaller
+      - name: Build standalone offline executable / macOS .app with PyInstaller
         shell: bash
         run: |
           python - <<'PY'
           import os
+          import pathlib
+          import plistlib
           import subprocess
           import sys
 
@@ -83,15 +85,38 @@ jobs:
           add_data_args = []
           for folder in data_folders:
               add_data_args += ["--add-data", f"{folder}{os.pathsep}{folder}"]
+
+          is_macos = sys.platform == "darwin"
+          platform_args = []
+          if is_macos:
+              icon_path = pathlib.Path(".github/icons/Group_5_tool.icns")
+              assert icon_path.is_file(), f"Missing macOS icon: {icon_path}"
+              platform_args += [
+                  "--onedir",
+                  "--windowed",
+                  "--icon",
+                  str(icon_path),
+                  "--osx-bundle-identifier",
+                  "de.hhu.group5.powder-tool",
+              ]
+          else:
+              icon_path = pathlib.Path(".github/icons/Group_5_tool.ico")
+              assert icon_path.is_file(), f"Missing Windows icon: {icon_path}"
+              platform_args += [
+                  "--onefile",
+                  "--icon",
+                  str(icon_path),
+              ]
+
           cmd = [
               sys.executable,
               "-m",
               "PyInstaller",
               "--noconfirm",
               "--clean",
-              "--onefile",
               "--name",
               "Group_5_tool",
+              *platform_args,
               *add_data_args,
               "--hidden-import",
               "matplotlib.backends.backend_agg",
@@ -119,20 +144,37 @@ jobs:
           ]
           print("Executing:", " ".join(cmd))
           subprocess.run(cmd, check=True)
+
+          if is_macos:
+              plist_path = pathlib.Path("dist/Group_5_tool.app/Contents/Info.plist")
+              assert plist_path.is_file(), f"Missing Info.plist: {plist_path}"
+              with plist_path.open("rb") as fh:
+                  info = plistlib.load(fh)
+              info["CFBundleDisplayName"] = "Group 5 Powder Tool"
+              info["CFBundleName"] = "Group 5 Powder Tool"
+              info["CFBundleShortVersionString"] = "1.3.0"
+              info["NSHighResolutionCapable"] = True
+              # Browser-UI server app without a native Cocoa window: prevents Dock bounce timeout
+              info["LSUIElement"] = True
+              with plist_path.open("wb") as fh:
+                  plistlib.dump(info, fh)
           PY
 
-      - name: Verify macOS Mach-O permissions & code signature
+      - name: Verify macOS .app bundle, icon & code signature
         if: runner.os == 'macOS'
         shell: bash
         run: |
-          chmod 755 dist/Group_5_tool
-          codesign --verify --verbose dist/Group_5_tool
-          file dist/Group_5_tool
+          test -d dist/Group_5_tool.app
+          chmod 755 dist/Group_5_tool.app/Contents/MacOS/Group_5_tool
+          codesign --force --deep --sign - dist/Group_5_tool.app
+          codesign --verify --deep --strict --verbose=2 dist/Group_5_tool.app
+          file dist/Group_5_tool.app/Contents/MacOS/Group_5_tool
+          ls -lh dist/Group_5_tool.app/Contents/Resources/
 
       - name: Smoke-test compiled binary in isolated offline folder
         shell: bash
         env:
-          BINARY_NAME: ${{ matrix.binary_name }}
+          BUNDLE_NAME: ${{ matrix.bundle_name }}
         run: |
           python - <<'PY'
           import json
@@ -147,9 +189,9 @@ jobs:
           import time
           import urllib.request
 
-          binary_name = os.environ["BINARY_NAME"]
-          built_bin = pathlib.Path("dist") / binary_name
-          assert built_bin.is_file(), f"Missing built binary: {built_bin}"
+          bundle_name = os.environ["BUNDLE_NAME"]
+          built_target = pathlib.Path("dist") / bundle_name
+          assert built_target.exists(), f"Missing built target: {built_target}"
 
           def http_get(url: str) -> tuple[int, bytes]:
               with urllib.request.urlopen(url, timeout=15) as resp:
@@ -168,10 +210,18 @@ jobs:
 
           with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as isolated:
               iso_dir = pathlib.Path(isolated)
-              iso_bin = iso_dir / binary_name
-              shutil.copy2(built_bin, iso_bin)
-              if os.name != "nt":
+              iso_target = iso_dir / bundle_name
+              if built_target.is_dir():
+                  shutil.copytree(built_target, iso_target, symlinks=True)
+                  icns_files = list((iso_target / "Contents" / "Resources").glob("*.icns"))
+                  assert icns_files, "Expected bundled .icns icon inside Group_5_tool.app/Contents/Resources"
+                  iso_bin = iso_target / "Contents" / "MacOS" / "Group_5_tool"
                   iso_bin.chmod(0o755)
+              else:
+                  shutil.copy2(built_target, iso_target)
+                  iso_bin = iso_target
+                  if os.name != "nt":
+                      iso_bin.chmod(0o755)
 
               env = os.environ.copy()
               env["PYTHONUNBUFFERED"] = "1"
@@ -218,11 +268,11 @@ jobs:
                   )
                   print(f"Standalone binary listening at {base_url}")
 
-                  # 1. Main UI, scripts, styles and bundled Plotly.js load offline
+                  # 1. Main UI, branding SVGs, scripts, styles and bundled Plotly.js load offline
                   status, html_bytes = http_get(f"{base_url}/")
                   assert status == 200
                   assert b"Powder Characterization Tool" in html_bytes
-                  for asset_path in ("/style.css", "/app.js", "/graphs.css", "/vendor/plotly.min.js"):
+                  for asset_path in ("/favicon.svg", "/logo.svg", "/style.css", "/app.js", "/graphs.css", "/vendor/plotly.min.js"):
                       asset_status, asset_bytes = http_get(f"{base_url}{asset_path}")
                       assert asset_status == 200 and len(asset_bytes) > 1000, asset_path
 
@@ -315,26 +365,29 @@ jobs:
           cp dist/Group_5_tool.exe release_out/Group_5_tool.exe
           ls -lh release_out/
 
-      - name: Stage macOS artifact (preserving +x Unix permissions via ditto)
+      - name: Stage macOS .app artifact (preserving bundle symlinks, icon & +x permissions via ditto)
         if: runner.os == 'macOS'
         shell: bash
         run: |
           mkdir -p release_out
-          chmod 755 dist/Group_5_tool
-          ditto -c -k dist/Group_5_tool release_out/Group_5_tool-macOS-executable.zip
+          ditto -c -k --sequesterRsrc --keepParent dist/Group_5_tool.app release_out/Group_5_tool-macOS-app.zip
+          unzip -l release_out/Group_5_tool-macOS-app.zip | head -n 15
           cat > release_out/README_macOS.txt <<'EOF'
-          Group 5 — Powder Characterization Tool (macOS Standalone Offline Executable)
-          ===========================================================================
-          1. Double-click `Group_5_tool-macOS-executable.zip` to extract `Group_5_tool`
-             (this inner archive preserves macOS executable `+x` permissions).
-          2. Double-click `Group_5_tool` in Finder (or run `./Group_5_tool` in Terminal)
+          Group 5 — Powder Characterization Tool (macOS Standalone Offline Application)
+          ============================================================================
+          1. Double-click `Group_5_tool-macOS-app.zip` to extract `Group_5_tool.app`
+             (this inner archive preserves macOS `.app` bundle symlinks, app icons,
+             executable `+x` permissions, and ad-hoc code signatures).
+          2. Double-click `Group_5_tool.app` in Finder (or move it to `/Applications`)
              to start the local offline server and open the tool in your browser.
-          3. Note (first launch of downloaded unsigned macOS binaries):
-             If macOS Gatekeeper blocks the first launch, right-click `Group_5_tool` ->
+          3. Note (first launch of downloaded unsigned macOS apps):
+             If macOS Gatekeeper blocks the first launch, right-click `Group_5_tool.app` ->
              click "Open", or run once in Terminal:
-                 xattr -d com.apple.quarantine Group_5_tool
-                 ./Group_5_tool
-          4. Optional: place a `media/` folder beside `Group_5_tool` to add custom
+                 xattr -cr Group_5_tool.app
+                 open Group_5_tool.app
+          4. To stop the server when finished, click "Quit server" in the top-right
+             corner of the web interface.
+          5. Optional: place a `media/` folder beside `Group_5_tool.app` to add custom
              experiment photos or videos (default SVG schematics are already bundled).
           EOF
           ls -lh release_out/

@@ -183,3 +183,27 @@ def test_frozen_server_survives_temp_cleanup_of_web_files(address, monkeypatch, 
     assert status == 200
     assert b"Preloaded Powder Tool" in body
 
+
+def test_branding_assets_and_macos_app_base_dir(address, monkeypatch, tmp_path):
+    import sys
+    from powder_tool.paths import PROJECT_DIR, executable_base_dir
+
+    page = get(address + "/")[1].decode("utf-8")
+    assert 'href="/favicon.svg"' in page
+    assert 'class="brand-logo"' in page
+
+    for svg_route in ("/favicon.svg", "/logo.svg"):
+        status, svg_bytes = get(address + svg_route)
+        assert status == 200 and b"<svg" in svg_bytes
+
+    assert (PROJECT_DIR / ".github" / "icons" / "Group_5_tool.ico").is_file()
+    assert (PROJECT_DIR / ".github" / "icons" / "Group_5_tool.icns").is_file()
+
+    mac_bin = tmp_path / "Applications" / "Group_5_tool.app" / "Contents" / "MacOS" / "Group_5_tool"
+    mac_bin.parent.mkdir(parents=True)
+    mac_bin.write_text("", encoding="utf-8")
+    monkeypatch.setattr(sys, "frozen", True, raising=False)
+    monkeypatch.setattr(sys, "executable", str(mac_bin))
+    assert executable_base_dir() == (tmp_path / "Applications").resolve()
+
+
