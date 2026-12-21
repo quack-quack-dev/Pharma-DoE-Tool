@@ -45,7 +45,7 @@
   width: 100%;
   border: 1px solid var(--border);
   border-radius: 6px;
-  background: #fff;
+  background: var(--surface);
   overflow: hidden;
 }
 
@@ -197,7 +197,7 @@
 
 .g5g-mini {
   border: 1px solid var(--border);
-  background: #fff;
+  background: var(--surface);
   border-radius: 4px;
   padding: 1px 7px;
   font-size: 0.77rem;
@@ -337,13 +337,13 @@ body.g5g-drawer-open .g5g.g5g-max {
 
 .g5g-live-tip {
   position: absolute;
-  background: rgba(255, 255, 255, 0.97);
+  background: var(--surface);
   border: 1px solid var(--border-strong);
   border-radius: 6px;
   padding: 6px 9px;
   font-size: 0.8rem;
   line-height: 1.45;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.16);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
   white-space: nowrap;
   color: var(--text);
 }
@@ -486,7 +486,7 @@ body.g5g-drawer-open .g5g.g5g-max {
   overflow-x: auto;
   border: 1px solid var(--border);
   border-radius: 6px;
-  background: #fff;
+  background: var(--surface);
 }
 
 .g5g-table {
@@ -575,7 +575,8 @@ body.g5g-drawer-open .g5g.g5g-max {
   border: 1px solid var(--border-strong);
   border-bottom-width: 2px;
   border-radius: 4px;
-  background: #fff;
+  background: var(--surface);
+  color: var(--text);
   font-family: ui-monospace, Menlo, Consolas, monospace;
   font-size: 0.75rem;
 }
@@ -616,6 +617,8 @@ body.g5g-drawer-open .g5g.g5g-max {
   border: 1px solid var(--border-strong);
   border-radius: 5px;
   font-family: inherit;
+  background: var(--surface);
+  color: var(--text);
 }
 
 .g5g-inl select {
@@ -623,6 +626,8 @@ body.g5g-drawer-open .g5g.g5g-max {
   border: 1px solid var(--border-strong);
   border-radius: 5px;
   font-family: inherit;
+  background: var(--surface);
+  color: var(--text);
 }
 
 .g5g-hint {
@@ -719,7 +724,7 @@ body.g5g-drawer-open .g5g.g5g-max {
 
 .g5d-tabs button {
   border: 1px solid var(--border);
-  background: #fff;
+  background: var(--surface);
   border-radius: 5px;
   padding: 3px 7px;
   font-size: 0.74rem;
@@ -745,7 +750,7 @@ body.g5g-drawer-open .g5g.g5g-max {
   border: 1px solid var(--border);
   border-radius: 7px;
   margin: 0 0 10px;
-  background: #fff;
+  background: var(--surface);
 }
 
 .g5d-sec > summary {
@@ -802,6 +807,8 @@ body.g5g-drawer-open .g5g.g5g-max {
   border-radius: 5px;
   font-family: inherit;
   font-size: 0.82rem;
+  background: var(--surface);
+  color: var(--text);
 }
 
 .g5d-ctl input.g5d-hex {
@@ -819,7 +826,7 @@ body.g5g-drawer-open .g5g.g5g-max {
   padding: 0;
   border: 1px solid var(--border-strong);
   border-radius: 5px;
-  background: #fff;
+  background: var(--surface);
 }
 
 .g5d-ctl input[type="range"] {
@@ -890,6 +897,8 @@ p.g5d-hint {
   border: 1px solid var(--border-strong);
   border-radius: 5px;
   font-family: inherit;
+  background: var(--surface);
+  color: var(--text);
 }
 
 .g5d-lgrow input[type="color"] {
@@ -904,12 +913,16 @@ p.g5d-hint {
   border: 1px solid var(--border-strong);
   border-radius: 5px;
   font-family: ui-monospace, Menlo, Consolas, monospace;
+  background: var(--surface);
+  color: var(--text);
 }
 
 .g5d-lgrow select {
   padding: 3px;
   border: 1px solid var(--border-strong);
   border-radius: 5px;
+  background: var(--surface);
+  color: var(--text);
 }
 
 .g5d-lgname {

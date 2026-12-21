@@ -22,6 +22,10 @@
           <span class="status-dot" aria-hidden="true"></span>
           127.0.0.1 &middot; Offline local
         </span>
+        <button type="button" id="btn-theme-toggle" class="btn btn-secondary btn-theme" aria-pressed="false" title="Switch between light and dark mode">
+          <span id="theme-icon" aria-hidden="true">&#9790;</span>
+          <span id="theme-label">Dark mode</span>
+        </button>
         <button type="button" id="btn-quit" class="btn btn-danger-outline">Quit server</button>
       </div>
     </div>
@@ -48,19 +52,19 @@
         <div class="card-header">
           <div>
             <h2>Particle size distribution by sieving</h2>
-            <p class="card-desc">Enter sieve weights from coarsest mesh aperture (top sieve) down to the collection pan (0 &micro;m), or upload a CSV file.</p>
+            <p class="card-desc">Enter sieve weights from coarsest mesh aperture (top sieve) down to the collection pan (0 &micro;m), load a built-in sample, or upload a CSV file.</p>
           </div>
         </div>
 
-        <div class="toolbar">
+        <div class="toolbar fl-tools">
+          <button type="button" id="btn-sieve-sample-1" class="btn btn-secondary" title="Sample 1: Group 5 PD01 batch">Load sample 1</button>
+          <button type="button" id="btn-sieve-sample-2" class="btn btn-secondary" title="Sample 2: Group 4 reference batch">Load sample 2</button>
+          <button type="button" id="btn-sieve-sample-3" class="btn btn-secondary" title="Sample 3: Synthetic example batch">Load sample 3</button>
           <label class="btn btn-secondary file-label">
             Upload sieve CSV
             <input type="file" id="sieve-csv-input" accept=".csv,text/csv" hidden>
           </label>
           <button type="button" id="btn-sieve-template" class="btn btn-secondary">Download CSV template</button>
-          <button type="button" id="btn-load-pd01" class="btn btn-secondary">Load PD01 sample</button>
-          <button type="button" id="btn-load-ref" class="btn btn-secondary">Load reference sample</button>
-          <button type="button" id="btn-add-sieve-row" class="btn btn-secondary">+ Add sieve row</button>
         </div>
 
         <details class="csv-guide">
@@ -79,8 +83,20 @@
             </table>
           </div>
         </details>
+      </div>
 
-        <div class="form-grid form-grid-2">
+      <div class="card fl-batches-card">
+        <h3 id="sieve-batches-title">Batches</h3>
+        <div id="sieve-batches" class="fl-chips" role="group" aria-labelledby="sieve-batches-title"></div>
+      </div>
+
+      <div class="card">
+        <div class="form-grid form-grid-3">
+          <div class="form-field">
+            <label for="sieve-batch-name">Batch name</label>
+            <input type="text" id="sieve-batch-name" maxlength="120" value="Batch 1" placeholder="e.g. Batch 1">
+            <span class="field-hint">Saved in the Batches bar above and reusable in Sieve comparison.</span>
+          </div>
           <div class="form-field">
             <label for="sieve-xmax">Upper size limit x<sub>max</sub> / &micro;m</label>
             <input type="text" id="sieve-xmax" inputmode="decimal" value="2000" placeholder="e.g. 2000">
@@ -112,6 +128,53 @@
           </table>
         </div>
 
+        <div class="sieve-table-tools">
+          <button type="button" id="btn-add-sieve-row" class="btn btn-secondary">+ Add sieve row</button>
+        </div>
+
+        <!-- Report options placed directly BEFORE Calculate sieve analysis so 5 % loss check & limits are discoverable first -->
+        <details class="report-options-box" id="sieve-report-details">
+          <summary class="report-options-summary">
+            <span class="report-options-label">Report options</span>
+            <span class="opt-tag">optional &middot; 5 % mass-loss check, formulation &amp; acceptance limits</span>
+          </summary>
+          <div class="report-options-body">
+            <div class="form-grid form-grid-2">
+              <div class="form-field">
+                <label for="sieve-initial">Initial sample mass / g</label>
+                <input type="text" id="sieve-initial" inputmode="decimal" placeholder="e.g. 100.0">
+                <span class="field-hint">Enables powder retained vs. lost balance and Ph. Eur. 2.9.38 (&le; 5 % loss) check.</span>
+              </div>
+            </div>
+            <details class="opt-details">
+              <summary>Formulation details (only added to exports if filled in)</summary>
+              <div class="form-grid form-grid-3" style="margin-top:10px">
+                <div class="form-field">
+                  <label for="sieve-f-name">Formulation</label>
+                  <input type="text" id="sieve-f-name">
+                </div>
+                <div class="form-field">
+                  <label for="sieve-f-batch">Batch ID</label>
+                  <input type="text" id="sieve-f-batch">
+                </div>
+                <div class="form-field">
+                  <label for="sieve-f-binder">Binder / excipients</label>
+                  <input type="text" id="sieve-f-binder">
+                </div>
+                <div class="form-field">
+                  <label for="sieve-f-ls">L/S ratio</label>
+                  <input type="text" id="sieve-f-ls">
+                </div>
+                <div class="form-field">
+                  <label for="sieve-f-notes">Notes</label>
+                  <input type="text" id="sieve-f-notes">
+                </div>
+              </div>
+            </details>
+            <div id="sieve-limits-slot"></div>
+          </div>
+        </details>
+
         <!-- Placed directly above the action button so errors stay visible on laptop screens -->
         <div id="error-sieve" class="alert alert-error action-error hidden" role="alert"></div>
 
@@ -119,43 +182,6 @@
           <button type="button" id="btn-calc-sieve" class="btn btn-primary">Calculate sieve analysis</button>
           <span id="sieve-loading" class="field-hint hidden" role="status">Loading ...</span>
         </div>
-      </div>
-
-      <div class="card">
-        <h3>Report options <span class="opt-tag">optional</span></h3>
-        <div class="form-grid form-grid-2">
-          <div class="form-field">
-            <label for="sieve-initial">Initial sample mass / g</label>
-            <input type="text" id="sieve-initial" inputmode="decimal" placeholder="e.g. 100.0">
-            <span class="field-hint">Enables powder retained vs. lost balance and Ph. Eur. 2.9.38 (&le; 5 % loss) check.</span>
-          </div>
-        </div>
-        <details class="opt-details">
-          <summary>Formulation details (only added to exports if filled in)</summary>
-          <div class="form-grid form-grid-3" style="margin-top:10px">
-            <div class="form-field">
-              <label for="sieve-f-name">Formulation</label>
-              <input type="text" id="sieve-f-name">
-            </div>
-            <div class="form-field">
-              <label for="sieve-f-batch">Batch ID</label>
-              <input type="text" id="sieve-f-batch">
-            </div>
-            <div class="form-field">
-              <label for="sieve-f-binder">Binder / excipients</label>
-              <input type="text" id="sieve-f-binder">
-            </div>
-            <div class="form-field">
-              <label for="sieve-f-ls">L/S ratio</label>
-              <input type="text" id="sieve-f-ls">
-            </div>
-            <div class="form-field">
-              <label for="sieve-f-notes">Notes</label>
-              <input type="text" id="sieve-f-notes">
-            </div>
-          </div>
-        </details>
-        <div id="sieve-limits-slot"></div>
       </div>
 
       <div id="results-sieve" class="results-block hidden">
@@ -235,17 +261,18 @@
         <div class="card-header">
           <div>
             <h2>Multi-batch sieve comparison</h2>
-            <p class="card-desc">Upload 1 to 10 sieve CSV files (one batch per file) to compare particle size distributions and optional batch flowability in one graph or individually.</p>
+            <p class="card-desc">Compare 1 to 10 batches (built-in samples, batches entered in Sieve analysis, or uploaded CSV files) in one graph or individually.</p>
           </div>
         </div>
-        <div class="toolbar">
+        <div class="toolbar fl-tools">
+          <button type="button" id="btn-cmp-sample-1" class="btn btn-secondary" title="Add Sample 1 (Group 5 PD01 batch)">Load sample 1</button>
+          <button type="button" id="btn-cmp-sample-2" class="btn btn-secondary" title="Add Sample 2 (Group 4 reference batch)">Load sample 2</button>
+          <button type="button" id="btn-cmp-sample-3" class="btn btn-secondary" title="Add Sample 3 (Synthetic example batch)">Load sample 3</button>
           <label class="btn btn-secondary file-label">
             Upload sieve CSV files
             <input type="file" id="cmp-file-input" accept=".csv,text/csv" multiple hidden>
           </label>
           <button type="button" id="btn-cmp-template" class="btn btn-secondary">Download CSV template</button>
-          <button type="button" id="btn-cmp-demo" class="btn btn-secondary">Load PD01 + reference samples</button>
-          <button type="button" id="btn-cmp-clear" class="btn btn-secondary">Clear list</button>
         </div>
 
         <details class="csv-guide">
@@ -265,7 +292,14 @@
             </table>
           </div>
         </details>
-        <ul id="cmp-file-list" class="cmp-list"></ul>
+      </div>
+
+      <div class="card fl-batches-card">
+        <h3 id="cmp-batches-title">Batches</h3>
+        <div id="cmp-batches" class="fl-chips" role="group" aria-labelledby="cmp-batches-title"></div>
+      </div>
+
+      <div class="card">
         <div class="form-grid form-grid-2">
           <div class="form-field">
             <label for="cmp-xmax">Upper size limit x<sub>max</sub> / &micro;m</label>
@@ -308,7 +342,7 @@
             <button type="button" id="btn-cmp-zip-custom" class="btn btn-secondary hidden" title="Adds your customized interactive graphs (PNG + SVG) to the report ZIP">ZIP incl. customized graphs</button>
             <button type="button" id="btn-cmp-zip" class="btn btn-download">Download all graphs (ZIP)</button>
           </div>
-          <span class="field-hint">Files are compared automatically after upload. Use &ldquo;Edit Graph&rdquo; on any chart to customize styles and &ldquo;Export&rdquo; for single PNG, SVG, PDF, HTML, CSV, or JSON files.</span>
+          <span class="field-hint">Batches are compared automatically when loaded. Use &ldquo;Edit Graph&rdquo; on any chart to customize styles and &ldquo;Export&rdquo; for single PNG, SVG, PDF, HTML, CSV, or JSON files.</span>
         </div>
 
         <div class="card hidden" id="cmp-ref-card">
@@ -363,12 +397,14 @@
         <div class="card-header">
           <div>
             <h2>Flowability calculations</h2>
-            <p class="card-desc">Enter the runs of each batch, or upload a CSV file. The results are calculated while you type.</p>
+            <p class="card-desc">Enter the runs of each batch, load a built-in sample, or upload a CSV file. The results are calculated while you type.</p>
           </div>
         </div>
 
         <div class="toolbar fl-tools">
-          <button type="button" id="fl-btn-example" class="btn btn-secondary">Load example</button>
+          <button type="button" id="fl-btn-sample-1" class="btn btn-secondary" title="Sample 1: Group 5 PD01 complete lab dataset">Load sample 1</button>
+          <button type="button" id="fl-btn-sample-2" class="btn btn-secondary" title="Sample 2: Group 4 reference batches">Load sample 2</button>
+          <button type="button" id="fl-btn-sample-3" class="btn btn-secondary" title="Sample 3: Synthetic 3-run example batches">Load sample 3</button>
           <label class="btn btn-secondary file-label" id="fl-csv-label">
             Upload flowability CSV
             <input type="file" id="fl-csv-input" accept=".csv,text/csv" hidden>

@@ -130,6 +130,26 @@
     return files;
   };
 
+  // Switches mounted graphs using the default "original" preset between Light and Dark page surfaces
+  G5Graphs.setAppTheme = function (isDark) {
+    G5.appDark = !!isDark;
+    if (!G5.registry) {
+      return;
+    }
+    G5.registry.forEach(function (graph) {
+      if (!graph || !graph.root || !graph.root.isConnected || !graph.style) {
+        return;
+      }
+      if (graph.style.preset === "original" && typeof G5.syncOriginalThemeSurface === "function") {
+        G5.syncOriginalThemeSurface(graph.style, graph.ctx());
+        graph.styleChanged({ drawer: true });
+      }
+    });
+    if (G5.Drawer && G5.Drawer.inst) {
+      G5.Drawer.render();
+    }
+  };
+
   // Asks the local server once which export formats it supports (for example vector PDF)
   G5Graphs.init = async function () {
     if (!G5Graphs.available()) {

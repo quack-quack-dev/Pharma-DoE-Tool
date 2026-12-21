@@ -41,7 +41,7 @@ COMPARE_COLORS = (
 COMPARE_MARKERS = ("o", "s", "^", "D", "v", "P", "X", "h", "<", ">")
 
 # Colours of the single plots
-PLOT_COLOR = "#3b8a75"  # teal: Q3 curve and q3 bars
+PLOT_COLOR = "#2a78d6"  # blue: Q3 curve and q3 bars
 D_COLOR = "#4b3f63"     # dark purple: D10, D50 and D90 markers
 BAR_EDGE_COLOR = "#1f2933"
 

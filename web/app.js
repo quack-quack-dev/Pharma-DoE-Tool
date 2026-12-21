@@ -259,7 +259,7 @@
 
   /* =======================================================================
    * 2. SIEVE ANALYSIS TAB
-   * Input table, calculation, graphs, and the report extras below the results
+   * Saved batch strip, input table, calculation, graphs, and report options
    * (powder balance, limit check, plot metadata, ZIP export).
    * ===================================================================== */
 
@@ -279,9 +279,100 @@
     ["sieve-f-ls", "L/S ratio"],
     ["sieve-f-notes", "Notes"]
   ];
-  // Data of the last calculation, kept for the interactive graphs and the ZIP export.
+  // Built-in samples shared by Sieve Analysis and Sieve Comparison.
+  const SIEVE_SAMPLES = {
+    sieve_pd01: { label: "Sample 1 (PD01)", fileName: "Sample_1_PD01.csv" },
+    sieve_reference: { label: "Sample 2 (Reference)", fileName: "Sample_2_Reference.csv" },
+    sieve_example: { label: "Sample 3 (Example)", fileName: "Sample_3_Example.csv" }
+  };
+  // Mesh sizes (µm) of the sieve stack shown at start, coarsest first; 0 is the pan.
+  // These are the sieves of the built-in samples (sample_data/sieve_PD01.csv).
+  const DEFAULT_SIEVE_MESH_UM = ["1600", "1400", "1000", "800", "630", "400", "315", "125", "0"];
+
+  // Data of the currently displayed calculation, kept for the interactive graphs and the ZIP export.
   let sieveGraphData = null;
   let sieveStaticCharts = [];
+
+  // Saved batches in the Sieve Analysis tab so manual and loaded batches appear in the Batches bar.
+  let sieveBatchSeq = 1;
+  const sieveState = {
+    batches: [],
+    selectedIndex: 0
+  };
+
+  function emptySieveFormulation() {
+    const out = {};
+    FORMULATION_FIELDS.forEach(function (fieldDef) {
+      out[fieldDef[1]] = "";
+    });
+    return out;
+  }
+
+  function emptySieveLimits() {
+    const out = {};
+    LIMIT_DEFS_SIEVE.forEach(function (limitDef) {
+      out[limitDef[0]] = { min: "", max: "" };
+    });
+    return out;
+  }
+
+  function blankSieveBatch(name) {
+    return {
+      uid: "sieve-" + (sieveBatchSeq++),
+      name: name || "Batch 1",
+      sampleKey: "",
+      rows: DEFAULT_SIEVE_MESH_UM.map(function (mesh) {
+        return [mesh, "", ""];
+      }),
+      xMax: "2000",
+      interp: "linear",
+      initialMass: "",
+      formulation: emptySieveFormulation(),
+      limits: emptySieveLimits(),
+      lastSieve: null,
+      lastReport: null
+    };
+  }
+
+  function currentSieveBatch() {
+    return sieveState.batches[sieveState.selectedIndex];
+  }
+
+  function sieveBatchDisplayName(batch, index) {
+    const trimmed = batch && batch.name ? String(batch.name).trim() : "";
+    return trimmed || ("Batch " + (index + 1));
+  }
+
+  function sieveBatchHasWeights(batch) {
+    if (!batch || !Array.isArray(batch.rows)) {
+      return false;
+    }
+    return batch.rows.some(function (row) {
+      return String(row[1] == null ? "" : row[1]).trim() !== "" ||
+        String(row[2] == null ? "" : row[2]).trim() !== "";
+    });
+  }
+
+  function isSieveBatchUntouched(batch) {
+    if (!batch || sieveBatchHasWeights(batch)) {
+      return false;
+    }
+    if (String(batch.initialMass || "").trim() !== "") {
+      return false;
+    }
+    const form = batch.formulation || {};
+    return Object.keys(form).every(function (k) {
+      return String(form[k] || "").trim() === "";
+    });
+  }
+
+  function invalidateCurrentSieveCalc() {
+    const batch = currentSieveBatch();
+    if (batch) {
+      batch.lastSieve = null;
+      batch.lastReport = null;
+    }
+  }
 
   // Writes "Sieve 1", "Sieve 2", ... in the first column; the last row is called "Pan" if its mesh size is 0.
   function updateSieveStageLabels() {
@@ -299,10 +390,6 @@
     });
   }
 
-  // Mesh sizes (µm) of the sieve stack shown at start, coarsest first; 0 is the pan.
-  // These are the sieves of the built-in samples (sample_data/sieve_PD01.csv).
-  const DEFAULT_SIEVE_MESH_UM = ["1600", "1400", "1000", "800", "630", "400", "315", "125", "0"];
-
   // Creates one row of the sieve input table (mesh size, empty weight, full weight, Remove button).
   function createSieveRow(mesh, emptyWeight, fullWeight) {
     const tr = document.createElement("tr");
@@ -317,7 +404,16 @@
       '<td class="col-action"><button type="button" class="btn-row-remove" title="Remove row">Remove</button></td>';
 
     const meshInput = tr.querySelector('input[data-col="mesh"]');
-    meshInput.addEventListener("input", updateSieveStageLabels);
+    meshInput.addEventListener("input", function () {
+      updateSieveStageLabels();
+      invalidateCurrentSieveCalc();
+    });
+    tr.querySelectorAll('input[data-col="empty"], input[data-col="full"]').forEach(function (weightInput) {
+      weightInput.addEventListener("input", function () {
+        invalidateCurrentSieveCalc();
+        renderSieveBatchChips();
+      });
+    });
 
     const removeBtn = tr.querySelector(".btn-row-remove");
     removeBtn.addEventListener("click", function () {
@@ -329,6 +425,9 @@
       clearError("sieve");
       tr.remove();
       updateSieveStageLabels();
+      invalidateCurrentSieveCalc();
+      saveCurrentSieveBatchFromDom();
+      renderSieveBatchChips();
     });
 
     return tr;
@@ -356,11 +455,15 @@
       if (lastMesh && lastMesh.value.trim().replace(",", ".") === "0") {
         tbody.insertBefore(newRow, lastRow);
         updateSieveStageLabels();
+        invalidateCurrentSieveCalc();
+        saveCurrentSieveBatchFromDom();
         return;
       }
     }
     tbody.appendChild(newRow);
     updateSieveStageLabels();
+    invalidateCurrentSieveCalc();
+    saveCurrentSieveBatchFromDom();
   }
 
   // Reads the sieve input table and returns a list of [mesh, empty weight, full weight] texts.
@@ -376,24 +479,174 @@
     return rows;
   }
 
-  // Loads one of the built-in sample data sets into the sieve input table.
-  async function loadSieveSample(sampleKey) {
-    clearError("sieve");
-    try {
-      const data = await postJson("/api/sample", { sample: sampleKey });
-      if (!Array.isArray(data.rows) || data.rows.length === 0) {
-        throw new Error("Sample returned no sieve rows.");
-      }
-      setSieveTableRows(data.rows);
-      $("sieve-xmax-note").classList.add("hidden");
-      if (interactiveGraphs()) {
-        window.G5Graphs.unmountWithin($("results-sieve"));
-      }
-      $("results-sieve").classList.add("hidden");
-      $("sieve-extras").classList.add("hidden");
-    } catch (err) {
-      showError("sieve", err.message || "Could not load sample data.");
+  // Copies the current DOM fields into the selected Sieve batch object.
+  function saveCurrentSieveBatchFromDom() {
+    const batch = currentSieveBatch();
+    if (!batch) {
+      return;
     }
+    const nameField = $("sieve-batch-name");
+    if (nameField) {
+      batch.name = nameField.value;
+    }
+    batch.rows = collectSieveRows();
+    batch.xMax = $("sieve-xmax") ? $("sieve-xmax").value.trim() : "2000";
+    batch.interp = $("sieve-interp") ? $("sieve-interp").value : "linear";
+    batch.initialMass = $("sieve-initial") ? $("sieve-initial").value.trim() : "";
+    const formulation = {};
+    FORMULATION_FIELDS.forEach(function (fieldDef) {
+      const field = $(fieldDef[0]);
+      formulation[fieldDef[1]] = field ? field.value.trim() : "";
+    });
+    batch.formulation = formulation;
+    batch.limits = collectLimitInputs("sieve", LIMIT_DEFS_SIEVE);
+  }
+
+  function clearSieveResultsDisplay() {
+    if (interactiveGraphs()) {
+      window.G5Graphs.unmountWithin($("results-sieve"));
+    }
+    sieveGraphData = null;
+    sieveStaticCharts = [];
+    $("results-sieve").classList.add("hidden");
+    $("sieve-extras").classList.add("hidden");
+  }
+
+  // Writes a saved Sieve batch object back into the DOM fields (and restores cached results if available).
+  function applySieveBatchToDom(batch) {
+    if (!batch) {
+      return;
+    }
+    clearError("sieve");
+    if ($("sieve-batch-name")) {
+      $("sieve-batch-name").value = batch.name || "";
+    }
+    if ($("sieve-xmax")) {
+      $("sieve-xmax").value = batch.xMax || "2000";
+    }
+    if ($("sieve-xmax-note")) {
+      $("sieve-xmax-note").classList.add("hidden");
+    }
+    if ($("sieve-interp")) {
+      $("sieve-interp").value = batch.interp || "linear";
+    }
+    setSieveTableRows(batch.rows || []);
+    if ($("sieve-initial")) {
+      $("sieve-initial").value = batch.initialMass || "";
+    }
+    const formulation = batch.formulation || {};
+    FORMULATION_FIELDS.forEach(function (fieldDef) {
+      const field = $(fieldDef[0]);
+      if (field) {
+        field.value = formulation[fieldDef[1]] || "";
+      }
+    });
+    const limits = batch.limits || {};
+    LIMIT_DEFS_SIEVE.forEach(function (limitDef) {
+      const lim = limits[limitDef[0]] || {};
+      const minField = $("sieve-lim-" + limitDef[0] + "-min");
+      const maxField = $("sieve-lim-" + limitDef[0] + "-max");
+      if (minField) {
+        minField.value = lim.min || "";
+      }
+      if (maxField) {
+        maxField.value = lim.max || "";
+      }
+    });
+
+    if (batch.lastSieve) {
+      displaySieveCalculationResult(batch.lastSieve);
+      if (batch.lastReport) {
+        renderSieveExtras(batch.lastReport);
+      } else {
+        $("sieve-extras").classList.add("hidden");
+      }
+    } else {
+      clearSieveResultsDisplay();
+    }
+  }
+
+  // Renders the unified Batches strip at the top of the Sieve Analysis tab.
+  function renderSieveBatchChips() {
+    const slot = $("sieve-batches");
+    if (!slot) {
+      return;
+    }
+    const currentDomRows = $("sieve-tbody") && $("sieve-tbody").children.length ? collectSieveRows() : null;
+    const chipsHtml = sieveState.batches.map(function (batch, batchIndex) {
+      const isSelected = batchIndex === sieveState.selectedIndex;
+      const label = sieveBatchDisplayName(batch, batchIndex);
+      let meta = "";
+      if (batch.lastSieve && batch.lastSieve.answers && batch.lastSieve.answers.d50) {
+        meta = "D50 = " + batch.lastSieve.answers.d50 + " µm";
+      } else {
+        const rowsToCheck = isSelected && currentDomRows ? { rows: currentDomRows } : batch;
+        meta = sieveBatchHasWeights(rowsToCheck) ? "ready" : "empty";
+      }
+      return '<div class="fl-chip' + (isSelected ? " active" : "") + '">' +
+        '<button type="button" class="fl-chip-select" data-sieve-batch="' + batchIndex +
+        '" aria-pressed="' + (isSelected ? "true" : "false") + '">' + escapeHtml(label) +
+        ' <span class="fl-n">' + escapeHtml(meta) + "</span></button>" +
+        '<button type="button" class="fl-chip-rm" data-rm-sieve-batch="' + batchIndex +
+        '" title="Remove batch" aria-label="Remove ' + escapeHtml(label) + '">&times;</button></div>';
+    }).join("");
+    const clearAllHtml = sieveState.batches.length > 1
+      ? '<button type="button" class="btn btn-secondary fl-chip-new" id="sieve-btn-clear-all">Clear all</button>'
+      : "";
+    slot.innerHTML = chipsHtml +
+      '<button type="button" class="btn btn-secondary fl-chip-new" id="sieve-btn-new">+ New batch</button>' +
+      clearAllHtml;
+  }
+
+  // Escapes one CSV field according to RFC 4180.
+  function csvEscapeField(val) {
+    const str = String(val == null ? "" : val).trim();
+    if (/[",\r\n]/.test(str)) {
+      return '"' + str.replace(/"/g, '""') + '"';
+    }
+    return str;
+  }
+
+  // Normalizes a decimal string so standard comma-separated CSV rows never split a decimal comma.
+  function normalizeDecimalCell(val) {
+    return String(val == null ? "" : val).trim().replace(",", ".");
+  }
+
+  // Serializes a saved Sieve Analysis batch to standard CSV text so Sieve Comparison can compare it directly.
+  function sieveBatchToCsvFile(batch, batchIndex) {
+    const label = sieveBatchDisplayName(batch, batchIndex);
+    const safeFileName = /\.csv$/i.test(label) ? label : (label + ".csv");
+    const form = batch.formulation || {};
+    const header = [
+      "mesh_um", "empty_g", "full_g",
+      "initial_mass_g", "formulation", "batch_id", "binder", "ls_ratio", "notes"
+    ];
+    const lines = [header.join(",")];
+    (batch.rows || []).forEach(function (row, rowIndex) {
+      const baseCols = [
+        csvEscapeField(normalizeDecimalCell(row[0])),
+        csvEscapeField(normalizeDecimalCell(row[1])),
+        csvEscapeField(normalizeDecimalCell(row[2]))
+      ];
+      if (rowIndex === 0) {
+        baseCols.push(
+          csvEscapeField(normalizeDecimalCell(batch.initialMass)),
+          csvEscapeField(form["Formulation"] || ""),
+          csvEscapeField(form["Batch ID"] || ""),
+          csvEscapeField(form["Binder / excipients"] || ""),
+          csvEscapeField(form["L/S ratio"] || ""),
+          csvEscapeField(form["Notes"] || "")
+        );
+      } else {
+        baseCols.push("", "", "", "", "", "");
+      }
+      lines.push(baseCols.join(","));
+    });
+    return {
+      name: safeFileName,
+      text: lines.join("\n") + "\n",
+      sieveUid: batch.uid
+    };
   }
 
   // The upper size limit must be larger than the coarsest sieve. If an uploaded
@@ -412,34 +665,101 @@
     note.classList.remove("hidden");
   }
 
-  // Writes a value into an input field, but only if the value is not empty.
-  function setFieldIfGiven(id, value) {
+  // Writes a value into an input field (clears the field when value is empty).
+  function setFieldValue(id, value) {
     const field = $(id);
-    if (field && value != null && String(value).trim() !== "") {
-      field.value = String(value).trim();
+    if (field) {
+      field.value = (value != null && String(value).trim() !== "") ? String(value).trim() : "";
     }
   }
 
-  // Fills the "Report Options" fields from the formulation details found in an uploaded CSV file.
+  // Fills the "Report Options" fields from the formulation details found in a CSV file.
   function fillFormulationFields(formulation) {
-    setFieldIfGiven("sieve-f-name", formulation.formulation || formulation.Formulation);
-    setFieldIfGiven("sieve-f-batch", formulation.batch || formulation.batch_id || formulation["Batch ID"]);
-    setFieldIfGiven("sieve-f-binder", formulation.binder || formulation["Binder / excipients"]);
-    setFieldIfGiven("sieve-f-ls", formulation.ls_ratio || formulation["L/S ratio"]);
-    setFieldIfGiven("sieve-f-notes", formulation.notes || formulation.Notes);
+    const f = formulation || {};
+    setFieldValue("sieve-f-name", f.formulation || f.Formulation);
+    setFieldValue("sieve-f-batch", f.batch || f.batch_id || f["Batch ID"]);
+    setFieldValue("sieve-f-binder", f.binder || f["Binder / excipients"]);
+    setFieldValue("sieve-f-ls", f.ls_ratio || f["L/S ratio"]);
+    setFieldValue("sieve-f-notes", f.notes || f.Notes);
+  }
+
+  // Selects or creates a batch slot for a loaded sample or uploaded CSV.
+  function activateOrCreateSieveBatch(batchName, sampleKey) {
+    saveCurrentSieveBatchFromDom();
+    if (sampleKey) {
+      const existingIdx = sieveState.batches.findIndex(function (b) {
+        return b.sampleKey === sampleKey;
+      });
+      if (existingIdx >= 0) {
+        sieveState.selectedIndex = existingIdx;
+        return sieveState.batches[existingIdx];
+      }
+    }
+    if (sieveState.batches.length === 1 && isSieveBatchUntouched(sieveState.batches[0])) {
+      const first = sieveState.batches[0];
+      first.name = batchName;
+      first.sampleKey = sampleKey || "";
+      first.lastSieve = null;
+      first.lastReport = null;
+      sieveState.selectedIndex = 0;
+      return first;
+    }
+    const created = blankSieveBatch(batchName);
+    created.sampleKey = sampleKey || "";
+    sieveState.batches.push(created);
+    sieveState.selectedIndex = sieveState.batches.length - 1;
+    return created;
+  }
+
+  // Loads one of the built-in sample data sets into the Sieve Analysis Batches bar and input table.
+  async function loadSieveSample(sampleKey) {
+    clearError("sieve");
+    try {
+      const sampleMeta = SIEVE_SAMPLES[sampleKey] || { label: sampleKey };
+      const data = await postJson("/api/sample", { sample: sampleKey });
+      if (!Array.isArray(data.rows) || data.rows.length === 0) {
+        throw new Error("Sample returned no sieve rows.");
+      }
+      const parsed = await postJson("/api/read_sieve_csv", { text: data.csv_text });
+      const batch = activateOrCreateSieveBatch(sampleMeta.label, sampleKey);
+      batch.lastSieve = null;
+      batch.lastReport = null;
+
+      if ($("sieve-batch-name")) {
+        $("sieve-batch-name").value = batch.name;
+      }
+      setSieveTableRows(parsed.rows);
+      fitUpperSizeLimit(parsed.rows[0][0], parsed.x_max_um);
+      setFieldValue("sieve-initial", parsed.initial_mass);
+      fillFormulationFields(parsed.formulation || {});
+      if (parsed.initial_mass && $("sieve-report-details")) {
+        $("sieve-report-details").open = true;
+      }
+      clearSieveResultsDisplay();
+      saveCurrentSieveBatchFromDom();
+      renderSieveBatchChips();
+    } catch (err) {
+      showError("sieve", err.message || "Could not load sample data.");
+    }
   }
 
   // Puts the content of an uploaded sieve CSV file (already read by the server) into the page and calculates.
-  async function applySieveCsvData(data) {
+  async function applySieveCsvData(data, fileName) {
+    const cleanName = String(fileName || "").replace(/\.csv$/i, "").trim() ||
+      ((data.formulation && (data.formulation.formulation || data.formulation.batch_id)) || "Uploaded batch");
+    const batch = activateOrCreateSieveBatch(cleanName, "");
+    if ($("sieve-batch-name")) {
+      $("sieve-batch-name").value = batch.name;
+    }
     setSieveTableRows(data.rows);
     fitUpperSizeLimit(data.rows[0][0], data.x_max_um);
-
-    const initialMassField = $("sieve-initial");
-    if (initialMassField) {
-      const hasInitialMass = data.initial_mass != null && String(data.initial_mass).trim() !== "";
-      initialMassField.value = hasInitialMass ? String(data.initial_mass) : "";
-    }
+    setFieldValue("sieve-initial", data.initial_mass);
     fillFormulationFields(data.formulation || {});
+    if (data.initial_mass && $("sieve-report-details")) {
+      $("sieve-report-details").open = true;
+    }
+    saveCurrentSieveBatchFromDom();
+    renderSieveBatchChips();
 
     // Auto-calculate immediately after valid CSV upload
     await calculateSieve();
@@ -459,7 +779,7 @@
       try {
         const text = String(loadEvent.target.result || "");
         const data = await postJson("/api/read_sieve_csv", { text: text });
-        await applySieveCsvData(data);
+        await applySieveCsvData(data, file.name);
       } catch (err) {
         showError("sieve", err.message || "Could not parse sieve CSV file.");
       }
@@ -556,9 +876,27 @@
     }
   }
 
+  // Displays a /api/sieve answer (KPIs, interpolation note, graphs, summary table).
+  function displaySieveCalculationResult(data) {
+    showSieveAnswers(data.answers || {});
+    showInterpolationNote(data.interpolation_note);
+    renderSieveCharts(data);
+
+    $("sieve-summary-title").textContent = data.table_title || "Sieve analysis summary table";
+    renderDataTable(
+      "sieve-summary-head",
+      "sieve-summary-body",
+      data.table_header || [],
+      data.table_rows || [],
+      false
+    );
+    $("results-sieve").classList.remove("hidden");
+  }
+
   // Sends the sieve table to the server and shows results, graphs, summary table and report extras.
   async function calculateSieve() {
     clearError("sieve");
+    saveCurrentSieveBatchFromDom();
     const calcButton = $("btn-calc-sieve");
     const loadingEl = $("sieve-loading");
     calcButton.disabled = true;
@@ -574,22 +912,17 @@
         interp_mode: $("sieve-interp").value
       };
       const data = await postJson("/api/sieve", payload);
+      const batch = currentSieveBatch();
+      if (batch && data.graph && Array.isArray(data.graph.datasets) && data.graph.datasets[0]) {
+        data.graph.datasets[0].name = sieveBatchDisplayName(batch, sieveState.selectedIndex);
+      }
 
-      showSieveAnswers(data.answers || {});
-      showInterpolationNote(data.interpolation_note);
-      renderSieveCharts(data);
-
-      $("sieve-summary-title").textContent = data.table_title || "Sieve analysis summary table";
-      renderDataTable(
-        "sieve-summary-head",
-        "sieve-summary-body",
-        data.table_header || [],
-        data.table_rows || [],
-        false
-      );
-
-      $("results-sieve").classList.remove("hidden");
+      displaySieveCalculationResult(data);
+      if (batch) {
+        batch.lastSieve = data;
+      }
       await loadSieveReport();
+      renderSieveBatchChips();
     } catch (err) {
       const extrasEl = $("sieve-extras");
       if (extrasEl) {
@@ -617,6 +950,10 @@
         const field = $(fieldDef[0]);
         formulation[fieldDef[1]] = field ? field.value.trim() : "";
       });
+      const batch = currentSieveBatch();
+      if (!formulation["Formulation"] && batch) {
+        formulation["Formulation"] = sieveBatchDisplayName(batch, sieveState.selectedIndex);
+      }
       const initialMassField = $("sieve-initial");
       const data = await postJson("/api/sieve_report", {
         rows: collectSieveRows(),
@@ -626,6 +963,9 @@
         limits: collectLimitInputs("sieve", LIMIT_DEFS_SIEVE),
         formulation: formulation
       });
+      if (batch) {
+        batch.lastReport = data;
+      }
       renderSieveExtras(data);
     } catch (err) {
       extras.innerHTML = '<div class="alert alert-error">' +
@@ -705,8 +1045,8 @@
       html += powderBalanceDetailsHtml(balance);
     } else {
       html += '<p class="card-desc">Retained powder: <strong>' + Number(balance.retained || 0).toFixed(2) +
-        " g</strong>. Enter the initial sample mass under &ldquo;Report options&rdquo; and calculate again " +
-        "to evaluate sieving mass loss.</p>";
+        " g</strong>. Open &ldquo;Report options&rdquo; above Calculate, enter the initial sample mass, and calculate " +
+        "to evaluate Ph. Eur. 2.9.38 (&le; 5 %) sieving mass loss.</p>";
     }
     html += "</div>";
     return html;
@@ -761,6 +1101,58 @@
     }
   }
 
+  // Handles clicks in the Sieve Analysis Batches bar (select batch, remove batch, + New batch, Clear all).
+  function handleSieveBatchesClick(event) {
+    const button = event.target.closest("button");
+    if (!button) {
+      return;
+    }
+    if (button.hasAttribute("data-rm-sieve-batch")) {
+      saveCurrentSieveBatchFromDom();
+      const rmIdx = Number(button.getAttribute("data-rm-sieve-batch"));
+      if (sieveState.batches.length <= 1) {
+        sieveState.batches = [blankSieveBatch("Batch 1")];
+        sieveState.selectedIndex = 0;
+      } else {
+        sieveState.batches.splice(rmIdx, 1);
+        if (rmIdx < sieveState.selectedIndex) {
+          sieveState.selectedIndex -= 1;
+        } else if (sieveState.selectedIndex >= sieveState.batches.length) {
+          sieveState.selectedIndex = sieveState.batches.length - 1;
+        }
+      }
+      applySieveBatchToDom(currentSieveBatch());
+      renderSieveBatchChips();
+      return;
+    }
+    if (button.id === "sieve-btn-clear-all") {
+      sieveState.batches = [blankSieveBatch("Batch 1")];
+      sieveState.selectedIndex = 0;
+      applySieveBatchToDom(currentSieveBatch());
+      renderSieveBatchChips();
+      return;
+    }
+    if (button.id === "sieve-btn-new") {
+      saveCurrentSieveBatchFromDom();
+      const nextNum = sieveState.batches.length + 1;
+      sieveState.batches.push(blankSieveBatch("Batch " + nextNum));
+      sieveState.selectedIndex = sieveState.batches.length - 1;
+      applySieveBatchToDom(currentSieveBatch());
+      renderSieveBatchChips();
+      return;
+    }
+    if (button.hasAttribute("data-sieve-batch")) {
+      const targetIdx = Number(button.getAttribute("data-sieve-batch"));
+      if (targetIdx === sieveState.selectedIndex) {
+        return;
+      }
+      saveCurrentSieveBatchFromDom();
+      sieveState.selectedIndex = targetIdx;
+      applySieveBatchToDom(currentSieveBatch());
+      renderSieveBatchChips();
+    }
+  }
+
   // Inserts the "Acceptance limits" fields into the Report Options of the sieve tab.
   function initSieveReportOptions() {
     const slot = $("sieve-limits-slot");
@@ -769,18 +1161,38 @@
     }
   }
 
-  // Connects the buttons and the file input of the Sieve Analysis tab.
+  // Connects the buttons, batch strip, and input fields of the Sieve Analysis tab.
   function initSieveTab() {
     initSieveReportOptions();
+    sieveState.batches = [blankSieveBatch("Batch 1")];
+    sieveState.selectedIndex = 0;
+    applySieveBatchToDom(currentSieveBatch());
+    renderSieveBatchChips();
+
+    $("sieve-batches").addEventListener("click", handleSieveBatchesClick);
+    $("sieve-batch-name").addEventListener("input", function (event) {
+      const batch = currentSieveBatch();
+      if (batch) {
+        batch.name = event.target.value;
+        batch.sampleKey = "";
+      }
+      renderSieveBatchChips();
+    });
+    $("sieve-xmax").addEventListener("input", invalidateCurrentSieveCalc);
+    $("sieve-interp").addEventListener("change", invalidateCurrentSieveCalc);
+
     $("sieve-csv-input").addEventListener("change", handleSieveCsvUpload);
     $("btn-sieve-template").addEventListener("click", function () {
       downloadCsvTemplate("sieve", "sieve");
     });
-    $("btn-load-pd01").addEventListener("click", function () {
+    $("btn-sieve-sample-1").addEventListener("click", function () {
       loadSieveSample("sieve_pd01");
     });
-    $("btn-load-ref").addEventListener("click", function () {
+    $("btn-sieve-sample-2").addEventListener("click", function () {
       loadSieveSample("sieve_reference");
+    });
+    $("btn-sieve-sample-3").addEventListener("click", function () {
+      loadSieveSample("sieve_example");
     });
     $("btn-add-sieve-row").addEventListener("click", addSieveRow);
     $("btn-calc-sieve").addEventListener("click", calculateSieve);
@@ -818,16 +1230,37 @@
     statusEl.classList.toggle("hidden", !message);
   }
 
-  // Shows the list of loaded files, each with a small button to remove it.
+  // Palette used for batch chips in Sieve Comparison (matches COMPARE_COLORS in plots.py / graphs/core.js).
+  const COMPARE_CHIP_COLORS = [
+    "#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4",
+    "#008300", "#6250d6", "#e34948", "#52514e", "#8c8b85"
+  ];
+
+  // Shows the loaded comparison batches in the unified Batches strip, each with a × remove button.
   function renderCompareFileList() {
-    const listEl = $("cmp-file-list");
-    if (!listEl) {
+    const slot = $("cmp-batches");
+    if (!slot) {
       return;
     }
-    listEl.innerHTML = compareFiles.map(function (file, fileIndex) {
-      return "<li>" + escapeHtml(file.name) + '<button type="button" data-rm="' + fileIndex +
-        '" title="Remove">&times;</button></li>';
-    }).join("");
+    const chipsHtml = compareFiles.length === 0
+      ? '<span class="fl-batches-empty">No batches added yet</span>'
+      : compareFiles.map(function (file, fileIndex) {
+        const displayLabel = String(file.name || "").replace(/\.csv$/i, "");
+        const detailColor = compareCharts.detail[fileIndex] && compareCharts.detail[fileIndex].color;
+        const swatchColor = detailColor || COMPARE_CHIP_COLORS[fileIndex % COMPARE_CHIP_COLORS.length];
+        return '<div class="fl-chip active">' +
+          '<span class="fl-chip-label"><span class="fl-chip-dot" style="background:' + escapeHtml(swatchColor) +
+          '"></span>' + escapeHtml(displayLabel) + "</span>" +
+          '<button type="button" class="fl-chip-rm" data-rm="' + fileIndex +
+          '" title="Remove batch" aria-label="Remove ' + escapeHtml(displayLabel) + '">&times;</button></div>';
+      }).join("");
+    const clearHtml = compareFiles.length > 0
+      ? '<button type="button" class="btn btn-secondary fl-chip-new" id="btn-cmp-clear">Clear all</button>'
+      : "";
+    slot.innerHTML = chipsHtml +
+      '<button type="button" class="btn btn-secondary fl-chip-new" id="btn-cmp-from-sieve">' +
+      "+ Add from Sieve analysis</button>" +
+      clearHtml;
   }
 
   // Reads all selected CSV files as text; the result is a list of { name, text }.
@@ -1344,6 +1777,7 @@
         data.table_header || [],
         data.table_rows || []
       );
+      renderCompareFileList();
       $("results-compare").classList.remove("hidden");
       setCompareDisplayMode("combined");
     } catch (err) {
@@ -1386,21 +1820,17 @@
     event.target.value = "";
   }
 
-  // Runs when the user clicks into the file list: removes the file whose remove button was clicked.
-  function handleCompareFileListClick(event) {
-    const fileIndex = event.target.getAttribute("data-rm");
-    if (fileIndex !== null) {
-      compareFiles.splice(Number(fileIndex), 1);
-      renderCompareFileList();
-    }
-  }
-
   // Removes all loaded files and hides the comparison results.
   function clearCompare() {
     if (interactiveGraphs()) {
       window.G5Graphs.unmountWithin($("results-compare"));
     }
     compareFiles = [];
+    compareCharts.combined = [];
+    compareCharts.individual = [];
+    compareCharts.detail = [];
+    compareGraph = null;
+    compareZip = null;
     referenceKey = "";
     reference = null;
     renderReferenceTable();
@@ -1412,20 +1842,93 @@
     $("results-compare").classList.add("hidden");
   }
 
-  // Loads the two built-in sample files and compares them.
-  async function loadCompareDemo() {
+  // Adds one built-in sample (Sample 1, 2 or 3) to the comparison Batches strip and runs comparison.
+  async function loadCompareSample(sampleKey) {
     clearError("compare");
     try {
-      const pd01Sample = await postJson("/api/sample", { sample: "sieve_pd01" });
-      const referenceSample = await postJson("/api/sample", { sample: "sieve_reference" });
-      compareFiles = [
-        { name: "PD01_sample.csv", text: pd01Sample.csv_text },
-        { name: "Reference_sample.csv", text: referenceSample.csv_text }
-      ];
+      const meta = SIEVE_SAMPLES[sampleKey] || { label: sampleKey, fileName: sampleKey + ".csv" };
+      const sample = await postJson("/api/sample", { sample: sampleKey });
+      const fileName = meta.label + ".csv";
+      const existingIdx = compareFiles.findIndex(function (f) {
+        return f.sampleKey === sampleKey || f.name === fileName;
+      });
+      if (existingIdx >= 0) {
+        compareFiles[existingIdx] = { name: fileName, text: sample.csv_text, sampleKey: sampleKey };
+      } else {
+        if (compareFiles.length >= MAX_COMPARE_FILES) {
+          showError("compare", "At most " + MAX_COMPARE_FILES + " batches can be compared at once.");
+          return;
+        }
+        compareFiles.push({ name: fileName, text: sample.csv_text, sampleKey: sampleKey });
+      }
       renderCompareFileList();
       await runCompareBatches();
     } catch (err) {
-      showError("compare", err.message || "Could not load sample files.");
+      showError("compare", err.message || "Could not load sample batch.");
+    }
+  }
+
+  // Imports all batches that have sieve weights from the Sieve Analysis tab into the comparison Batches strip.
+  async function addSieveBatchesToCompare() {
+    clearError("compare");
+    saveCurrentSieveBatchFromDom();
+    const candidates = [];
+    sieveState.batches.forEach(function (batch, index) {
+      if (sieveBatchHasWeights(batch)) {
+        candidates.push(sieveBatchToCsvFile(batch, index));
+      }
+    });
+    if (candidates.length === 0) {
+      showError("compare", "Enter sieve weights or load a sample in the Sieve analysis tab first.");
+      return;
+    }
+    let addedOrUpdated = 0;
+    for (let i = 0; i < candidates.length; i++) {
+      const item = candidates[i];
+      const existingIdx = compareFiles.findIndex(function (f) {
+        return (item.sieveUid && f.sieveUid === item.sieveUid) || f.name === item.name;
+      });
+      if (existingIdx >= 0) {
+        compareFiles[existingIdx] = item;
+        addedOrUpdated++;
+      } else {
+        if (compareFiles.length >= MAX_COMPARE_FILES) {
+          showError("compare", "At most " + MAX_COMPARE_FILES + " batches can be compared at once.");
+          break;
+        }
+        compareFiles.push(item);
+        addedOrUpdated++;
+      }
+    }
+    renderCompareFileList();
+    if (addedOrUpdated > 0) {
+      await runCompareBatches();
+    }
+  }
+
+  // Handles clicks in the Sieve Comparison Batches strip (× remove, + Add from Sieve analysis, Clear all).
+  async function handleCompareBatchesClick(event) {
+    const button = event.target.closest("button");
+    if (!button) {
+      return;
+    }
+    if (button.id === "btn-cmp-clear") {
+      clearCompare();
+      return;
+    }
+    if (button.id === "btn-cmp-from-sieve") {
+      await addSieveBatchesToCompare();
+      return;
+    }
+    const fileIndex = button.getAttribute("data-rm");
+    if (fileIndex !== null) {
+      compareFiles.splice(Number(fileIndex), 1);
+      if (compareFiles.length === 0) {
+        clearCompare();
+      } else {
+        renderCompareFileList();
+        await runCompareBatches();
+      }
     }
   }
 
@@ -1442,7 +1945,7 @@
     }
   }
 
-  // Connects the buttons, the file input and the lists of the Sieve Comparison tab.
+  // Connects the buttons, the file input and the Batches strip of the Sieve Comparison tab.
   function initCompareTab() {
     if (!$("panel-compare")) {
       return;
@@ -1451,14 +1954,22 @@
     if (limitsSlot) {
       limitsSlot.innerHTML = buildLimitsHtml("cmp", LIMIT_DEFS_COMPARE);
     }
+    renderCompareFileList();
 
     $("cmp-file-input").addEventListener("change", handleCompareFilesSelected);
     $("btn-cmp-template").addEventListener("click", function () {
       downloadCsvTemplate("compare", "compare");
     });
-    $("cmp-file-list").addEventListener("click", handleCompareFileListClick);
-    $("btn-cmp-clear").addEventListener("click", clearCompare);
-    $("btn-cmp-demo").addEventListener("click", loadCompareDemo);
+    $("btn-cmp-sample-1").addEventListener("click", function () {
+      loadCompareSample("sieve_pd01");
+    });
+    $("btn-cmp-sample-2").addEventListener("click", function () {
+      loadCompareSample("sieve_reference");
+    });
+    $("btn-cmp-sample-3").addEventListener("click", function () {
+      loadCompareSample("sieve_example");
+    });
+    $("cmp-batches").addEventListener("click", handleCompareBatchesClick);
     $("btn-cmp-run").addEventListener("click", runCompareBatches);
     $("cmp-ref").addEventListener("change", function (event) {
       setReference(event.target.value);
@@ -1655,16 +2166,26 @@
       escapeHtml(head[2]);
   }
 
-  // Shows one button per batch (with its number of valid runs) and the "+ New batch" button.
+  // Shows one chip per batch (with its number of valid runs and × remove button) and "+ New batch".
   function renderFlowBatchChips() {
     const batchResults = flowState.result ? flowState.result.batches : [];
-    $("fl-batches").innerHTML = flowState.batches.map(function (batch, batchIndex) {
+    const chipsHtml = flowState.batches.map(function (batch, batchIndex) {
       const validRuns = batchResults[batchIndex] ? batchResults[batchIndex].n_valid : 0;
       const isSelected = batchIndex === flowState.selectedIndex;
-      return '<button type="button" class="fl-chip' + (isSelected ? " active" : "") + '" data-batch="' + batchIndex +
-        '" aria-pressed="' + (isSelected ? "true" : "false") + '">' + escapeHtml(flowBatchName(batch, batchIndex)) +
-        ' <span class="fl-n">n = ' + validRuns + "</span></button>";
-    }).join("") + '<button type="button" class="btn btn-secondary fl-chip-new" id="fl-btn-new">+ New batch</button>';
+      const label = flowBatchName(batch, batchIndex);
+      return '<div class="fl-chip' + (isSelected ? " active" : "") + '">' +
+        '<button type="button" class="fl-chip-select" data-batch="' + batchIndex +
+        '" aria-pressed="' + (isSelected ? "true" : "false") + '">' + escapeHtml(label) +
+        ' <span class="fl-n">n = ' + validRuns + "</span></button>" +
+        '<button type="button" class="fl-chip-rm" data-rm-batch="' + batchIndex +
+        '" title="Remove batch" aria-label="Remove ' + escapeHtml(label) + '">&times;</button></div>';
+    }).join("");
+    const clearAllHtml = flowState.batches.length > 1
+      ? '<button type="button" class="btn btn-secondary fl-chip-new" id="fl-btn-clear-batches">Clear all</button>'
+      : "";
+    $("fl-batches").innerHTML = chipsHtml +
+      '<button type="button" class="btn btn-secondary fl-chip-new" id="fl-btn-new">+ New batch</button>' +
+      clearAllHtml;
   }
 
   // Builds one row of the runs table: the run number and one input field per measured value.
@@ -1991,22 +2512,35 @@
     }, 250);
   }
 
-  // Replaces all batches (after loading the example or a CSV file), shows the first one and calculates.
+  const MAX_FLOW_BATCHES = 30; // same limit as MAX_FLOWABILITY_BATCHES on the server
+
+  function normalizeImportedFlowBatch(batch) {
+    return {
+      name: String(batch.name || ""),
+      runs: (batch.runs || []).map(function (run) {
+        return Object.assign(blankFlowRun(), run);
+      }),
+      orifice_mode: batch.orifice_mode || "free",
+      orifice_mass_g: batch.orifice_mass_g === undefined ? ORIFICE_DEFAULT_MASS_G : String(batch.orifice_mass_g),
+      orifice_time_s: batch.orifice_time_s === undefined ? ORIFICE_DEFAULT_TIME_S : String(batch.orifice_time_s)
+    };
+  }
+
+  function isFlowBatchUntouched(batch) {
+    if (!batch || !Array.isArray(batch.runs)) {
+      return true;
+    }
+    return batch.runs.every(function (run) {
+      return Object.keys(run).every(function (key) {
+        return String(run[key] == null ? "" : run[key]).trim() === "";
+      });
+    });
+  }
+
+  // Replaces all batches (after CSV upload or reset), shows the first one and calculates.
   // errorKey: where an error of the calculation is shown. Ends when the results are shown.
   async function setFlowBatches(batches, errorKey) {
-    flowState.batches = (batches || []).map(function (batch) {
-      // The server names the orifice mode of every batch it reads and the constant of that mode.
-      // The other constant starts with its default, in case the user changes the mode later.
-      return {
-        name: String(batch.name || ""),
-        runs: (batch.runs || []).map(function (run) {
-          return Object.assign(blankFlowRun(), run);
-        }),
-        orifice_mode: batch.orifice_mode || "free",
-        orifice_mass_g: batch.orifice_mass_g === undefined ? ORIFICE_DEFAULT_MASS_G : String(batch.orifice_mass_g),
-        orifice_time_s: batch.orifice_time_s === undefined ? ORIFICE_DEFAULT_TIME_S : String(batch.orifice_time_s)
-      };
-    });
+    flowState.batches = (batches || []).map(normalizeImportedFlowBatch);
     if (!flowState.batches.length) {
       flowState.batches = [blankFlowBatch("Batch 1")];
     }
@@ -2018,15 +2552,51 @@
     await recalculateFlow(errorKey);
   }
 
-  // Loads the built-in example batch.
-  async function loadFlowExample() {
+  // Loads one of the built-in flowability samples (Sample 1, 2 or 3) without wiping manual batches.
+  async function loadFlowSample(sampleKey) {
     clearError("flowability");
     try {
-      const sample = await postJson("/api/sample", { sample: "flowability_batch" });
+      const sample = await postJson("/api/sample", { sample: sampleKey });
       const data = await postJson("/api/flowability_import", { text: sample.csv_text });
-      await setFlowBatches(data.batches, "flowability");
+      const imported = (data.batches || []).map(normalizeImportedFlowBatch);
+      if (!imported.length) {
+        return;
+      }
+      if (flowState.batches.length === 1 && isFlowBatchUntouched(flowState.batches[0])) {
+        await setFlowBatches(imported, "flowability");
+        return;
+      }
+      let firstTargetIdx = -1;
+      for (let i = 0; i < imported.length; i++) {
+        const incoming = imported[i];
+        const existingIdx = flowState.batches.findIndex(function (b) {
+          return String(b.name || "").trim() === String(incoming.name || "").trim();
+        });
+        if (existingIdx >= 0) {
+          flowState.batches[existingIdx] = incoming;
+          if (firstTargetIdx < 0) {
+            firstTargetIdx = existingIdx;
+          }
+        } else {
+          if (flowState.batches.length >= MAX_FLOW_BATCHES) {
+            showFlowError("flowability", "At most " + MAX_FLOW_BATCHES + " flowability batches can be loaded at once.");
+            break;
+          }
+          flowState.batches.push(incoming);
+          if (firstTargetIdx < 0) {
+            firstTargetIdx = flowState.batches.length - 1;
+          }
+        }
+      }
+      if (firstTargetIdx >= 0) {
+        flowState.selectedIndex = firstTargetIdx;
+      }
+      selectMeasuredFlowTest(currentFlowBatch());
+      renderFlowBatchChips();
+      renderFlowRuns();
+      await recalculateFlow("flowability");
     } catch (err) {
-      showFlowError("flowability", err.message || "Could not load the example.");
+      showFlowError("flowability", err.message || "Could not load the sample.");
     }
   }
 
@@ -2116,18 +2686,46 @@
     scheduleFlowRecalc();
   }
 
-  // Runs when the user clicks a batch button: selects that batch, or creates a new one.
+  // Runs when the user clicks in the Batches strip: selects, removes (×), clears all, or creates a new batch.
   function handleFlowBatchClick(event) {
     const button = event.target.closest("button");
     if (!button) {
       return;
     }
+    if (button.hasAttribute("data-rm-batch")) {
+      const rmIdx = Number(button.getAttribute("data-rm-batch"));
+      if (flowState.batches.length <= 1) {
+        setFlowBatches([]);
+        return;
+      }
+      flowState.batches.splice(rmIdx, 1);
+      if (rmIdx < flowState.selectedIndex) {
+        flowState.selectedIndex -= 1;
+      } else if (flowState.selectedIndex >= flowState.batches.length) {
+        flowState.selectedIndex = flowState.batches.length - 1;
+      }
+      selectMeasuredFlowTest(currentFlowBatch());
+      renderFlowBatchChips();
+      renderFlowRuns();
+      recalculateFlow();
+      return;
+    }
+    if (button.id === "fl-btn-clear-batches") {
+      setFlowBatches([]);
+      return;
+    }
     if (button.id === "fl-btn-new") {
-      flowState.batches.push(blankFlowBatch("New batch"));
+      if (flowState.batches.length >= MAX_FLOW_BATCHES) {
+        showFlowError("flowability", "At most " + MAX_FLOW_BATCHES + " flowability batches can be loaded at once.");
+        return;
+      }
+      flowState.batches.push(blankFlowBatch("Batch " + (flowState.batches.length + 1)));
       flowState.selectedIndex = flowState.batches.length - 1;
-    } else {
+    } else if (button.hasAttribute("data-batch")) {
       flowState.selectedIndex = Number(button.getAttribute("data-batch"));
       selectMeasuredFlowTest(currentFlowBatch());
+    } else {
+      return;
     }
     renderFlowBatchChips();
     renderFlowRuns();
@@ -2136,8 +2734,20 @@
 
   // Connects the buttons and input fields of the Flowability tab and shows one empty batch.
   function initFlowabilityTab() {
-    $("fl-btn-example").addEventListener("click", function (event) {
-      runFlowAction(event.currentTarget, "fl-loading-tools", loadFlowExample);
+    $("fl-btn-sample-1").addEventListener("click", function (event) {
+      runFlowAction(event.currentTarget, "fl-loading-tools", function () {
+        return loadFlowSample("flowability_batch");
+      });
+    });
+    $("fl-btn-sample-2").addEventListener("click", function (event) {
+      runFlowAction(event.currentTarget, "fl-loading-tools", function () {
+        return loadFlowSample("flowability_reference");
+      });
+    });
+    $("fl-btn-sample-3").addEventListener("click", function (event) {
+      runFlowAction(event.currentTarget, "fl-loading-tools", function () {
+        return loadFlowSample("flowability_example");
+      });
     });
     $("fl-csv-input").addEventListener("change", handleFlowCsvUpload);
     $("fl-btn-template").addEventListener("click", function (event) {
@@ -2180,7 +2790,7 @@
         renderFlowRuns();
       });
     });
-    // The tab starts with one empty batch; the example comes from the "Load example" button.
+    // The tab starts with one empty batch; built-in data sets come from Load sample 1 / 2 / 3.
     setFlowBatches([]);
   }
 
@@ -2289,9 +2899,59 @@
   }
 
   /* =======================================================================
-   * 6. START-UP
-   * Tab switching, the Quit button, and what happens once the page is loaded.
+   * 6. START-UP & THEME TOGGLE (LIGHT / DARK MODE)
+   * Tab switching, Light/Dark mode, Quit button, and initial start-up.
    * ===================================================================== */
+
+  const THEME_STORAGE_KEY = "g5.theme";
+
+  function readStoredTheme() {
+    try {
+      const stored = window.localStorage.getItem(THEME_STORAGE_KEY);
+      if (stored === "dark" || stored === "light") {
+        return stored;
+      }
+    } catch (_err) {
+      // Storage unavailable: fall back to light mode
+    }
+    return "light";
+  }
+
+  function applyTheme(theme) {
+    const isDark = theme === "dark";
+    document.documentElement.setAttribute("data-theme", isDark ? "dark" : "light");
+    const btn = $("btn-theme-toggle");
+    const icon = $("theme-icon");
+    const label = $("theme-label");
+    if (btn) {
+      btn.setAttribute("aria-pressed", isDark ? "true" : "false");
+    }
+    if (icon) {
+      icon.innerHTML = isDark ? "&#9788;" : "&#9790;";
+    }
+    if (label) {
+      label.textContent = isDark ? "Light mode" : "Dark mode";
+    }
+    try {
+      window.localStorage.setItem(THEME_STORAGE_KEY, isDark ? "dark" : "light");
+    } catch (_err) {
+      // Storage unavailable
+    }
+    if (window.G5Graphs && typeof window.G5Graphs.setAppTheme === "function") {
+      window.G5Graphs.setAppTheme(isDark);
+    }
+  }
+
+  function initThemeToggle() {
+    applyTheme(readStoredTheme());
+    const btn = $("btn-theme-toggle");
+    if (btn) {
+      btn.addEventListener("click", function () {
+        const currentlyDark = document.documentElement.getAttribute("data-theme") === "dark";
+        applyTheme(currentlyDark ? "light" : "dark");
+      });
+    }
+  }
 
   // Shows the panel of the clicked tab button and marks that button as active.
   function showTab(clickedButton, buttons, panels) {
@@ -2343,15 +3003,16 @@
 
   // Runs once, as soon as the browser has finished reading the page.
   document.addEventListener("DOMContentLoaded", function () {
+    initThemeToggle();
     initTabs();
     if (window.G5Graphs) {
       window.G5Graphs.init();
     }
 
-    // Tab 1: Sieve Analysis + Report Options
+    // Tab 1: Sieve Analysis + Batches + Report Options
     initSieveTab();
 
-    // Tab 2: Multi-Batch Sieve Comparison
+    // Tab 2: Multi-Batch Sieve Comparison + Batches
     initCompareTab();
 
     // Tab 3: Flowability Calculations (merged Carr & Hausner, angle of repose, orifice)
@@ -2362,10 +3023,5 @@
 
     // Load external experiment diagrams/photos from media/ subdirectory
     loadExperimentMedia();
-
-    // The Sieve Analysis tab starts with the usual sieve stack and empty weights.
-    setSieveTableRows(DEFAULT_SIEVE_MESH_UM.map(function (mesh) {
-      return [mesh, "", ""];
-    }));
   });
 })();

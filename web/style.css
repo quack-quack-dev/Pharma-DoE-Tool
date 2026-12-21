@@ -67,6 +67,60 @@
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
+html[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg: #0d1117;
+  --surface: #161b22;
+  --surface-alt: #1c2128;
+  --surface-inset: #0d1117;
+  --surface-hover: #21262d;
+
+  --border: #30363d;
+  --border-subtle: #21262d;
+  --border-strong: #484f58;
+
+  --text: #e6edf3;
+  --text-secondary: #c9d1d9;
+  --text-muted: #8b949e;
+
+  --primary: #2f81f7;
+  --primary-hover: #58a6ff;
+  --primary-soft: rgba(56, 139, 253, 0.24);
+  --primary-subtle: rgba(56, 139, 253, 0.14);
+  --primary-border: rgba(56, 139, 253, 0.45);
+
+  --accent: #58a6ff;
+  --accent-soft: rgba(56, 139, 253, 0.14);
+
+  --danger: #f85149;
+  --danger-bg: rgba(248, 81, 73, 0.16);
+  --danger-border: rgba(248, 81, 73, 0.45);
+
+  --info-bg: rgba(56, 139, 253, 0.15);
+  --info-text: #79c0ff;
+  --info-border: rgba(56, 139, 253, 0.42);
+
+  --good-bg: rgba(46, 160, 67, 0.18);
+  --good-text: #56d364;
+  --good-border: rgba(46, 160, 67, 0.45);
+
+  --warn-bg: rgba(187, 128, 9, 0.2);
+  --warn-text: #e3b341;
+  --warn-border: rgba(187, 128, 9, 0.48);
+
+  --poor-bg: rgba(248, 81, 73, 0.16);
+  --poor-text: #ff7b72;
+  --poor-border: rgba(248, 81, 73, 0.45);
+
+  --neutral-bg: #21262d;
+  --neutral-text: #8b949e;
+  --neutral-border: #30363d;
+
+  --shadow: 0 1px 3px rgba(0, 0, 0, 0.36);
+  --focus-ring: 0 0 0 3px rgba(47, 129, 247, 0.3);
+}
+
 
 /* ==========================================================================
    2. Base: page defaults and visibility helper
@@ -489,6 +543,17 @@ body {
   color: var(--text);
 }
 
+/* Header theme toggle button */
+.btn-theme {
+  min-height: 30px;
+  padding: 4px 11px;
+  font-size: 0.81rem;
+}
+
+html[data-theme="dark"] .tab-btn:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
 /* Destructive / Quit action: quiet until hovered */
 .btn-danger-outline {
   background: var(--surface);
@@ -894,6 +959,71 @@ body {
   background: #cf222e;
 }
 
+.sieve-table-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-top: 10px;
+}
+
+/* Collapsible Report options button/panel positioned directly above Calculate sieve analysis */
+.report-options-box {
+  margin-top: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-alt);
+}
+
+.report-options-summary {
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 13px;
+  font-size: 0.87rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  user-select: none;
+  border-radius: var(--radius);
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.report-options-summary::-webkit-details-marker {
+  display: none;
+}
+
+.report-options-summary::before {
+  content: "\25B8";
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  transition: transform 0.15s ease;
+}
+
+.report-options-summary:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.report-options-box[open] > .report-options-summary {
+  color: var(--text);
+  border-bottom: 1px solid var(--border-subtle);
+  border-radius: var(--radius) var(--radius) 0 0;
+}
+
+.report-options-box[open] > .report-options-summary::before {
+  transform: rotate(90deg);
+  color: var(--primary);
+}
+
+.report-options-body {
+  padding: 13px 14px 14px;
+  background: var(--surface);
+  border-radius: 0 0 var(--radius) var(--radius);
+}
+
 .opt-details {
   margin: 10px 0 0;
   padding-top: 10px;
@@ -948,12 +1078,13 @@ body {
   font-size: 0.85rem;
   font-variant-numeric: tabular-nums;
   color: var(--text);
+  background: var(--surface);
 }
 
 .lim-row input:focus {
   outline: none;
   border-color: var(--primary);
-  box-shadow: 0 0 0 2px rgba(9, 105, 218, 0.16);
+  box-shadow: var(--focus-ring);
 }
 
 .meta-pre {
@@ -1089,21 +1220,30 @@ body {
 .fl-chips {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 6px;
 }
 
+.fl-batches-empty {
+  font-size: 0.81rem;
+  color: var(--text-muted);
+  padding: 2px 4px 2px 0;
+}
+
 .fl-chip {
+  display: inline-flex;
+  align-items: stretch;
   min-height: 30px;
-  padding: 4px 11px;
+  padding: 0;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--text-secondary);
-  cursor: pointer;
   font-family: inherit;
   font-size: 0.82rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+  overflow: hidden;
   transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
 }
 
@@ -1117,6 +1257,64 @@ body {
   background: var(--primary-subtle);
   border-color: var(--primary);
   color: var(--primary-hover);
+}
+
+.fl-chip-select,
+.fl-chip-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px 4px 11px;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+}
+
+.fl-chip-select {
+  cursor: pointer;
+}
+
+.fl-chip-select:focus-visible,
+.fl-chip-rm:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+
+.fl-chip-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  border: 1px solid rgba(15, 23, 42, 0.22);
+}
+
+.fl-chip-rm {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 8px;
+  border: none;
+  border-left: 1px solid var(--border-subtle);
+  background: transparent;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 0.96rem;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.fl-chip.active .fl-chip-rm {
+  border-left-color: var(--primary-border);
+}
+
+.fl-chip-rm:hover {
+  background: var(--danger-bg);
+  color: var(--danger);
 }
 
 .fl-chip .fl-n {
@@ -1358,8 +1556,13 @@ body {
 }
 
 .fl-c3 {
-  background: #ffffff;
-  box-shadow: inset 0 0 0 1px #cbd5e1;
+  background: #fde68a;
+  box-shadow: inset 0 0 0 1px #d99b26;
+}
+
+html[data-theme="dark"] .fl-c3 {
+  background: #e3b341;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22);
 }
 
 .fl-c4 {

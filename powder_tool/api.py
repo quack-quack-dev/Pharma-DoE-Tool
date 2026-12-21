@@ -346,12 +346,17 @@ def run_sieve_report(inputs: dict) -> dict:
 
 # Name the page asks for -> file in the folder sample_data/
 # Source: HHU Düsseldorf Pharmaceutical Technology Lab Dataset — sieve_PD01.csv, sieve_reference.csv,
-#         flowability_complete_dataset.csv
+#         flowability_complete_dataset.csv, flowability_reference.csv (plus synthetic dummy_batch_A.csv
+#         and flowability_example.csv for Sample 3)
 SAMPLE_FILES = {
     "sieve_pd01": "sieve_PD01.csv",
     "sieve_reference": "sieve_reference.csv",
+    "sieve_example": "dummy_batch_A.csv",
     "flowability_batch": "flowability_complete_dataset.csv",
+    "flowability_reference": "flowability_reference.csv",
+    "flowability_example": "flowability_example.csv",
 }
+FLOWABILITY_SAMPLES = frozenset({"flowability_batch", "flowability_reference", "flowability_example"})
 
 # Name the page asks for -> downloadable CSV template file in sample_data/
 TEMPLATE_FILES = {
@@ -405,7 +410,7 @@ def read_sample_file(file_name: str) -> str:
 def run_load_sample(inputs: dict) -> dict:
     """
     /api/sample: returns one of the sample data sets that come with the tool.
-    A sieve sample is returned as table rows and as CSV text, the flowability sample as CSV text.
+    A sieve sample is returned as table rows and as CSV text, a flowability sample as CSV text.
     """
     if "sample" not in inputs:
         raise ValueError("Missing required input field: sample.")
@@ -415,11 +420,12 @@ def run_load_sample(inputs: dict) -> dict:
 
     sample = requested.strip().lower()
     if sample not in SAMPLE_FILES:
+        valid = ", ".join(f"'{name}'" for name in SAMPLE_FILES)
         raise ValueError(
-            f"Unknown sample '{requested}'. Expected 'sieve_pd01', 'sieve_reference', or 'flowability_batch'."
+            f"Unknown sample '{requested}'. Expected one of: {valid}."
         )
     csv_text = read_sample_file(SAMPLE_FILES[sample])
-    if sample == "flowability_batch":
+    if sample in FLOWABILITY_SAMPLES:
         return {"ok": True, "sample": sample, "csv_text": csv_text}
     mesh, empty, full = read_sieve_csv(csv_text)
     return {"ok": True, "sample": sample, "rows": input_rows(mesh, empty, full), "csv_text": csv_text}

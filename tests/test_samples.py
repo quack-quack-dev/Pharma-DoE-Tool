@@ -5,11 +5,17 @@ import pytest
 import powder_tool.api as api
 from helpers import SAMPLE_DIR, call, sample_text
 
-SAMPLES = [
+SIEVE_SAMPLES = [
     ("sieve_pd01", "sieve_PD01.csv"),
     ("sieve_reference", "sieve_reference.csv"),
-    ("flowability_batch", "flowability_complete_dataset.csv"),
+    ("sieve_example", "dummy_batch_A.csv"),
 ]
+FLOW_SAMPLES = [
+    ("flowability_batch", "flowability_complete_dataset.csv"),
+    ("flowability_reference", "flowability_reference.csv"),
+    ("flowability_example", "flowability_example.csv"),
+]
+SAMPLES = SIEVE_SAMPLES + FLOW_SAMPLES
 
 
 @pytest.mark.parametrize("sample, file_name", SAMPLES)
@@ -24,13 +30,13 @@ def test_sample_answer_equals_the_file_content(sample, file_name):
     assert result["csv_text"] == file_bytes.decode("utf-8").replace("\r\n", "\n")
 
 
-@pytest.mark.parametrize("sample, file_name", SAMPLES[:2])
+@pytest.mark.parametrize("sample, file_name", SIEVE_SAMPLES)
 def test_sieve_sample_rows_match_the_csv_lines(sample, file_name):
     result = call("/api/sample", {"sample": sample})
     data_lines = result["csv_text"].strip().split("\n")[1:]
     assert len(result["rows"]) == len(data_lines) == 9
     for row, line in zip(result["rows"], data_lines):
-        assert [float(cell) for cell in row] == [float(cell) for cell in line.split(",")]
+        assert [float(cell) for cell in row] == [float(cell) for cell in line.split(",")[:3]]
 
 
 def test_flowability_sample_can_be_imported():
@@ -50,6 +56,24 @@ def test_flowability_sample_can_be_imported():
             assert batch["metrics"]["ci"] is not None
             assert batch["metrics"]["hr"] is not None
             assert batch["metrics"]["aor"] is None
+
+
+@pytest.mark.parametrize("sample_key, expected_batches", [
+    ("flowability_reference", 7),
+    ("flowability_example", 2),
+])
+def test_additional_flowability_samples_import_and_evaluate_cleanly(sample_key, expected_batches):
+    sample = call("/api/sample", {"sample": sample_key})
+    assert "rows" not in sample
+    batches = call("/api/flowability_import", {"text": sample["csv_text"]})["batches"]
+    assert len(batches) == expected_batches
+    evaluated = call("/api/flowability", {"batches": batches})["batches"]
+    assert all(batch["errors"] == [] for batch in evaluated)
+    if sample_key == "flowability_example":
+        # Sample 3 has 3 runs per batch so standard deviations are present (Rule 8: n >= 3)
+        assert evaluated[1]["metrics"]["ci"]["sd"] is not None
+        assert evaluated[1]["metrics"]["aor"]["sd"] is not None
+        assert evaluated[1]["stats"]["t100_n"] == 3
 
 
 @pytest.mark.parametrize("sample, file_name", SAMPLES)

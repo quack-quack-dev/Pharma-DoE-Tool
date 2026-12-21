@@ -128,8 +128,7 @@
   function drawerShellHtml() {
     return '<div class="g5d-head"><div><div class="g5d-title">Edit Graph</div><div class="g5d-sub"></div></div>' +
       '<button type="button" class="g5d-x" data-act="close" title="Close (Esc)">&times;</button></div>' +
-      '<label class="g5d-adv"><input type="checkbox" data-role="adv"> Advanced options ' +
-      '<span class="g5d-hint">(axes, appearance, quantiles, annotations, presets)</span></label>' +
+      '<label class="g5d-adv"><input type="checkbox" data-role="adv"> Advanced options</label>' +
       '<nav class="g5d-tabs"></nav><div class="g5d-body"></div>';
   }
 
@@ -211,8 +210,7 @@
     }).join("");
     const copyRow = drawer.row("Copy line & marker format of",
       '<select data-role="fmt-src">' + sourceOptions + "</select> " +
-      '<button type="button" class="g5g-btn" data-act="fmt-all">Apply to all batches</button>',
-      "Copies widths, styles, sizes, symbols and opacity (not colours or names).");
+      '<button type="button" class="g5g-btn" data-act="fmt-all">Apply to all batches</button>');
     return drawer.section("Multi-batch tools", highlightRow + dimRow + copyRow);
   }
 
@@ -291,8 +289,7 @@
       drawer.row("Show title",
         drawer.check(["text", "showTitle"], textStyle.showTitle, "Display title and subtitle")) +
       drawer.row("Title",
-        drawer.text(["text", "title"], textStyle.title, defaults.title, "str") + autoTextButtonHtml("title"),
-        textStyle.title === null ? "Automatic default in use." : "") +
+        drawer.text(["text", "title"], textStyle.title, defaults.title, "str") + autoTextButtonHtml("title")) +
       drawer.row("Subtitle",
         drawer.text(["text", "subtitle"], textStyle.subtitle, defaults.subtitle || "optional", "str") +
         autoTextButtonHtml("subtitle")));
@@ -332,16 +329,11 @@
   function axisScaleAndRangeHtml(drawer, ctx, axisKey, axis, isSizeAxis) {
     const pathOf = fieldPath("axes", axisKey);
     const unit = isSizeAxis ? " µm" : "";
-    const scaleHint = isSizeAxis
-      ? "Visual only: switching the scale never changes the interpolation method, the D-values or the data." +
-        (ctx.kind !== "q3" ? " q₃ stays a density per µm." : "")
-      : "";
     let rows = drawer.row("Scale",
       drawer.select(pathOf("type"), axis.type, [["log", "Logarithmic"], ["linear", "Linear"]], "str",
-        { rerender: true }),
-      scaleHint);
+        { rerender: true }));
     rows += drawer.row("Range",
-      drawer.check(pathOf("auto"), axis.auto, "Automatic (application default)", { rerender: true }));
+      drawer.check(pathOf("auto"), axis.auto, "Automatic", { rerender: true }));
     if (!axis.auto) {
       rows += drawer.row("Minimum" + unit, drawer.text(pathOf("min"), axis.min, "", "numstr")) +
         drawer.row("Maximum" + unit, drawer.text(pathOf("max"), axis.max, "", "numstr"));
@@ -484,8 +476,7 @@
     return drawer.section("Overall font",
       drawer.row("Font family", drawer.select(["appearance", "fontFamily"], appearance.fontFamily, G5.FONTS)) +
       drawer.row("Font size", drawer.range(["appearance", "fontSize"], appearance.fontSize, 7, 28, 0.5)) +
-      drawer.row("Font colour", drawer.color(["appearance", "fontColor"], appearance.fontColor)) +
-      '<p class="g5d-hint">The plot-area border (box) is set per axis in the Axes tab.</p>', false);
+      drawer.row("Font colour", drawer.color(["appearance", "fontColor"], appearance.fontColor)), false);
   }
 
   /* ------------------------------------------------------------------------
@@ -551,8 +542,7 @@
         drawer.select(["quantiles", "labelPos"], quantiles.labelPos, verticalPositions)) +
       drawer.row("Side of the line", drawer.select(["quantiles", "labelSide"], quantiles.labelSide, sides)) +
       '<div class="g5d-actions"><button type="button" class="g5g-btn" data-act="reset-labels">' +
-      "Reset dragged label positions</button></div>" +
-      '<p class="g5d-hint">Labels can be dragged directly in the graph.</p>');
+      "Reset dragged label positions</button></div>");
   }
 
   // Section "Custom percentiles": a text field for extra percentiles such as 25, 75, 95
@@ -561,9 +551,7 @@
     return drawer.section("Custom percentiles (e.g. D25, D75, D95)",
       drawer.row("Percentiles [%]",
         '<input type="text" data-role="custom-q" value="' + G5.esc(currentList) +
-        '" placeholder="e.g. 25, 75, 95"> <button type="button" class="g5g-btn" data-act="custom-q">Apply</button>',
-        "Computed in Python with the existing interpolate_quantile() and each dataset's interpolation mode. " +
-        "Values outside the data range are rejected, not extrapolated."));
+        '" placeholder="e.g. 25, 75, 95"> <button type="button" class="g5g-btn" data-act="custom-q">Apply</button>'));
   }
 
   // Section "Per batch" (several batches only): show/hide, colour and line style of each batch's markers
@@ -581,8 +569,7 @@
         drawer.select(["quantiles", "series", key, "dash"], batchSettings.dash,
           [["", "default"]].concat(G5.DASHES)) + "</div>";
     }).join("");
-    return drawer.section("Per batch",
-      rows + '<p class="g5d-hint">By default quantile markers use the batch colour.</p>');
+    return drawer.section("Per batch", rows);
   }
 
   /* ------------------------------------------------------------------------
@@ -619,13 +606,10 @@
         '<input type="text" data-role="an-y" placeholder="y" class="g5d-half">') +
       drawer.row("x2 / y2",
         '<input type="text" data-role="an-x2" placeholder="x2 (µm)" class="g5d-half">' +
-        '<input type="text" data-role="an-y2" placeholder="y2" class="g5d-half">',
-        "Coordinates in data units (µm, %, %/µm). For range/region types x … x2 (and y … y2).") +
+        '<input type="text" data-role="an-y2" placeholder="y2" class="g5d-half">') +
       drawer.row("Colour", '<input type="color" data-role="an-color" value="#c0392b">') +
       '<div class="g5d-actions"><button type="button" class="g5g-btn g5g-btn-main" data-act="an-add">Add</button>' +
-      '<button type="button" class="g5g-btn" data-act="an-frompin">Fill x/y from last pinned point</button></div>' +
-      '<p class="g5d-hint">Annotations are drawings on top of the graph; they never change the dataset. ' +
-      "Text and arrows can be dragged; lines, ranges and regions can be clicked and dragged.</p>");
+      '<button type="button" class="g5g-btn" data-act="an-frompin">Fill x/y from last pinned point</button></div>');
   }
 
   // The coordinate fields one annotation needs (a horizontal line has no x, a vertical line no y, ...)
@@ -702,14 +686,6 @@
     return dpiChoices;
   }
 
-  // Tells the user whether PDF files are real vector graphics on this computer
-  function exportPdfNote() {
-    return G5Graphs.caps.pdf_vector
-      ? "PDF is created as vector graphics (cairosvg/svglib available)."
-      : "Vector PDF converter not installed – PDF falls back to a high-resolution raster at the chosen dpi " +
-        "(pip install cairosvg for vector PDF).";
-  }
-
   // Section "Size & resolution": unit, width, height, dpi and the resulting pixel size
   function exportSizeSectionHtml(drawer, exportStyle, dims, dpiChoices) {
     const inPixels = exportStyle.unit === "px";
@@ -744,16 +720,15 @@
       drawer.row("View", drawer.select(["export", "view"], exportStyle.view, views)));
   }
 
-  // The "Export" button, one quick button per file format and the note about PDF output
-  function exportButtonsHtml(pdfNote) {
+  // The "Export" button and one quick button per file format
+  function exportButtonsHtml() {
     const formatButtons = ["png", "svg", "pdf", "html", "csv", "json"].map(function (format) {
       return '<button type="button" class="g5g-btn" data-act="do-export" data-arg="' + format + '">' +
         format.toUpperCase() + "</button>";
     }).join("");
     return '<div class="g5d-actions g5d-export">' +
       '<button type="button" class="g5g-btn g5g-btn-main" data-act="do-export">Export</button>' +
-      formatButtons + "</div>" +
-      '<p class="g5d-hint">' + G5.esc(pdfNote) + " Exports always reflect the current customized appearance.</p>";
+      formatButtons + "</div>";
   }
 
   /* ------------------------------------------------------------------------
@@ -825,25 +800,110 @@
     return false;
   }
 
-  // "ins": insert a special character (or <sub></sub> / <sup></sup> around the selection) into the last text field
+  // Inserts text (or wraps selection in <sub>...</sub> / <sup>...</sup>) into an active contenteditable box
+  // such as Plotly's inline title/axis/legend edit box (.plugin-edit-box).
+  function insertIntoContentEditable(editable, chars) {
+    editable.focus();
+    const sel = window.getSelection ? window.getSelection() : null;
+    let range = null;
+    if (sel && sel.rangeCount > 0 && editable.contains(sel.anchorNode)) {
+      range = sel.getRangeAt(0);
+    } else if (sel) {
+      range = document.createRange();
+      range.selectNodeContents(editable);
+      range.collapse(false);
+      sel.removeAllRanges();
+      sel.addRange(range);
+    }
+    if (!range) {
+      editable.textContent = (editable.textContent || "") + chars;
+    } else {
+      const selectedText = range.toString();
+      range.deleteContents();
+      if (chars === "<sub></sub>" || chars === "<sup></sup>") {
+        const openTag = chars.slice(0, 5);
+        const closeTag = chars.slice(5);
+        const beforeNode = document.createTextNode(openTag + selectedText);
+        const afterNode = document.createTextNode(closeTag);
+        range.insertNode(afterNode);
+        range.insertNode(beforeNode);
+        const caretRange = document.createRange();
+        caretRange.setStartAfter(beforeNode);
+        caretRange.collapse(true);
+        sel.removeAllRanges();
+        sel.addRange(caretRange);
+      } else {
+        const textNode = document.createTextNode(chars);
+        range.insertNode(textNode);
+        const caretRange = document.createRange();
+        caretRange.setStartAfter(textNode);
+        caretRange.collapse(true);
+        sel.removeAllRanges();
+        sel.addRange(caretRange);
+      }
+    }
+    // Notify Plotly's inline edit box listener so it resizes and updates its live text buffer without blurring
+    editable.dispatchEvent(new KeyboardEvent("keyup", { bubbles: true, key: "Unidentified", keyCode: 0, which: 0 }));
+    return false;
+  }
+
+  // Finds the drawer text input to insert into, surviving drawer.render() DOM replacements.
+  function resolveDrawerTextField(drawer) {
+    const active = document.activeElement;
+    if (active && drawer.el.contains(active) &&
+        active.matches('input[type="text"]:not(.g5d-hex), textarea')) {
+      return active;
+    }
+    if (drawer.lastText && drawer.el.contains(drawer.lastText)) {
+      return drawer.lastText;
+    }
+    if (drawer.lastTextRef) {
+      if (drawer.lastTextRef.role) {
+        const byRole = roleElement(drawer, drawer.lastTextRef.role);
+        if (byRole) {
+          drawer.lastText = byRole;
+          return byRole;
+        }
+      }
+      if (drawer.lastTextRef.pathKey) {
+        for (let i = 0; i < drawer.binds.length; i++) {
+          const b = drawer.binds[i];
+          if (b && Array.isArray(b.path) && b.path.join("|") === drawer.lastTextRef.pathKey) {
+            const candidate = drawer.el.querySelector('input[type="text"][data-b="' + i + '"]:not(.g5d-hex)');
+            if (candidate) {
+              drawer.lastText = candidate;
+              return candidate;
+            }
+          }
+        }
+      }
+    }
+    return null;
+  }
+
+  // "ins": insert a special character (or <sub></sub> / <sup></sup> around the selection) into the active edit box
   function insertSpecialChar(drawer, chars) {
-    const field = drawer.lastText;
-    if (!field || !drawer.el.contains(field)) {
-      G5.toast("Click into a text field first.");
+    const active = document.activeElement;
+    if (active && active.isContentEditable) {
+      return insertIntoContentEditable(active, chars);
+    }
+    const field = resolveDrawerTextField(drawer);
+    if (!field) {
+      G5.toast("Click into a text field or graph title first.");
       return false;
     }
-    const selStart = field.selectionStart || field.value.length;
-    const selEnd = field.selectionEnd || selStart;
+    const selStart = typeof field.selectionStart === "number" ? field.selectionStart : field.value.length;
+    const selEnd = typeof field.selectionEnd === "number" ? field.selectionEnd : selStart;
     let insert = chars;
     let caret = selStart + insert.length;
     if (insert === "<sub></sub>" || insert === "<sup></sup>") {
-      // Wrap the selected text: "<sub>" is 5 characters long, the selection goes right behind it
+      // Wrap the selected text: "<sub>" is 5 characters long, the caret goes right inside it
       const selected = field.value.slice(selStart, selEnd);
       insert = insert.slice(0, 5) + selected + insert.slice(5);
       caret = selStart + 5 + selected.length;
     }
     field.value = field.value.slice(0, selStart) + insert + field.value.slice(selEnd);
-    field.focus();
+    field.focus({ preventScroll: true });
     field.setSelectionRange(caret, caret);
     // Tell the drawer that the field changed, exactly as if the user had typed
     field.dispatchEvent(new Event("input", { bubbles: true }));
@@ -1195,6 +1255,21 @@
           self.secState[sectionKey] = e.target.open;
         }
       }, true);
+      // Keep focus and caret inside active drawer input or Plotly's inline contenteditable box when clicking Insert buttons
+      el.addEventListener("mousedown", function (e) {
+        const insBtn = e.target.closest('[data-act="ins"]');
+        if (insBtn && el.contains(insBtn)) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      });
+      // Stop mouseup from reaching Plotly's document-level mouseup listener (which otherwise blurs .plugin-edit-box)
+      el.addEventListener("mouseup", function (e) {
+        const insBtn = e.target.closest('[data-act="ins"]');
+        if (insBtn && el.contains(insBtn)) {
+          e.stopPropagation();
+        }
+      });
       // A click on any button with a data-act attribute runs that action
       el.addEventListener("click", function (e) {
         const button = e.target.closest("[data-act]");
@@ -1204,8 +1279,15 @@
       });
       // Remember the text field that was used last (for the "Insert" character buttons)
       el.addEventListener("focusin", function (e) {
-        if (e.target.matches('input[type="text"][data-b]')) {
+        if (e.target.matches('input[type="text"]:not(.g5d-hex), textarea')) {
           self.lastText = e.target;
+          const role = e.target.getAttribute("data-role");
+          const bindAttr = e.target.getAttribute("data-b");
+          const binding = bindAttr !== null ? self.binds[+bindAttr] : null;
+          self.lastTextRef = {
+            role: role || "",
+            pathKey: binding && Array.isArray(binding.path) ? binding.path.join("|") : ""
+          };
         }
       });
     },
@@ -1431,8 +1513,7 @@
       let html = "";
       if (info.barModes) {
         html += this.row("Histogram display",
-          this.select(["bars", "mode"], ctx.style.bars.mode, info.barModes, "str", { rerender: true }),
-          "Cosmetic only: class boundaries, widths and values are unchanged.");
+          this.select(["bars", "mode"], ctx.style.bars.mode, info.barModes, "str", { rerender: true }));
       }
       if (G5.isMulti(ctx)) {
         html += multiBatchToolsHtml(this, ctx);
@@ -1449,9 +1530,7 @@
         return '<button type="button" class="g5g-mini" data-act="ins" data-arg="' + G5.esc(chars) + '">' +
           G5.esc(buttonText) + "</button>";
       }).join("");
-      return '<div class="g5d-chars">Insert: ' + buttons +
-        '<div class="g5d-hint">Click a text field first. &lt;sub&gt;…&lt;/sub&gt; and &lt;sup&gt;…&lt;/sup&gt; ' +
-        "create sub-/superscripts, &lt;br&gt; a line break.</div></div>";
+      return '<div class="g5d-chars">Insert symbol: ' + buttons + "</div>";
     },
     // Tab "Title & Labels"
     tab_text: function (ctx) {
@@ -1459,9 +1538,7 @@
       const defaults = G5.defaultTexts(ctx);
       const isLogSizeAxis = G5.KIND_INFO[ctx.kind].x === "size" && st.axes.x.type === "log";
       const xPlaceholder = defaults.x + (isLogSizeAxis ? " (log scale)" : "");
-      return '<p class="g5d-hint">Tip: you can also click the title or an axis title directly in the graph ' +
-        "and type.</p>" +
-        this.charPalette() +
+      return this.charPalette() +
         titleSectionHtml(this, st.text, defaults) +
         axisLabelsSectionHtml(this, st.text, xPlaceholder, defaults.y) +
         textFormatSectionHtml(this, st.text);
@@ -1484,9 +1561,7 @@
       const order = completeLegendOrder(legend.order, keys);
       const entryRows = legendEntryRowsHtml(this, ctx, order);
       return legendMainSectionHtml(this, legend) +
-        this.section("Entries (name, visibility, order)",
-          entryRows + '<p class="g5d-hint">In the graph: click a legend symbol to hide/show a series, ' +
-          "double-click to show only that series. Click the name to rename it.</p>") +
+        this.section("Entries (name, visibility, order)", entryRows) +
         legendStylingSectionHtml(this, legend);
     },
     // Tab "Appearance"
@@ -1530,11 +1605,10 @@
       const exportStyle = ctx.style.export;
       const dims = G5.exportDims(exportStyle);
       const dpiChoices = exportDpiChoices(exportStyle);
-      const pdfNote = exportPdfNote();
       return exportFileSectionHtml(this, ctx) +
         exportSizeSectionHtml(this, exportStyle, dims, dpiChoices) +
         exportContentSectionHtml(this, exportStyle) +
-        exportButtonsHtml(pdfNote);
+        exportButtonsHtml();
     },
     // Tab "Presets": built-in presets, saved styles, copy/paste of formatting, settings files, reset
     tab_presets: function (ctx) {
@@ -1544,9 +1618,7 @@
       const savedList = savedStylesListHtml(names);
       const copiedFormat = G5.lsGet(G5.LS_CLIP, null);
       return this.section("Built-in presets",
-        '<div class="g5d-btns">' + builtinButtons + "</div>" +
-        '<p class="g5d-hint">A preset changes formatting only (colours, fonts, lines, grid). Titles, names, ' +
-        "ranges and annotations are kept, and every value stays editable afterwards.</p>") +
+        '<div class="g5d-btns">' + builtinButtons + "</div>") +
         this.section("Saved styles (this browser)", savedList +
           '<div class="g5d-actions"><input type="text" data-role="preset-name" placeholder="Name of new style">' +
           '<button type="button" class="g5g-btn" data-act="save-preset">Save current style</button></div>') +

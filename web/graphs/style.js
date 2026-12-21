@@ -323,6 +323,53 @@
     });
   }
 
+  // Tracks whether the application page is currently in Dark mode
+  G5.appDark = typeof document !== "undefined" &&
+    document.documentElement.getAttribute("data-theme") === "dark";
+
+  // Keeps the "original" application preset aligned with the active Light / Dark page theme
+  // while preserving series colours (such as single-sieve blue #2a78d6 and comparison batch colours).
+  function syncOriginalThemeSurface(st, ctx) {
+    if (!st || st.preset !== "original") {
+      return st;
+    }
+    const dark = !!G5.appDark;
+    const multi = isMulti(ctx);
+    st.appearance.paperBg = dark ? "#161b22" : "#ffffff";
+    st.appearance.plotBg = dark ? "#1c2128" : "#ffffff";
+    st.appearance.fontColor = dark ? "#e6edf3" : "#1c2825";
+    st.appearance.gridColor = dark ? "#6e7681" : "#9aa5a1";
+    st.appearance.gridOpacity = dark ? 0.32 : 0.45;
+    st.text.titleColor = dark ? "#e6edf3" : "#1c2825";
+    st.text.labelColor = dark ? "#c9d1d9" : "#1c2825";
+    ["x", "y"].forEach(function (axisName) {
+      st.axes[axisName].lineColor = dark ? "#8b949e" : "#444444";
+      st.axes[axisName].tickColor = dark ? "#c9d1d9" : "#444444";
+    });
+    st.legend.bg = dark ? "#1c2128" : "#ffffff";
+    st.legend.border = dark ? "#30363d" : "#cfcec8";
+    st.legend.fontColor = dark ? "#e6edf3" : "#1c2825";
+    st.quantiles.color = dark ? "#d2a8ff" : G5.ORIGINAL_Q_COLOR;
+    st.quantiles.hLineColor = dark ? "#8b949e" : "#8a8a8a";
+    ctx.datasets.forEach(function (dataset) {
+      const series = st.series[dataset.key];
+      if (!series) {
+        return;
+      }
+      if (multi || ctx.kind === "flow") {
+        if (series.barLineColor === "#ffffff" || series.barLineColor === "#161b22") {
+          series.barLineColor = dark ? "#161b22" : "#ffffff";
+        }
+        if (multi && (series.markerLineColor === "#ffffff" || series.markerLineColor === "#161b22")) {
+          series.markerLineColor = dark ? "#161b22" : "#ffffff";
+        }
+      } else if (series.barLineColor === "#1f2933" || series.barLineColor === "#0d1117") {
+        series.barLineColor = dark ? "#0d1117" : "#1f2933";
+      }
+    });
+    return st;
+  }
+
   // Applies a built-in preset (by name) to a style object and returns that style
   function applyPreset(st, name, ctx) {
     const preset = PRESETS[name];
@@ -370,6 +417,9 @@
     quantiles.color = values.qColor;
     quantiles.labelSize = values.qLabelSize;
     applyPresetToSeries(st, name, values, ctx);
+    if (name === "original") {
+      syncOriginalThemeSurface(st, ctx);
+    }
     return st;
   }
 
@@ -509,6 +559,9 @@
     if (st.appearance.height < 200) {
       st.appearance.height = 200;
     }
+    if (st.preset === "original") {
+      syncOriginalThemeSurface(st, ctx);
+    }
     return st;
   }
 
@@ -623,6 +676,7 @@
   G5.defaultTexts = defaultTexts;
   G5.PRESETS = PRESETS;
   G5.applyPreset = applyPreset;
+  G5.syncOriginalThemeSurface = syncOriginalThemeSurface;
   G5.sanitizeAnnotation = sanitizeAnnotation;
   G5.sanitizeStyle = sanitizeStyle;
   G5.extractFormat = extractFormat;
