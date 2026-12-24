@@ -1,0 +1,5 @@
+sample_code,group_run,mass_g,v0_ml,vt_ml,total_height_mm,h_base_mm,diameter_mm,orifice_mass_g,orifice_time_s,orifice_mode
+Example Powder Mix (before granulation),Run 1,,,,54.0,28.0,100.0,,,free
+Example Powder Mix (before granulation),Run 2,,,,55.0,28.0,100.0,,,free
+Example Granules (after granulation),Run 1,100.4,143.0,121.0,,,,100.0,8.5,mass
+Example Granules (after granulation),Run 2,102.5,142.0,116.0,,,,100.0,8.7,mass

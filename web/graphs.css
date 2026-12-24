@@ -1,0 +1,1049 @@
+/* Group 5 Powder Characterization Tool - styles for the interactive graphs (web/graphs).
+   Loaded after style.css. Class names start with g5g- (graph) or g5d- (drawer). */
+
+
+/* ==========================================================================
+   1. Graph container and plot area
+   ========================================================================== */
+
+.charts-grid.g5-interactive {
+  grid-template-columns: 1fr;
+}
+
+.g5g-slot {
+  min-height: 120px;
+}
+
+.g5g {
+  position: relative;
+}
+
+/* Text for screen readers only (graph summary, live announcements) */
+.g5g-sr {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.g5g-plotwrap:focus {
+  outline: none;
+}
+
+.g5g-plotwrap:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.g5g-plotwrap {
+  position: relative;
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.g5g-plotwrap.g5g-fixedwidth {
+  overflow-x: auto;
+}
+
+.g5g-plot {
+  width: 100%;
+}
+
+
+/* ==========================================================================
+   2. Graph toolbar: buttons, button groups, "More" menu
+   ========================================================================== */
+
+.g5g-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-items: center;
+  margin: 0 0 8px;
+}
+
+.g5g-btn {
+  appearance: none;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-secondary);
+  border-radius: 5px;
+  padding: 5px 10px;
+  font-size: 0.79rem;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  line-height: 1.25;
+  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+
+.g5g-btn:hover:not(:disabled) {
+  border-color: var(--border-strong);
+  color: var(--text);
+  background: var(--surface-hover);
+}
+
+.g5g-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.g5g-btn.is-on {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #ffffff;
+}
+
+.g5g-btn-main {
+  background: var(--primary-subtle);
+  border-color: var(--primary-border);
+  color: var(--primary-hover);
+}
+
+.g5g-btn-main:hover:not(:disabled) {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+  color: var(--primary-hover);
+}
+
+.g5g-seg {
+  display: inline-flex;
+}
+
+.g5g-seg .g5g-btn {
+  border-radius: 0;
+}
+
+.g5g-seg .g5g-btn:first-child {
+  border-radius: 5px 0 0 5px;
+}
+
+.g5g-seg .g5g-btn:last-child {
+  border-radius: 0 5px 5px 0;
+  border-left: none;
+}
+
+.g5g-sep {
+  flex: 1 1 auto;
+}
+
+.g5g-grp {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-items: center;
+  padding-right: 8px;
+  margin-right: 3px;
+  border-right: 1px solid var(--border-subtle);
+}
+
+.g5g-grp:last-of-type {
+  border-right: none;
+}
+
+.g5g-more {
+  position: relative;
+  display: inline-block;
+}
+
+.g5g-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 30;
+  min-width: 250px;
+  padding: 6px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.g5g-menu .g5g-btn {
+  text-align: left;
+  width: 100%;
+  border-color: transparent;
+  background: transparent;
+}
+
+.g5g-menu .g5g-btn.is-on {
+  background: var(--primary-subtle);
+  color: var(--primary-hover);
+  border-color: transparent;
+}
+
+.g5g-menu .g5g-menu-sep {
+  border-top: 1px solid var(--border-subtle);
+  margin: 3px 0;
+}
+
+.g5g-menu .g5g-menu-hint {
+  display: block;
+  font-weight: 400;
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+.g5g-mini {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: 4px;
+  padding: 1px 7px;
+  font-size: 0.77rem;
+  cursor: pointer;
+  font-family: inherit;
+  color: var(--text-secondary);
+}
+
+.g5g-mini:hover:not(:disabled) {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+
+/* ==========================================================================
+   3. Graph states: read values, editing, active, full screen
+   ========================================================================== */
+
+.g5g-querying .g5g-plot .nsewdrag,
+.g5g-querying .g5g-plot .draglayer {
+  cursor: crosshair !important;
+}
+
+.g5g-querying .g5g-plotwrap {
+  box-shadow: 0 0 0 2px var(--primary);
+}
+
+.g5g-nosub .gtitle-subtitle {
+  display: none;
+}
+
+.g5g-editing .g5g-plotwrap {
+  box-shadow: 0 0 0 2px rgba(9, 105, 218, 0.35);
+}
+
+.g5g-close-max {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  z-index: 5;
+}
+
+.g5g.g5g-max {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: var(--surface);
+  padding: 12px 16px;
+  overflow: auto;
+}
+
+body.g5g-has-max {
+  overflow: hidden;
+}
+
+body.g5g-drawer-open .g5g.g5g-max {
+  right: 400px;
+}
+
+.g5g-badge {
+  position: absolute;
+  bottom: 6px;
+  left: 8px;
+  z-index: 4;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #fff;
+  background: var(--text);
+  padding: 2px 8px;
+  border-radius: 4px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.g5g-active .g5g-badge {
+  opacity: 0.9;
+}
+
+.g5g-active .g5g-plotwrap {
+  box-shadow: 0 0 0 2px var(--primary);
+}
+
+.g5g-wheelhint {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 4;
+  background: rgba(15, 23, 42, 0.86);
+  color: #fff;
+  padding: 8px 14px;
+  border-radius: 6px;
+  font-size: 0.84rem;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+
+.g5g-wheelhint.is-on {
+  opacity: 1;
+}
+
+
+/* ==========================================================================
+   4. Live read-out while hovering in "Read values" mode
+   ========================================================================== */
+
+.g5g-livelayer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.g5g-live-vline {
+  position: absolute;
+  width: 0;
+  border-left: 1.5px dashed #c0392b;
+}
+
+.g5g-live-hline {
+  position: absolute;
+  height: 0;
+  border-top: 1px dotted #c0392b;
+}
+
+.g5g-live-dot {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  margin: -6px 0 0 -6px;
+  border-radius: 50%;
+  border: 2px solid #ffffff;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45);
+}
+
+.g5g-live-tip {
+  position: absolute;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  padding: 6px 9px;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
+  white-space: nowrap;
+  color: var(--text);
+}
+
+.g5g-live-tip .g5g-live-sw {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  margin-right: 5px;
+  vertical-align: 0;
+}
+
+.g5g-live-tip i {
+  color: var(--text-muted);
+}
+
+
+/* ==========================================================================
+   5. Below the plot: legend key, reading help, notes, data table, keyboard help
+   ========================================================================== */
+
+.g5g-tableview {
+  margin-top: 6px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  font-size: 0.85rem;
+}
+
+.g5g-tableview > summary {
+  cursor: pointer;
+  padding: 6px 10px;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.g5g-tableview[open] > summary {
+  border-bottom: 1px solid var(--border);
+}
+
+.g5g-tableview .g5g-tablewrap {
+  max-height: 420px;
+  overflow: auto;
+  margin: 8px 10px 10px;
+}
+
+.g5g-tableview caption {
+  text-align: left;
+  padding: 6px 8px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.g5g-tableview .g5g-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+.g5g-table td.g5g-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.g5g-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  align-items: center;
+  margin-top: 6px;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.g5g-key-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.g5g-read {
+  margin-top: 6px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--surface-alt);
+  font-size: 0.85rem;
+}
+
+.g5g-read > summary {
+  cursor: pointer;
+  padding: 6px 10px;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.g5g-read[open] > summary {
+  border-bottom: 1px solid var(--border);
+}
+
+.g5g-read ul {
+  margin: 8px 12px 8px 30px;
+  padding: 0;
+}
+
+.g5g-read li {
+  margin: 3px 0;
+  line-height: 1.4;
+}
+
+.g5g-read .g5g-read-notes {
+  margin: 0 12px 10px;
+  padding: 8px 10px;
+  border-left: 3px solid var(--warn-border);
+  background: var(--warn-bg);
+  color: var(--warn-text);
+  border-radius: 4px;
+}
+
+.g5g-read .g5g-read-notes p {
+  margin: 3px 0;
+}
+
+.g5g-notes {
+  margin-top: 6px;
+}
+
+.g5g-note {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  margin: 2px 0;
+}
+
+.g5g-note-err,
+.g5g-err {
+  color: var(--danger);
+}
+
+.g5g-tablewrap {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+}
+
+.g5g-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+}
+
+.g5g-table th,
+.g5g-table td {
+  padding: 5px 8px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.g5g-table th {
+  background: var(--surface-alt);
+  font-weight: 700;
+}
+
+.g5g-type {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  border: 1px solid transparent;
+}
+
+/* Value type labels. The graph code (graphs/) builds these names as "g5g-type-" + type */
+.g5g-type-measured {
+  background: var(--good-bg);
+  color: var(--good-text);
+  border-color: var(--good-border);
+}
+
+.g5g-type-calculated {
+  background: var(--info-bg);
+  color: var(--info-text);
+  border-color: var(--info-border);
+}
+
+.g5g-type-interpolated {
+  background: var(--primary-subtle);
+  color: var(--primary-hover);
+  border-color: var(--primary-border);
+}
+
+.g5g-type-assumed {
+  background: var(--warn-bg);
+  color: var(--warn-text);
+  border-color: var(--warn-border);
+}
+
+.g5g-type-definition {
+  background: var(--neutral-bg);
+  color: var(--neutral-text);
+  border-color: var(--neutral-border);
+}
+
+.g5g-help {
+  margin: 0 0 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-alt);
+  font-size: 0.82rem;
+}
+
+.g5g-keys {
+  border-collapse: collapse;
+  margin: 6px 0;
+}
+
+.g5g-keys td {
+  padding: 3px 10px 3px 0;
+  vertical-align: top;
+}
+
+.g5g-keys kbd {
+  display: inline-block;
+  min-width: 18px;
+  text-align: center;
+  padding: 1px 5px;
+  border: 1px solid var(--border-strong);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--text);
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 0.75rem;
+}
+
+
+/* ==========================================================================
+   6. Inspector: point details, value query, pinned points
+   ========================================================================== */
+
+.g5g-inspector {
+  margin-top: 10px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-alt);
+  font-size: 0.85rem;
+}
+
+.g5g-insp-head,
+.g5g-query-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.g5g-inl {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 600;
+}
+
+.g5g-inl input[type="text"] {
+  width: 90px;
+  padding: 4px 6px;
+  border: 1px solid var(--border-strong);
+  border-radius: 5px;
+  font-family: inherit;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.g5g-inl select {
+  padding: 3px 5px;
+  border: 1px solid var(--border-strong);
+  border-radius: 5px;
+  font-family: inherit;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.g5g-hint {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+.g5g-query,
+.g5g-pins {
+  border-top: 1px dashed var(--border-strong);
+  padding-top: 8px;
+  margin-top: 8px;
+}
+
+
+/* ==========================================================================
+   7. Customization drawer (side panel for graph settings)
+   ========================================================================== */
+
+.g5g-drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 400px;
+  max-width: 100vw;
+  z-index: 70;
+  background: var(--surface);
+  border-left: 1px solid var(--border);
+  box-shadow: -8px 0 24px rgba(15, 23, 42, 0.12);
+  display: flex;
+  flex-direction: column;
+  font-size: 0.85rem;
+}
+
+.g5d-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 12px 14px 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.g5d-title {
+  font-weight: 700;
+  color: var(--text);
+  font-size: 0.98rem;
+}
+
+.g5d-sub {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.g5d-adv {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.g5d-adv .g5d-hint {
+  margin: 0;
+  font-weight: 400;
+}
+
+.g5d-sec .g5d-sec {
+  margin: 6px 10px 8px;
+}
+
+.g5d-x {
+  border: none;
+  background: transparent;
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+  color: var(--text-muted);
+}
+
+.g5d-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-alt);
+}
+
+.g5d-tabs button {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: 5px;
+  padding: 3px 7px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+  color: var(--text);
+}
+
+.g5d-tabs button.is-on {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.g5d-body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 10px 14px 20px;
+}
+
+.g5d-sec {
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  margin: 0 0 10px;
+  background: var(--surface);
+}
+
+.g5d-sec > summary {
+  cursor: pointer;
+  padding: 7px 10px;
+  font-weight: 700;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.g5d-sec > *:not(summary) {
+  margin-left: 10px;
+  margin-right: 10px;
+}
+
+.g5d-sec[open] > summary {
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 6px;
+}
+
+.g5d-row {
+  display: grid;
+  grid-template-columns: 128px 1fr;
+  gap: 4px 8px;
+  align-items: center;
+  margin: 5px 10px;
+}
+
+.g5d-row > label {
+  font-weight: 600;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.g5d-ctl {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.g5d-ctl input[type="text"],
+.g5d-ctl input[type="number"],
+.g5d-ctl select,
+.g5d-actions input[type="text"],
+.g5d-actions select {
+  flex: 1 1 120px;
+  min-width: 0;
+  padding: 4px 6px;
+  border: 1px solid var(--border-strong);
+  border-radius: 5px;
+  font-family: inherit;
+  font-size: 0.82rem;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.g5d-ctl input.g5d-hex {
+  flex: 0 0 78px;
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+}
+
+.g5d-ctl input.g5d-half {
+  flex: 1 1 60px;
+}
+
+.g5d-ctl input[type="color"] {
+  width: 34px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: 5px;
+  background: var(--surface);
+}
+
+.g5d-ctl input[type="range"] {
+  flex: 1 1 100px;
+  accent-color: var(--primary);
+}
+
+.g5d-ctl output {
+  min-width: 34px;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.78rem;
+}
+
+.g5d-chk {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-right: 6px;
+  font-size: 0.8rem;
+}
+
+.g5d-hint {
+  grid-column: 1 / -1;
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  margin: 0 0 2px;
+}
+
+p.g5d-hint {
+  margin: 4px 10px 8px;
+}
+
+.g5d-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin: 8px 10px;
+}
+
+.g5d-foot {
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
+  margin-top: 6px;
+}
+
+.g5d-sw {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  border: 1px solid rgba(0, 0, 0, 0.2);
+  flex: 0 0 auto;
+}
+
+.g5d-lgrow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 5px 10px;
+  flex-wrap: wrap;
+}
+
+.g5d-lgrow input[type="text"] {
+  flex: 1 1 120px;
+  min-width: 0;
+  padding: 3px 6px;
+  border: 1px solid var(--border-strong);
+  border-radius: 5px;
+  font-family: inherit;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.g5d-lgrow input[type="color"] {
+  width: 30px;
+  height: 24px;
+  padding: 0;
+}
+
+.g5d-lgrow input.g5d-hex {
+  width: 74px;
+  padding: 3px 5px;
+  border: 1px solid var(--border-strong);
+  border-radius: 5px;
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.g5d-lgrow select {
+  padding: 3px;
+  border: 1px solid var(--border-strong);
+  border-radius: 5px;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.g5d-lgname {
+  flex: 1 1 100px;
+  font-weight: 600;
+}
+
+.g5d-chars {
+  margin: 0 0 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  align-items: center;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.g5d-chars .g5d-hint {
+  flex-basis: 100%;
+}
+
+.g5d-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 10px;
+}
+
+.g5d-subhead {
+  font-weight: 700;
+  margin: 12px 0 6px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.g5d-coords {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.g5d-coords input {
+  width: 76px;
+  flex: 1 1 60px;
+}
+
+.g5d-list {
+  margin: 6px 10px 8px 26px;
+  padding: 0;
+  font-size: 0.8rem;
+}
+
+.g5d-list li {
+  margin: 4px 0;
+}
+
+
+/* ==========================================================================
+   8. Toasts (short messages at the bottom of the page)
+   ========================================================================== */
+
+#g5g-toasts {
+  position: fixed;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: center;
+  pointer-events: none;
+}
+
+.g5g-toast {
+  background: #0f172a;
+  color: #fff;
+  padding: 8px 14px;
+  border-radius: 6px;
+  font-size: 0.84rem;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.25);
+  max-width: 80vw;
+  transition: opacity 0.6s;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.g5g-toast-act {
+  pointer-events: auto;
+  appearance: none;
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  background: transparent;
+  color: #fff;
+  border-radius: 5px;
+  padding: 2px 10px;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.g5g-toast-act:hover {
+  background: rgba(255, 255, 255, 0.15);
+}
+
+.g5g-toast-err {
+  background: var(--danger);
+}
+
+.g5g-toast-out {
+  opacity: 0;
+}
+
+
+/* ==========================================================================
+   9. Responsive: wide screens
+   ========================================================================== */
+
+@media (min-width: 1300px) {
+  body.g5g-drawer-open .container {
+    margin-right: 410px;
+  }
+}

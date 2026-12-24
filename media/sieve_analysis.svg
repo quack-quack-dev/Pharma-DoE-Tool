@@ -1,63 +1,63 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 320" width="760" height="320" role="img" aria-label="Analytical Sieve Stack Schematic (Ph. Eur. 2.9.38)">
-  <rect width="760" height="320" rx="12" fill="#f9fbfa" stroke="#d9e2df" stroke-width="1.5"/>
-  <text x="28" y="34" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="16" font-weight="700" fill="#1e292b">Analytical Sieve Stack Schematic (Ph. Eur. 2.9.38 / ISO 9276-1)</text>
-  <text x="28" y="54" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="12" fill="#526066">Ordered strictly from largest mesh aperture (top) down to collection pan (0 µm)</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 320" width="820" height="320" role="img" aria-label="Analytical sieve stack schematic (Ph. Eur. 2.9.38 / ISO 9276-1)">
+  <rect x="0.75" y="0.75" width="818.5" height="318.5" rx="8" fill="#f8fafc" stroke="#d0d7de" stroke-width="1.5"/>
+  <text x="28" y="34" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="15.5" font-weight="700" fill="#0f172a">Analytical sieve stack (Ph. Eur. 2.9.38 / ISO 9276-1)</text>
+  <text x="28" y="53" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="12" fill="#57606a">Ordered strictly from largest mesh aperture (top sieve) down to collection pan (0 µm)</text>
 
-  <!-- Feed arrow -->
-  <line x1="215" y1="68" x2="215" y2="96" stroke="#2c6e5d" stroke-width="2.5"/>
-  <polygon points="215,103 208,92 222,92" fill="#2c6e5d"/>
-  <text x="230" y="84" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#2c6e5d">Powder Sample Input</text>
+  <!-- Sample feed arrow -->
+  <line x1="210" y1="67" x2="210" y2="95" stroke="#0969da" stroke-width="2.2"/>
+  <polygon points="210,102 204,91 216,91" fill="#0969da"/>
+  <text x="224" y="84" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="600" fill="#0969da">Powder sample feed</text>
 
-  <!-- Sieve 1 (Top) -->
-  <rect x="115" y="106" width="200" height="38" rx="4" fill="#eaf3f0" stroke="#2c6e5d" stroke-width="2"/>
-  <line x1="120" y1="138" x2="310" y2="138" stroke="#2c6e5d" stroke-width="2" stroke-dasharray="10,6"/>
-  <circle cx="155" cy="126" r="5" fill="#4b3f63"/>
-  <circle cx="182" cy="128" r="4.5" fill="#4b3f63"/>
-  <circle cx="215" cy="125" r="5.5" fill="#4b3f63"/>
-  <circle cx="248" cy="128" r="4.5" fill="#4b3f63"/>
-  <circle cx="276" cy="126" r="5" fill="#4b3f63"/>
-  <text x="330" y="124" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#1e292b">Sieve 1 (Top): x₁ = 1600 µm</text>
-  <text x="330" y="140" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" fill="#526066">Retained coarse fraction m₁ = m_full,1 − m_empty,1</text>
+  <!-- Sieve 1 (Top / Coarsest) -->
+  <rect x="110" y="106" width="200" height="38" rx="4" fill="#ffffff" stroke="#334155" stroke-width="1.8"/>
+  <line x1="116" y1="138" x2="304" y2="138" stroke="#0969da" stroke-width="2" stroke-dasharray="10,6"/>
+  <circle cx="150" cy="126" r="5" fill="#1e40af"/>
+  <circle cx="178" cy="128" r="4.5" fill="#1e40af"/>
+  <circle cx="210" cy="125" r="5.5" fill="#1e40af"/>
+  <circle cx="242" cy="128" r="4.5" fill="#1e40af"/>
+  <circle cx="270" cy="126" r="5" fill="#1e40af"/>
+  <text x="330" y="123" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#0f172a">Sieve 1 (top): x₁ = 1600 µm</text>
+  <text x="330" y="139" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" fill="#57606a">Retained coarse mass m₁ = m_full,1 − m_empty,1</text>
 
-  <!-- Sieve 2 (Middle) -->
-  <rect x="115" y="148" width="200" height="38" rx="4" fill="#f1f7f5" stroke="#2c6e5d" stroke-width="2"/>
-  <line x1="120" y1="180" x2="310" y2="180" stroke="#2c6e5d" stroke-width="2" stroke-dasharray="6,4"/>
-  <circle cx="148" cy="170" r="3.5" fill="#4b3f63"/>
-  <circle cx="174" cy="171" r="3.2" fill="#4b3f63"/>
-  <circle cx="198" cy="169" r="3.6" fill="#4b3f63"/>
-  <circle cx="226" cy="171" r="3.2" fill="#4b3f63"/>
-  <circle cx="255" cy="170" r="3.4" fill="#4b3f63"/>
-  <circle cx="282" cy="171" r="3.2" fill="#4b3f63"/>
-  <text x="330" y="166" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#1e292b">Intermediate Sieves: xᵢ (e.g., 1000 → 125 µm)</text>
-  <text x="330" y="182" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" fill="#526066">Mass fraction ΔQ₃,ᵢ = (mᵢ / m_total) × 100%</text>
+  <!-- Sieve i (Intermediate) -->
+  <rect x="110" y="148" width="200" height="38" rx="4" fill="#ffffff" stroke="#334155" stroke-width="1.8"/>
+  <line x1="116" y1="180" x2="304" y2="180" stroke="#0969da" stroke-width="2" stroke-dasharray="6,4"/>
+  <circle cx="144" cy="170" r="3.5" fill="#2563eb"/>
+  <circle cx="170" cy="171" r="3.2" fill="#2563eb"/>
+  <circle cx="195" cy="169" r="3.6" fill="#2563eb"/>
+  <circle cx="222" cy="171" r="3.2" fill="#2563eb"/>
+  <circle cx="250" cy="170" r="3.4" fill="#2563eb"/>
+  <circle cx="276" cy="171" r="3.2" fill="#2563eb"/>
+  <text x="330" y="165" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#0f172a">Intermediate sieves: xᵢ (e.g. 1400 → 315 µm)</text>
+  <text x="330" y="181" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" fill="#57606a">Mass fraction ΔQ₃,ᵢ = (mᵢ / m_total) × 100 %</text>
 
-  <!-- Sieve n-1 (Fine) -->
-  <rect x="115" y="190" width="200" height="38" rx="4" fill="#f6faf9" stroke="#2c6e5d" stroke-width="2"/>
-  <line x1="120" y1="222" x2="310" y2="222" stroke="#2c6e5d" stroke-width="2" stroke-dasharray="3,2"/>
-  <circle cx="145" cy="215" r="2.2" fill="#4b3f63"/>
-  <circle cx="165" cy="215" r="2.2" fill="#4b3f63"/>
-  <circle cx="185" cy="215" r="2.2" fill="#4b3f63"/>
-  <circle cx="205" cy="215" r="2.2" fill="#4b3f63"/>
-  <circle cx="225" cy="215" r="2.2" fill="#4b3f63"/>
-  <circle cx="245" cy="215" r="2.2" fill="#4b3f63"/>
-  <circle cx="265" cy="215" r="2.2" fill="#4b3f63"/>
-  <circle cx="285" cy="215" r="2.2" fill="#4b3f63"/>
-  <text x="330" y="208" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#1e292b">Finest Mesh Sieve: xₙ₋₁</text>
-  <text x="330" y="224" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" fill="#526066">Cumulative undersize Q₃(xᵢ) = sum of ΔQ₃ on smaller stages below</text>
+  <!-- Sieve n-1 (Finest mesh) -->
+  <rect x="110" y="190" width="200" height="38" rx="4" fill="#ffffff" stroke="#334155" stroke-width="1.8"/>
+  <line x1="116" y1="222" x2="304" y2="222" stroke="#0969da" stroke-width="2" stroke-dasharray="3,2"/>
+  <circle cx="140" cy="215" r="2.2" fill="#3b82f6"/>
+  <circle cx="160" cy="215" r="2.2" fill="#3b82f6"/>
+  <circle cx="180" cy="215" r="2.2" fill="#3b82f6"/>
+  <circle cx="200" cy="215" r="2.2" fill="#3b82f6"/>
+  <circle cx="220" cy="215" r="2.2" fill="#3b82f6"/>
+  <circle cx="240" cy="215" r="2.2" fill="#3b82f6"/>
+  <circle cx="260" cy="215" r="2.2" fill="#3b82f6"/>
+  <circle cx="280" cy="215" r="2.2" fill="#3b82f6"/>
+  <text x="330" y="207" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#0f172a">Finest mesh sieve: xₙ₋₁ (e.g. 125 µm)</text>
+  <text x="330" y="223" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" fill="#57606a">Cumulative undersize Q₃(xᵢ) = sum of ΔQ₃ passing below xᵢ</text>
 
-  <!-- Pan -->
-  <rect x="115" y="232" width="200" height="40" rx="4" fill="#e6ebea" stroke="#4b3f63" stroke-width="2"/>
-  <path d="M126 266 Q215 248 304 266 Z" fill="#97baaf" opacity="0.85"/>
-  <text x="215" y="256" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#1e292b">Collection Pan (0 µm)</text>
-  <text x="330" y="250" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#4b3f63">Pan (x = 0 µm): Fines &lt; xₙ₋₁</text>
-  <text x="330" y="266" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" fill="#526066">Q₃(0) = 0% · Density q₃ = ΔQ₃ / Δx · Span = D90 − D10</text>
+  <!-- Collection Pan -->
+  <rect x="110" y="232" width="200" height="40" rx="4" fill="#eef2f6" stroke="#475569" stroke-width="1.8"/>
+  <path d="M122 266 Q210 248 298 266 Z" fill="#93c5fd" opacity="0.85"/>
+  <text x="210" y="256" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#0f172a">Collection pan (0 µm)</text>
+  <text x="330" y="249" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#334155">Pan (x = 0 µm): fines &lt; xₙ₋₁</text>
+  <text x="330" y="265" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" fill="#57606a">Q₃(0) = 0 % · Density q₃ = ΔQ₃ / Δx · Span = D90 − D10</text>
 
-  <!-- Vibration arrows -->
-  <path d="M88 145 L88 235" stroke="#4b3f63" stroke-width="2" stroke-dasharray="4,3"/>
-  <polygon points="88,138 83,148 93,148" fill="#4b3f63"/>
-  <polygon points="88,242 83,232 93,232" fill="#4b3f63"/>
-  <text x="76" y="195" text-anchor="middle" transform="rotate(-90 76 195)" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#4b3f63">Mechanical Agitation</text>
+  <!-- Mechanical agitation indicator -->
+  <path d="M84 145 L84 235" stroke="#64748b" stroke-width="1.8" stroke-dasharray="4,3"/>
+  <polygon points="84,138 79,148 89,148" fill="#64748b"/>
+  <polygon points="84,242 79,232 89,232" fill="#64748b"/>
+  <text x="71" y="192" text-anchor="middle" transform="rotate(-90 71 192)" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#475569">Mechanical agitation</text>
 
   <!-- Bottom note -->
-  <text x="28" y="302" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#526066">Tip: Weigh each sieve empty (m_empty) and with retained powder (m_full) after sieving to endpoint.</text>
+  <text x="28" y="301" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#57606a">Protocol: Weigh each sieve empty (m_empty) and with retained residue (m_full) after sieving to endpoint (Ph. Eur. 2.9.38 loss check ≤ 5 %).</text>
 </svg>
