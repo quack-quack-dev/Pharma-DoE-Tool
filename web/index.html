@@ -170,19 +170,39 @@
         <div class="card-header">
           <div>
             <h2>Particle size distribution by sieving</h2>
-            <p class="card-desc">Enter sieve weights from coarsest mesh aperture (top sieve) down to the collection pan (0 &micro;m), load a built-in sample, or upload a CSV file.</p>
+            <p class="card-desc">Enter sieve weights from coarsest mesh aperture (top sieve) down to the collection pan (0 &micro;m), load a built-in example, or upload a CSV file.</p>
           </div>
         </div>
 
         <div class="toolbar fl-tools">
-          <button type="button" id="btn-sieve-sample-1" class="btn btn-secondary" title="Sample 1: Group 5 PD01 batch">Load sample 1</button>
-          <button type="button" id="btn-sieve-sample-2" class="btn btn-secondary" title="Sample 2: Group 4 reference batch">Load sample 2</button>
-          <button type="button" id="btn-sieve-sample-3" class="btn btn-secondary" title="Sample 3: Synthetic example batch">Load sample 3</button>
           <label class="btn btn-secondary file-label">
             Upload sieve CSV
             <input type="file" id="sieve-csv-input" accept=".csv,text/csv" hidden>
           </label>
           <button type="button" id="btn-sieve-template" class="btn btn-secondary">Download CSV template</button>
+        </div>
+
+        <div class="toolbar fl-tools toolbar-examples">
+          <div class="example-dropdown" data-example-dropdown="sieve">
+            <button type="button" id="btn-sieve-example" class="btn btn-secondary example-dropdown-toggle" aria-haspopup="menu" aria-expanded="false" aria-controls="menu-sieve-example">
+              <span>Load example</span>
+              <span class="example-caret" aria-hidden="true">&#9662;</span>
+            </button>
+            <div id="menu-sieve-example" class="example-dropdown-menu hidden" role="menu" aria-labelledby="btn-sieve-example">
+              <button type="button" class="example-dropdown-item" role="menuitemradio" aria-checked="false" data-sample="sieve_pd01" title="Example 1: Group 5 PD01 batch">
+                <span class="example-item-label">Example 1</span>
+                <span class="example-check" aria-hidden="true">&#10003;</span>
+              </button>
+              <button type="button" class="example-dropdown-item" role="menuitemradio" aria-checked="false" data-sample="sieve_reference" title="Example 2: Group 4 reference batch">
+                <span class="example-item-label">Example 2</span>
+                <span class="example-check" aria-hidden="true">&#10003;</span>
+              </button>
+              <button type="button" class="example-dropdown-item" role="menuitemradio" aria-checked="false" data-sample="sieve_example" title="Example 3: Synthetic example batch">
+                <span class="example-item-label">Example 3</span>
+                <span class="example-check" aria-hidden="true">&#10003;</span>
+              </button>
+            </div>
+          </div>
         </div>
 
         <details class="csv-guide">
@@ -379,18 +399,38 @@
         <div class="card-header">
           <div>
             <h2>Multi-batch sieve comparison</h2>
-            <p class="card-desc">Compare 1 to 10 batches (built-in samples, batches entered in Sieve analysis, or uploaded CSV files) in one graph or individually.</p>
+            <p class="card-desc">Compare 1 to 10 batches (built-in examples, batches entered in Sieve analysis, or uploaded CSV files) in one graph or individually.</p>
           </div>
         </div>
         <div class="toolbar fl-tools">
-          <button type="button" id="btn-cmp-sample-1" class="btn btn-secondary" title="Add Sample 1 (Group 5 PD01 batch)">Load sample 1</button>
-          <button type="button" id="btn-cmp-sample-2" class="btn btn-secondary" title="Add Sample 2 (Group 4 reference batch)">Load sample 2</button>
-          <button type="button" id="btn-cmp-sample-3" class="btn btn-secondary" title="Add Sample 3 (Synthetic example batch)">Load sample 3</button>
           <label class="btn btn-secondary file-label">
             Upload sieve CSV files
             <input type="file" id="cmp-file-input" accept=".csv,text/csv" multiple hidden>
           </label>
           <button type="button" id="btn-cmp-template" class="btn btn-secondary">Download CSV template</button>
+        </div>
+
+        <div class="toolbar fl-tools toolbar-examples">
+          <div class="example-dropdown" data-example-dropdown="compare">
+            <button type="button" id="btn-cmp-example" class="btn btn-secondary example-dropdown-toggle" aria-haspopup="menu" aria-expanded="false" aria-controls="menu-cmp-example">
+              <span>Load example</span>
+              <span class="example-caret" aria-hidden="true">&#9662;</span>
+            </button>
+            <div id="menu-cmp-example" class="example-dropdown-menu hidden" role="menu" aria-labelledby="btn-cmp-example">
+              <button type="button" class="example-dropdown-item" role="menuitemradio" aria-checked="false" data-sample="sieve_pd01" title="Example 1: Group 5 PD01 batch">
+                <span class="example-item-label">Example 1</span>
+                <span class="example-check" aria-hidden="true">&#10003;</span>
+              </button>
+              <button type="button" class="example-dropdown-item" role="menuitemradio" aria-checked="false" data-sample="sieve_reference" title="Example 2: Group 4 reference batch">
+                <span class="example-item-label">Example 2</span>
+                <span class="example-check" aria-hidden="true">&#10003;</span>
+              </button>
+              <button type="button" class="example-dropdown-item" role="menuitemradio" aria-checked="false" data-sample="sieve_example" title="Example 3: Synthetic example batch">
+                <span class="example-item-label">Example 3</span>
+                <span class="example-check" aria-hidden="true">&#10003;</span>
+              </button>
+            </div>
+          </div>
         </div>
 
         <details class="csv-guide">
@@ -515,14 +555,11 @@
         <div class="card-header">
           <div>
             <h2>Flowability calculations</h2>
-            <p class="card-desc">Enter the runs of each batch, load a built-in sample, or upload a CSV file. The results are calculated while you type.</p>
+            <p class="card-desc">Enter the runs of each batch, load a built-in example, or upload a CSV file. The results are calculated while you type.</p>
           </div>
         </div>
 
         <div class="toolbar fl-tools">
-          <button type="button" id="fl-btn-sample-1" class="btn btn-secondary" title="Sample 1: Group 5 PD01 complete lab dataset">Load sample 1</button>
-          <button type="button" id="fl-btn-sample-2" class="btn btn-secondary" title="Sample 2: Group 4 reference batches">Load sample 2</button>
-          <button type="button" id="fl-btn-sample-3" class="btn btn-secondary" title="Sample 3: Synthetic 3-run example batches">Load sample 3</button>
           <label class="btn btn-secondary file-label" id="fl-csv-label">
             Upload flowability CSV
             <input type="file" id="fl-csv-input" accept=".csv,text/csv" hidden>
@@ -530,6 +567,29 @@
           <button type="button" id="fl-btn-template" class="btn btn-secondary">Download CSV template</button>
           <button type="button" id="fl-btn-export-all" class="btn btn-primary">Export all batches as CSV</button>
           <span id="fl-loading-tools" class="field-hint hidden" role="status">Loading ...</span>
+        </div>
+
+        <div class="toolbar fl-tools toolbar-examples">
+          <div class="example-dropdown" data-example-dropdown="flowability">
+            <button type="button" id="fl-btn-example" class="btn btn-secondary example-dropdown-toggle" aria-haspopup="menu" aria-expanded="false" aria-controls="menu-fl-example">
+              <span>Load example</span>
+              <span class="example-caret" aria-hidden="true">&#9662;</span>
+            </button>
+            <div id="menu-fl-example" class="example-dropdown-menu hidden" role="menu" aria-labelledby="fl-btn-example">
+              <button type="button" class="example-dropdown-item" role="menuitemradio" aria-checked="false" data-sample="flowability_batch" title="Example 1: Group 5 PD01 complete lab dataset">
+                <span class="example-item-label">Example 1</span>
+                <span class="example-check" aria-hidden="true">&#10003;</span>
+              </button>
+              <button type="button" class="example-dropdown-item" role="menuitemradio" aria-checked="false" data-sample="flowability_reference" title="Example 2: Group 4 reference batches">
+                <span class="example-item-label">Example 2</span>
+                <span class="example-check" aria-hidden="true">&#10003;</span>
+              </button>
+              <button type="button" class="example-dropdown-item" role="menuitemradio" aria-checked="false" data-sample="flowability_example" title="Example 3: Synthetic 3-run example batches">
+                <span class="example-item-label">Example 3</span>
+                <span class="example-check" aria-hidden="true">&#10003;</span>
+              </button>
+            </div>
+          </div>
         </div>
 
         <!-- Errors of the toolbar buttons above appear here, directly below them -->

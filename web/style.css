@@ -460,6 +460,111 @@ body {
   margin-top: 16px;
 }
 
+.toolbar-examples {
+  margin-top: 8px;
+}
+
+/* Dropdown menu button for built-in examples (Row 2 below CSV actions) */
+.example-dropdown {
+  position: relative;
+  display: inline-flex;
+}
+
+.example-dropdown-toggle[aria-expanded="true"] {
+  background: var(--surface-hover);
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
+.example-caret {
+  display: inline-block;
+  font-size: 0.78em;
+  line-height: 1;
+  opacity: 0.8;
+  transition: transform 0.14s ease;
+}
+
+.example-dropdown-toggle[aria-expanded="true"] .example-caret {
+  transform: rotate(180deg);
+}
+
+.example-dropdown-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 15;
+  min-width: 170px;
+  padding: 4px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12), 0 2px 6px rgba(15, 23, 42, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+html[data-theme="dark"] .example-dropdown-menu {
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.48);
+}
+
+.example-dropdown-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 7px 10px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 500;
+  line-height: 1.25;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.1s ease, color 0.1s ease;
+}
+
+.example-dropdown-item:hover,
+.example-dropdown-item:focus-visible {
+  background: var(--surface-hover);
+  color: var(--text);
+  outline: none;
+}
+
+.example-dropdown-item:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--primary);
+}
+
+.example-dropdown-item.is-selected {
+  background: var(--primary-subtle);
+  color: var(--primary);
+  font-weight: 600;
+}
+
+.example-dropdown-item.is-selected:hover,
+.example-dropdown-item.is-selected:focus-visible {
+  background: var(--primary-soft);
+  color: var(--primary-hover);
+}
+
+.example-check {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--primary);
+  opacity: 0;
+  visibility: hidden;
+  flex-shrink: 0;
+}
+
+.example-dropdown-item.is-selected .example-check {
+  opacity: 1;
+  visibility: visible;
+}
+
 /* Collapsible CSV template & column guide directly below upload toolbars */
 .csv-guide {
   margin: -6px 0 16px;
@@ -1614,13 +1719,13 @@ html[data-theme="dark"] .tab-btn:hover {
 }
 
 .fl-c3 {
-  background: #fde68a;
-  box-shadow: inset 0 0 0 1px #d99b26;
+  background: #f7f0c6;
+  box-shadow: inset 0 0 0 1px #e5dba0;
 }
 
 html[data-theme="dark"] .fl-c3 {
-  background: #e3b341;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22);
+  background: #ece3b4;
+  box-shadow: inset 0 0 0 1px #cfc48a;
 }
 
 .fl-c4 {

@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - LEO-prototype-merge
+      - Leo-DOE
       - KIIA-refactor-cleanup
       - BAO-ui-polish
       - BAO-team-feedback
@@ -14,6 +15,7 @@ on:
   pull_request:
     branches:
       - main
+      - Leo-DOE
       - KIIA-refactor-cleanup
       - BAO-ui-polish
       - BAO-team-feedback

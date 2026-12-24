@@ -175,6 +175,172 @@
     }
   }
 
+  // Manages the "Load example" dropdown menus across tabs (open/close, checkmark, Escape & outside click).
+  const exampleDropdowns = {};
+
+  function closeAllExampleDropdowns(exceptKey) {
+    Object.keys(exampleDropdowns).forEach(function (key) {
+      if (key === exceptKey) {
+        return;
+      }
+      exampleDropdowns[key].close(false);
+    });
+  }
+
+  function setExampleDropdownSelection(key, sampleKey) {
+    const controller = exampleDropdowns[key];
+    if (controller) {
+      controller.setSelected(sampleKey || "");
+    }
+  }
+
+  function getExampleDropdownSelection(key) {
+    const controller = exampleDropdowns[key];
+    return controller ? controller.getSelected() : "";
+  }
+
+  function initExampleDropdown(key, onSelect) {
+    const root = document.querySelector('.example-dropdown[data-example-dropdown="' + key + '"]');
+    if (!root) {
+      return null;
+    }
+    const toggle = root.querySelector(".example-dropdown-toggle");
+    const menu = root.querySelector(".example-dropdown-menu");
+    const items = Array.prototype.slice.call(root.querySelectorAll(".example-dropdown-item"));
+    let selectedSample = "";
+
+    function isOpen() {
+      return !menu.classList.contains("hidden");
+    }
+
+    function open() {
+      if (toggle.disabled) {
+        return;
+      }
+      closeAllExampleDropdowns(key);
+      menu.classList.remove("hidden");
+      toggle.setAttribute("aria-expanded", "true");
+    }
+
+    function close(restoreFocus) {
+      if (!isOpen()) {
+        return;
+      }
+      menu.classList.add("hidden");
+      toggle.setAttribute("aria-expanded", "false");
+      if (restoreFocus) {
+        toggle.focus();
+      }
+    }
+
+    function setSelected(sampleKey) {
+      selectedSample = sampleKey || "";
+      items.forEach(function (item) {
+        const isChosen = selectedSample !== "" && item.getAttribute("data-sample") === selectedSample;
+        item.classList.toggle("is-selected", isChosen);
+        item.setAttribute("aria-checked", isChosen ? "true" : "false");
+      });
+    }
+
+    toggle.addEventListener("click", function (event) {
+      event.stopPropagation();
+      if (isOpen()) {
+        close(false);
+      } else {
+        open();
+      }
+    });
+
+    toggle.addEventListener("keydown", function (event) {
+      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        event.preventDefault();
+        if (!isOpen()) {
+          open();
+        }
+        if (items.length) {
+          const targetIdx = event.key === "ArrowUp" ? items.length - 1 : 0;
+          items[targetIdx].focus();
+        }
+      }
+    });
+
+    menu.addEventListener("keydown", function (event) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        close(true);
+        return;
+      }
+      const idx = items.indexOf(document.activeElement);
+      if (event.key === "ArrowDown") {
+        event.preventDefault();
+        if (items.length) {
+          items[(idx + 1 + items.length) % items.length].focus();
+        }
+      } else if (event.key === "ArrowUp") {
+        event.preventDefault();
+        if (items.length) {
+          items[(idx - 1 + items.length) % items.length].focus();
+        }
+      } else if (event.key === "Home" && items.length) {
+        event.preventDefault();
+        items[0].focus();
+      } else if (event.key === "End" && items.length) {
+        event.preventDefault();
+        items[items.length - 1].focus();
+      } else if (event.key === "Tab") {
+        close(false);
+      }
+    });
+
+    items.forEach(function (item) {
+      item.addEventListener("click", function () {
+        const sampleKey = item.getAttribute("data-sample") || "";
+        close(false);
+        if (sampleKey && typeof onSelect === "function") {
+          onSelect(sampleKey, toggle);
+        }
+      });
+    });
+
+    const controller = {
+      root: root,
+      toggle: toggle,
+      isOpen: isOpen,
+      open: open,
+      close: close,
+      getSelected: function () {
+        return selectedSample;
+      },
+      setSelected: setSelected
+    };
+    exampleDropdowns[key] = controller;
+    return controller;
+  }
+
+  function initExampleDropdownGlobalListeners() {
+    document.addEventListener("click", function (event) {
+      Object.keys(exampleDropdowns).forEach(function (key) {
+        const controller = exampleDropdowns[key];
+        if (controller.isOpen() && !controller.root.contains(event.target)) {
+          controller.close(false);
+        }
+      });
+    });
+
+    document.addEventListener("keydown", function (event) {
+      if (event.key !== "Escape") {
+        return;
+      }
+      Object.keys(exampleDropdowns).forEach(function (key) {
+        const controller = exampleDropdowns[key];
+        if (controller.isOpen()) {
+          const focusInside = controller.root.contains(document.activeElement);
+          controller.close(focusInside);
+        }
+      });
+    });
+  }
+
   // Tells whether the interactive graphs (Plotly.js, graphs/) can be used; otherwise PNG images are shown.
   function interactiveGraphs() {
     return !!(window.G5Graphs && window.G5Graphs.available());
@@ -279,11 +445,11 @@
     ["sieve-f-ls", "L/S ratio"],
     ["sieve-f-notes", "Notes"]
   ];
-  // Built-in samples shared by Sieve Analysis and Sieve Comparison.
+  // Built-in examples shared by Sieve Analysis and Sieve Comparison.
   const SIEVE_SAMPLES = {
-    sieve_pd01: { label: "Sample 1 (PD01)", fileName: "Sample_1_PD01.csv" },
-    sieve_reference: { label: "Sample 2 (Reference)", fileName: "Sample_2_Reference.csv" },
-    sieve_example: { label: "Sample 3 (Example)", fileName: "Sample_3_Example.csv" }
+    sieve_pd01: { label: "Example 1 (PD01)", fileName: "Example_1_PD01.csv" },
+    sieve_reference: { label: "Example 2 (Reference)", fileName: "Example_2_Reference.csv" },
+    sieve_example: { label: "Example 3 (Synthetic)", fileName: "Example_3_Synthetic.csv" }
   };
   // Mesh sizes (µm) of the sieve stack shown at start, coarsest first; 0 is the pan.
   // These are the sieves of the built-in samples (sample_data/sieve_PD01.csv).
@@ -564,6 +730,7 @@
     } else {
       clearSieveResultsDisplay();
     }
+    setExampleDropdownSelection("sieve", batch.sampleKey || "");
   }
 
   // Renders the unified Batches strip at the top of the Sieve Analysis tab.
@@ -711,14 +878,14 @@
     return created;
   }
 
-  // Loads one of the built-in sample data sets into the Sieve Analysis Batches bar and input table.
+  // Loads one of the built-in example data sets into the Sieve Analysis Batches bar and input table.
   async function loadSieveSample(sampleKey) {
     clearError("sieve");
     try {
       const sampleMeta = SIEVE_SAMPLES[sampleKey] || { label: sampleKey };
       const data = await postJson("/api/sample", { sample: sampleKey });
       if (!Array.isArray(data.rows) || data.rows.length === 0) {
-        throw new Error("Sample returned no sieve rows.");
+        throw new Error("Example returned no sieve rows.");
       }
       const parsed = await postJson("/api/read_sieve_csv", { text: data.csv_text });
       const batch = activateOrCreateSieveBatch(sampleMeta.label, sampleKey);
@@ -738,8 +905,9 @@
       clearSieveResultsDisplay();
       saveCurrentSieveBatchFromDom();
       renderSieveBatchChips();
+      setExampleDropdownSelection("sieve", batch.sampleKey || "");
     } catch (err) {
-      showError("sieve", err.message || "Could not load sample data.");
+      showError("sieve", err.message || "Could not load example data.");
     }
   }
 
@@ -760,6 +928,7 @@
     }
     saveCurrentSieveBatchFromDom();
     renderSieveBatchChips();
+    setExampleDropdownSelection("sieve", "");
 
     // Auto-calculate immediately after valid CSV upload
     await calculateSieve();
@@ -1176,6 +1345,7 @@
         batch.name = event.target.value;
         batch.sampleKey = "";
       }
+      setExampleDropdownSelection("sieve", "");
       renderSieveBatchChips();
     });
     $("sieve-xmax").addEventListener("input", invalidateCurrentSieveCalc);
@@ -1185,14 +1355,8 @@
     $("btn-sieve-template").addEventListener("click", function () {
       downloadCsvTemplate("sieve", "sieve");
     });
-    $("btn-sieve-sample-1").addEventListener("click", function () {
-      loadSieveSample("sieve_pd01");
-    });
-    $("btn-sieve-sample-2").addEventListener("click", function () {
-      loadSieveSample("sieve_reference");
-    });
-    $("btn-sieve-sample-3").addEventListener("click", function () {
-      loadSieveSample("sieve_example");
+    initExampleDropdown("sieve", function (sampleKey) {
+      loadSieveSample(sampleKey);
     });
     $("btn-add-sieve-row").addEventListener("click", addSieveRow);
     $("btn-calc-sieve").addEventListener("click", calculateSieve);
@@ -1808,6 +1972,7 @@
         return;
       }
       compareFiles = compareFiles.concat(added);
+      setExampleDropdownSelection("compare", "");
       renderCompareFileList();
       event.target.value = "";
       setCompareStatus(added.length + " file(s) loaded - comparing ...");
@@ -1833,6 +1998,7 @@
     compareZip = null;
     referenceKey = "";
     reference = null;
+    setExampleDropdownSelection("compare", "");
     renderReferenceTable();
     renderCompareWarnings([]);
     $("cmp-ref-card").classList.add("hidden");
@@ -1842,7 +2008,7 @@
     $("results-compare").classList.add("hidden");
   }
 
-  // Adds one built-in sample (Sample 1, 2 or 3) to the comparison Batches strip and runs comparison.
+  // Adds one built-in example (Example 1, 2 or 3) to the comparison Batches strip and runs comparison.
   async function loadCompareSample(sampleKey) {
     clearError("compare");
     try {
@@ -1861,10 +2027,11 @@
         }
         compareFiles.push({ name: fileName, text: sample.csv_text, sampleKey: sampleKey });
       }
+      setExampleDropdownSelection("compare", sampleKey);
       renderCompareFileList();
       await runCompareBatches();
     } catch (err) {
-      showError("compare", err.message || "Could not load sample batch.");
+      showError("compare", err.message || "Could not load example batch.");
     }
   }
 
@@ -1879,7 +2046,7 @@
       }
     });
     if (candidates.length === 0) {
-      showError("compare", "Enter sieve weights or load a sample in the Sieve analysis tab first.");
+      showError("compare", "Enter sieve weights or load an example in the Sieve analysis tab first.");
       return;
     }
     let addedOrUpdated = 0;
@@ -1922,10 +2089,13 @@
     }
     const fileIndex = button.getAttribute("data-rm");
     if (fileIndex !== null) {
-      compareFiles.splice(Number(fileIndex), 1);
+      const removed = compareFiles.splice(Number(fileIndex), 1)[0];
       if (compareFiles.length === 0) {
         clearCompare();
       } else {
+        if (removed && removed.sampleKey && removed.sampleKey === getExampleDropdownSelection("compare")) {
+          setExampleDropdownSelection("compare", "");
+        }
         renderCompareFileList();
         await runCompareBatches();
       }
@@ -1960,14 +2130,8 @@
     $("btn-cmp-template").addEventListener("click", function () {
       downloadCsvTemplate("compare", "compare");
     });
-    $("btn-cmp-sample-1").addEventListener("click", function () {
-      loadCompareSample("sieve_pd01");
-    });
-    $("btn-cmp-sample-2").addEventListener("click", function () {
-      loadCompareSample("sieve_reference");
-    });
-    $("btn-cmp-sample-3").addEventListener("click", function () {
-      loadCompareSample("sieve_example");
+    initExampleDropdown("compare", function (sampleKey) {
+      loadCompareSample(sampleKey);
     });
     $("cmp-batches").addEventListener("click", handleCompareBatchesClick);
     $("btn-cmp-run").addEventListener("click", runCompareBatches);
@@ -2539,20 +2703,21 @@
 
   // Replaces all batches (after CSV upload or reset), shows the first one and calculates.
   // errorKey: where an error of the calculation is shown. Ends when the results are shown.
-  async function setFlowBatches(batches, errorKey) {
+  async function setFlowBatches(batches, errorKey, activeExample) {
     flowState.batches = (batches || []).map(normalizeImportedFlowBatch);
     if (!flowState.batches.length) {
       flowState.batches = [blankFlowBatch("Batch 1")];
     }
     flowState.selectedIndex = 0;
     flowState.result = null;
+    setExampleDropdownSelection("flowability", activeExample || "");
     selectMeasuredFlowTest(currentFlowBatch());
     renderFlowBatchChips();
     renderFlowRuns();
     await recalculateFlow(errorKey);
   }
 
-  // Loads one of the built-in flowability samples (Sample 1, 2 or 3) without wiping manual batches.
+  // Loads one of the built-in flowability examples (Example 1, 2 or 3) without wiping manual batches.
   async function loadFlowSample(sampleKey) {
     clearError("flowability");
     try {
@@ -2563,7 +2728,7 @@
         return;
       }
       if (flowState.batches.length === 1 && isFlowBatchUntouched(flowState.batches[0])) {
-        await setFlowBatches(imported, "flowability");
+        await setFlowBatches(imported, "flowability", sampleKey);
         return;
       }
       let firstTargetIdx = -1;
@@ -2591,12 +2756,13 @@
       if (firstTargetIdx >= 0) {
         flowState.selectedIndex = firstTargetIdx;
       }
+      setExampleDropdownSelection("flowability", sampleKey);
       selectMeasuredFlowTest(currentFlowBatch());
       renderFlowBatchChips();
       renderFlowRuns();
       await recalculateFlow("flowability");
     } catch (err) {
-      showFlowError("flowability", err.message || "Could not load the sample.");
+      showFlowError("flowability", err.message || "Could not load the example.");
     }
   }
 
@@ -2734,19 +2900,9 @@
 
   // Connects the buttons and input fields of the Flowability tab and shows one empty batch.
   function initFlowabilityTab() {
-    $("fl-btn-sample-1").addEventListener("click", function (event) {
-      runFlowAction(event.currentTarget, "fl-loading-tools", function () {
-        return loadFlowSample("flowability_batch");
-      });
-    });
-    $("fl-btn-sample-2").addEventListener("click", function (event) {
-      runFlowAction(event.currentTarget, "fl-loading-tools", function () {
-        return loadFlowSample("flowability_reference");
-      });
-    });
-    $("fl-btn-sample-3").addEventListener("click", function (event) {
-      runFlowAction(event.currentTarget, "fl-loading-tools", function () {
-        return loadFlowSample("flowability_example");
+    initExampleDropdown("flowability", function (sampleKey, toggleButton) {
+      runFlowAction(toggleButton, "fl-loading-tools", function () {
+        return loadFlowSample(sampleKey);
       });
     });
     $("fl-csv-input").addEventListener("change", handleFlowCsvUpload);
@@ -2772,6 +2928,7 @@
     });
     $("fl-btn-clear").addEventListener("click", function () {
       currentFlowBatch().runs = [blankFlowRun(), blankFlowRun(), blankFlowRun()];
+      setExampleDropdownSelection("flowability", "");
       renderFlowRuns();
       scheduleFlowRecalc();
     });
@@ -2790,7 +2947,7 @@
         renderFlowRuns();
       });
     });
-    // The tab starts with one empty batch; built-in data sets come from Load sample 1 / 2 / 3.
+    // The tab starts with one empty batch; built-in data sets come from Load example.
     setFlowBatches([]);
   }
 
@@ -2955,6 +3112,7 @@
 
   // Shows the panel of the clicked tab button and marks that button as active.
   function showTab(clickedButton, buttons, panels) {
+    closeAllExampleDropdowns();
     const target = clickedButton.getAttribute("data-tab");
     buttons.forEach(function (button) {
       const active = button === clickedButton;
@@ -3044,6 +3202,7 @@
     try {
       initThemeToggle();
       initTabs();
+      initExampleDropdownGlobalListeners();
 
       updateLoadingStatus("Initializing interactive graphing engine\u2026");
       if (window.G5Graphs) {
