@@ -1720,12 +1720,10 @@ html[data-theme="dark"] .tab-btn:hover {
 
 .fl-c3 {
   background: #f7f0c6;
-  box-shadow: inset 0 0 0 1px #e5dba0;
 }
 
 html[data-theme="dark"] .fl-c3 {
   background: #ece3b4;
-  box-shadow: inset 0 0 0 1px #cfc48a;
 }
 
 .fl-c4 {
