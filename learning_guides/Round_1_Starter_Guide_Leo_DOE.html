@@ -1,0 +1,1461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Round 1 · Zero-Coding Starter Guide — Group 5 Tool (Leo-DOE)</title>
+  <style>
+
+    /* =====================================================================
+       SELF-CONTAINED OFFLINE UTILITY LAYER (zero external CDN / Tailwind)
+       Guarantees identical layout when opened offline on any laptop.
+       ===================================================================== */
+    *, *::before, *::after { box-sizing: border-box; border-width: 0; border-style: solid; }
+    h1, h2, h3, h4, h5, h6 { font-size: inherit; font-weight: inherit; margin: 0; }
+    p, blockquote, figure, pre, dl, dd { margin: 0; }
+    ul, ol { margin: 0; padding: 0; list-style: none; }
+    a { color: inherit; text-decoration: none; }
+    button, input, select, textarea { font-family: inherit; font-size: 100%; line-height: inherit; color: inherit; margin: 0; padding: 0; }
+    button { background-color: transparent; background-image: none; }
+    img, svg { display: block; max-width: 100%; }
+    table { text-indent: 0; border-color: inherit; border-collapse: collapse; }
+    details > summary::-webkit-details-marker { display: none; }
+
+    .flex { display: flex; }
+    .inline-flex { display: inline-flex; }
+    .grid { display: grid; }
+    .hidden { display: none; }
+    .flex-col { flex-direction: column; }
+    .flex-wrap { flex-wrap: wrap; }
+    .flex-1 { flex: 1 1 0%; }
+    .shrink-0 { flex-shrink: 0; }
+    .items-start { align-items: flex-start; }
+    .items-center { align-items: center; }
+    .items-end { align-items: flex-end; }
+    .items-baseline { align-items: baseline; }
+    .justify-between { justify-content: space-between; }
+
+    .grid-cols-1 { grid-template-columns: repeat(1, minmax(0, 1fr)); }
+    .grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .grid-cols-7 { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+    .col-span-3 { grid-column: span 3 / span 3; }
+
+    .gap-1 { gap: 0.25rem; }
+    .gap-1\.5 { gap: 0.375rem; }
+    .gap-2 { gap: 0.5rem; }
+    .gap-2\.5 { gap: 0.625rem; }
+    .gap-3 { gap: 0.75rem; }
+    .gap-4 { gap: 1rem; }
+    .gap-5 { gap: 1.25rem; }
+    .gap-6 { gap: 1.5rem; }
+
+    .space-y-0\.5 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.125rem; }
+    .space-y-1 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.25rem; }
+    .space-y-1\.5 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.375rem; }
+    .space-y-2 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.5rem; }
+    .space-y-2\.5 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.625rem; }
+    .space-y-3 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.75rem; }
+    .space-y-4 > :not([hidden]) ~ :not([hidden]) { margin-top: 1rem; }
+    .space-y-5 > :not([hidden]) ~ :not([hidden]) { margin-top: 1.25rem; }
+    .space-y-6 > :not([hidden]) ~ :not([hidden]) { margin-top: 1.5rem; }
+    .space-y-7 > :not([hidden]) ~ :not([hidden]) { margin-top: 1.75rem; }
+    .space-y-8 > :not([hidden]) ~ :not([hidden]) { margin-top: 2rem; }
+    .space-y-20 > :not([hidden]) ~ :not([hidden]) { margin-top: 5rem; }
+
+    .divide-y > :not([hidden]) ~ :not([hidden]) { border-top-width: 1px; }
+
+    .relative { position: relative; }
+    .absolute { position: absolute; }
+    .sticky { position: sticky; }
+    .inset-0 { inset: 0px; }
+    .top-0 { top: 0px; }
+    .top-\[49px\] { top: 49px; }
+    .z-40 { z-index: 40; }
+
+    .w-14 { width: 3.5rem; }
+    .w-full { width: 100%; }
+    .min-w-0 { min-width: 0px; }
+    .min-w-\[360px\] { min-width: 360px; }
+    .min-w-\[440px\] { min-width: 440px; }
+    .min-w-\[460px\] { min-width: 460px; }
+    .max-w-\[24ch\] { max-width: 24ch; }
+    .max-w-\[26ch\] { max-width: 26ch; }
+    .max-w-\[1380px\] { max-width: 1380px; }
+    .max-w-\[1400px\] { max-width: 1400px; }
+    .h-9 { height: 2.25rem; }
+    .h-auto { height: auto; }
+    .h-full { height: 100%; }
+    .h-\[calc\(100vh-49px\)\] { height: calc(100vh - 49px); }
+    .max-h-\[540px\] { max-height: 540px; }
+
+    .mx-auto { margin-left: auto; margin-right: auto; }
+    .mx-1\.5 { margin-left: 0.375rem; margin-right: 0.375rem; }
+    .mt-0\.5 { margin-top: 0.125rem; }
+    .mt-1 { margin-top: 0.25rem; }
+    .mt-1\.5 { margin-top: 0.375rem; }
+    .mt-2 { margin-top: 0.5rem; }
+    .mt-3 { margin-top: 0.75rem; }
+    .mb-1 { margin-bottom: 0.25rem; }
+    .mb-1\.5 { margin-bottom: 0.375rem; }
+
+    .p-2 { padding: 0.5rem; }
+    .p-2\.5 { padding: 0.625rem; }
+    .p-3 { padding: 0.75rem; }
+    .p-3\.5 { padding: 0.875rem; }
+    .p-4 { padding: 1rem; }
+    .p-5 { padding: 1.25rem; }
+    .p-6 { padding: 1.5rem; }
+    .px-1 { padding-left: 0.25rem; padding-right: 0.25rem; }
+    .px-1\.5 { padding-left: 0.375rem; padding-right: 0.375rem; }
+    .px-2 { padding-left: 0.5rem; padding-right: 0.5rem; }
+    .px-3 { padding-left: 0.75rem; padding-right: 0.75rem; }
+    .px-3\.5 { padding-left: 0.875rem; padding-right: 0.875rem; }
+    .px-4 { padding-left: 1rem; padding-right: 1rem; }
+    .px-5 { padding-left: 1.25rem; padding-right: 1.25rem; }
+    .px-6 { padding-left: 1.5rem; padding-right: 1.5rem; }
+    .py-1 { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+    .py-1\.5 { padding-top: 0.375rem; padding-bottom: 0.375rem; }
+    .py-2\.5 { padding-top: 0.625rem; padding-bottom: 0.625rem; }
+    .py-3 { padding-top: 0.75rem; padding-bottom: 0.75rem; }
+    .py-3\.5 { padding-top: 0.875rem; padding-bottom: 0.875rem; }
+    .py-8 { padding-top: 2rem; padding-bottom: 2rem; }
+    .py-10 { padding-top: 2.5rem; padding-bottom: 2.5rem; }
+    .pt-1 { padding-top: 0.25rem; }
+    .pt-2 { padding-top: 0.5rem; }
+    .pt-3 { padding-top: 0.75rem; }
+    .pt-4 { padding-top: 1rem; }
+    .pt-14 { padding-top: 3.5rem; }
+    .pb-3 { padding-bottom: 0.75rem; }
+    .pb-8 { padding-bottom: 2rem; }
+    .pb-16 { padding-bottom: 4rem; }
+    .pl-5 { padding-left: 1.25rem; }
+    .pl-6 { padding-left: 1.5rem; }
+    .pr-1 { padding-right: 0.25rem; }
+
+    .text-xs { font-size: 0.75rem; line-height: 1rem; }
+    .text-sm { font-size: 0.875rem; line-height: 1.25rem; }
+    .text-base { font-size: 1rem; line-height: 1.5rem; }
+    .text-lg { font-size: 1.125rem; line-height: 1.75rem; }
+    .text-xl { font-size: 1.25rem; line-height: 1.75rem; }
+    .text-2xl { font-size: 1.5rem; line-height: 2rem; }
+    .text-3xl { font-size: 1.875rem; line-height: 2.25rem; }
+    .text-left { text-align: left; }
+    .text-center { text-align: center; }
+    .font-normal { font-weight: 400; }
+    .font-semibold { font-weight: 600; }
+    .font-bold { font-weight: 700; }
+    .italic { font-style: italic; }
+    .uppercase { text-transform: uppercase; }
+    .tracking-tight { letter-spacing: -0.025em; }
+    .tracking-wider { letter-spacing: 0.05em; }
+    .tracking-widest { letter-spacing: 0.1em; }
+    .leading-tight { line-height: 1.25; }
+    .leading-snug { line-height: 1.375; }
+    .leading-relaxed { line-height: 1.625; }
+    .leading-\[1\.18\] { line-height: 1.18; }
+    .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .break-all { word-break: break-all; }
+
+    .list-none { list-style-type: none; }
+    .list-disc { list-style-type: disc; }
+    .list-decimal { list-style-type: decimal; }
+
+    .border { border-width: 1px; }
+    .border-collapse { border-collapse: collapse; }
+    .rounded { border-radius: 0.25rem; }
+    .rounded-md { border-radius: 0.375rem; }
+    .rounded-lg { border-radius: 0.5rem; }
+
+    .overflow-hidden { overflow: hidden; }
+    .overflow-x-auto { overflow-x: auto; }
+    .overflow-y-auto { overflow-y: auto; }
+    .scroll-mt-20 { scroll-margin-top: 5rem; }
+    .cursor-pointer { cursor: pointer; }
+    .transition-colors { transition-property: color, background-color, border-color; transition-duration: 150ms; }
+    .hover\:underline:hover { text-decoration: underline; }
+
+    @media (min-width: 640px) {
+      .sm\:flex-row { flex-direction: row; }
+      .sm\:items-center { align-items: center; }
+      .sm\:grid-cols-6 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+      .sm\:w-56 { width: 14rem; }
+      .sm\:p-5 { padding: 1.25rem; }
+      .sm\:p-6 { padding: 1.5rem; }
+      .sm\:px-6 { padding-left: 1.5rem; padding-right: 1.5rem; }
+      .sm\:px-10 { padding-left: 2.5rem; padding-right: 2.5rem; }
+      .sm\:py-14 { padding-top: 3.5rem; padding-bottom: 3.5rem; }
+      .sm\:text-sm { font-size: 0.875rem; line-height: 1.25rem; }
+      .sm\:text-3xl { font-size: 1.875rem; line-height: 2.25rem; }
+      .sm\:text-4xl { font-size: 2.25rem; line-height: 2.5rem; }
+    }
+    @media (min-width: 768px) {
+      .md\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .md\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (min-width: 1024px) {
+      .lg\:hidden { display: none; }
+      .lg\:flex { display: flex; }
+      .lg\:flex-col { flex-direction: column; }
+      .lg\:grid { display: grid; }
+      .lg\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .lg\:grid-cols-\[0\.9fr_1\.1fr\] { grid-template-columns: 0.9fr 1.1fr; }
+      .lg\:grid-cols-\[1\.05fr_0\.95fr\] { grid-template-columns: 1.05fr 0.95fr; }
+      .lg\:grid-cols-\[248px_minmax\(0\,1fr\)\] { grid-template-columns: 248px minmax(0, 1fr); }
+      .lg\:grid-cols-\[256px_minmax\(0\,1fr\)\] { grid-template-columns: 256px minmax(0, 1fr); }
+      .lg\:grid-cols-\[300px_minmax\(0\,1fr\)\] { grid-template-columns: 300px minmax(0, 1fr); }
+      .lg\:sticky { position: sticky; }
+      .lg\:top-\[72px\] { top: 72px; }
+      .lg\:px-16 { padding-left: 4rem; padding-right: 4rem; }
+    }
+
+    /* =====================================================================
+       BOOK-GRADE READING SYSTEM (Tufte + Butterick + Stripe Press + Kindle)
+       Three dedicated reading surfaces requested by the user:
+         1. paper  — Warm yellowish book paper (default)
+         2. light  — Clean gallery white
+         3. dark   — Calm deep black night mode
+       ===================================================================== */
+    [data-theme="paper"] {
+      --page-bg: #fbf6e8;
+      --rail-bg: #f4ecd8;
+      --surface-bg: #f5eedb;
+      --card-bg: #fffdf5;
+      --ink: #241f18;
+      --ink-soft: #5c5345;
+      --ink-faint: #6c6151;
+      --hairline: #dfd4ba;
+      --hairline-soft: #e9e0ca;
+      --accent: #1d5468;
+      --accent-soft: #e4eff2;
+      --good: #21663c;
+      --good-soft: #e4f2e8;
+      --warn: #8c5400;
+      --warn-soft: #faefd6;
+      --bad: #9e2a2b;
+      --bad-soft: #f9e4e4;
+      --code-bg: #f0e7d0;
+      --code-ink: #2c251c;
+    }
+    [data-theme="light"] {
+      --page-bg: #ffffff;
+      --rail-bg: #f8f9fb;
+      --surface-bg: #f4f6f9;
+      --card-bg: #ffffff;
+      --ink: #141820;
+      --ink-soft: #4c5666;
+      --ink-faint: #5b6676;
+      --hairline: #dde3ec;
+      --hairline-soft: #eaedf3;
+      --accent: #0f56b3;
+      --accent-soft: #e8f1fc;
+      --good: #186b3a;
+      --good-soft: #e6f6ec;
+      --warn: #8a5300;
+      --warn-soft: #fef4dd;
+      --bad: #b4232c;
+      --bad-soft: #fdecec;
+      --code-bg: #f1f4f8;
+      --code-ink: #1e293b;
+    }
+    [data-theme="dark"] {
+      --page-bg: #0c0e11;
+      --rail-bg: #111419;
+      --surface-bg: #151920;
+      --card-bg: #161b22;
+      --ink: #e8e4dc;
+      --ink-soft: #a6adb8;
+      --ink-faint: #848c99;
+      --hairline: #282f3a;
+      --hairline-soft: #1f252e;
+      --accent: #6cb4d8;
+      --accent-soft: #162a36;
+      --good: #5cc185;
+      --good-soft: #142a1f;
+      --warn: #e0ad53;
+      --warn-soft: #2b2212;
+      --bad: #e87a7a;
+      --bad-soft: #2e1819;
+      --code-bg: #1c222b;
+      --code-ink: #d8dee8;
+    }
+
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      padding: 0;
+      background: var(--page-bg);
+      color: var(--ink);
+      font-family: Georgia, "Iowan Old Style", "Charter", "Palatino Linotype", "Times New Roman", serif;
+      font-size: var(--body-size, 17px);
+      line-height: 1.72;
+      transition: background-color 180ms ease, color 180ms ease;
+    }
+    .font-ui {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+    .font-mono-book {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    .measure { max-width: 64ch; }
+    .hairline-top { border-top: 1px solid var(--hairline); }
+    .hairline-bottom { border-bottom: 1px solid var(--hairline); }
+    .soft-rule { border-top: 1px solid var(--hairline-soft); }
+
+    /* Calm inline code chip that doesn't scream */
+    .fname {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.84em;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: var(--code-bg);
+      color: var(--code-ink);
+      white-space: nowrap;
+    }
+
+    /* Tap-to-decode jargon words (Bartosz / Head First style) */
+    .term {
+      border-bottom: 1.5px dotted var(--accent);
+      color: var(--ink);
+      cursor: pointer;
+      padding-bottom: 1px;
+      transition: background 120ms ease;
+    }
+    .term:hover, .term:focus {
+      background: var(--accent-soft);
+      outline: none;
+    }
+
+    /* Tufte book-style margin notes */
+    .book-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 1.25rem;
+    }
+    @media (min-width: 1180px) {
+      .book-row {
+        grid-template-columns: minmax(0, 64ch) minmax(210px, 260px);
+        gap: 2.75rem;
+        align-items: start;
+      }
+    }
+    .margin-note {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 13.5px;
+      line-height: 1.55;
+      color: var(--ink-soft);
+      border-left: 2px solid var(--hairline);
+      padding-left: 0.9rem;
+    }
+    .note-ref {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent);
+      vertical-align: super;
+      margin-left: 2px;
+    }
+
+    /* Quiet sidebar TOC links */
+    .toc-link {
+      display: block;
+      padding: 0.42rem 0.7rem;
+      border-left: 2px solid transparent;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 13.5px;
+      color: var(--ink-soft);
+      text-decoration: none;
+      transition: color 140ms ease, border-color 140ms ease, background 140ms ease;
+      border-radius: 0 4px 4px 0;
+    }
+    .toc-link:hover { color: var(--ink); background: var(--surface-bg); }
+    .toc-link.active {
+      color: var(--accent);
+      border-left-color: var(--accent);
+      background: var(--accent-soft);
+      font-weight: 600;
+    }
+
+    /* Theme / Font buttons */
+    .reader-btn {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 12.5px;
+      padding: 4px 10px;
+      border-radius: 5px;
+      border: 1px solid var(--hairline);
+      background: var(--card-bg);
+      color: var(--ink-soft);
+      cursor: pointer;
+      transition: all 140ms ease;
+    }
+    .reader-btn:hover { color: var(--ink); border-color: var(--accent); }
+    .reader-btn.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+
+    /* Story step button */
+    .story-btn {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      text-align: left;
+      padding: 0.7rem 0.9rem;
+      border-radius: 6px;
+      border: 1px solid var(--hairline);
+      background: var(--card-bg);
+      color: var(--ink-soft);
+      cursor: pointer;
+      transition: all 140ms ease;
+    }
+    .story-btn:hover { border-color: var(--accent); color: var(--ink); }
+    .story-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--ink);
+    }
+
+    /* Tab strip underline */
+    .book-tab {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 14px;
+      padding: 0.65rem 0.25rem;
+      border-bottom: 2px solid transparent;
+      color: var(--ink-soft);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: color 140ms ease, border-color 140ms ease;
+    }
+    .book-tab:hover { color: var(--ink); }
+    .book-tab.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+      font-weight: 600;
+    }
+
+    /* Reading progress hairline */
+    #progress-line {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 2.5px;
+      width: 0%;
+      background: var(--accent);
+      z-index: 70;
+      transition: width 70ms linear;
+    }
+
+    /* Bottom floating plain-English decoder bar (appears when user taps a dotted term) */
+    #decoder-bar {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(560px, calc(100vw - 28px));
+      background: var(--card-bg);
+      border: 1.5px solid var(--accent);
+      border-radius: 10px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.16);
+      padding: 14px 16px;
+      z-index: 80;
+    }
+
+    @media print {
+      #progress-line, #decoder-bar, .no-print { display: none !important; }
+      body { font-size: 11.5pt !important; background: #fff !important; color: #111 !important; }
+      .book-shell { display: block !important; }
+    }
+  </style>
+</head>
+<body data-theme="paper">
+  <div id="progress-line" aria-hidden="true"></div>
+
+  <!-- Top Reading Bar (Apple Books / Kindle / Substack feel) -->
+  <div class="sticky top-0 z-40 hairline-bottom no-print" style="background: var(--rail-bg);">
+    <div class="max-w-[1380px] mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+      <div class="flex items-center gap-3 min-w-0">
+        <button id="mob-toc-btn" type="button" class="lg:hidden reader-btn">Chapters</button>
+        <div class="font-ui text-xs sm:text-sm truncate">
+          <span class="font-semibold" style="color: var(--accent);">Round 1 · Starter Book</span>
+          <span class="mx-1.5" style="color: var(--ink-faint);">&middot;</span>
+          <span style="color: var(--ink-soft);">Branch <span class="fname">Leo-DOE</span></span>
+        </div>
+      </div>
+
+      <!-- Theme Switcher (Paper / Light / Black) + Text Size -->
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="flex items-center gap-1" role="group" aria-label="Reading surface color">
+          <button type="button" class="reader-btn theme-btn active" data-set-theme="paper" title="Warm yellowish book paper">Paper</button>
+          <button type="button" class="reader-btn theme-btn" data-set-theme="light" title="Clean crisp white">Light</button>
+          <button type="button" class="reader-btn theme-btn" data-set-theme="dark" title="Black night mode">Black</button>
+        </div>
+        <span style="color: var(--hairline);" aria-hidden="true">|</span>
+        <div class="flex items-center gap-1" role="group" aria-label="Text size">
+          <button type="button" class="reader-btn size-btn" data-set-size="15.5" aria-label="Smaller text">A&minus;</button>
+          <button type="button" class="reader-btn size-btn active" data-set-size="17" aria-label="Default text">A</button>
+          <button type="button" class="reader-btn size-btn" data-set-size="19" aria-label="Larger text">A+</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mobile Drawer -->
+    <div id="mob-toc" class="hidden lg:hidden px-4 py-3 hairline-top space-y-1" style="background: var(--card-bg);">
+      <a class="toc-link mob-link" href="#ch-0">Prologue · No Coding Needed</a>
+      <a class="toc-link mob-link" href="#ch-1">1 · How the Tool Works (Story)</a>
+      <a class="toc-link mob-link" href="#ch-2">2 · Plain-English Tech Decoder</a>
+      <a class="toc-link mob-link" href="#ch-3">3 · Which File Does What?</a>
+      <a class="toc-link mob-link" href="#ch-4">4 · Tour of All 4 Tabs on Screen</a>
+      <a class="toc-link mob-link" href="#ch-5">5 · Quick Confidence Check</a>
+      <a class="toc-link mob-link" href="#ch-6">Note on How This Book Is Designed</a>
+    </div>
+  </div>
+
+  <!-- Book Layout: Calm Left Contents Rail + Generous Reading Page -->
+  <div class="book-shell max-w-[1380px] mx-auto lg:grid lg:grid-cols-[248px_minmax(0,1fr)] min-w-0">
+
+    <!-- Left Book Contents Rail -->
+    <aside class="hidden lg:flex lg:flex-col sticky top-[49px] h-[calc(100vh-49px)] overflow-y-auto px-5 py-8 justify-between no-print" style="border-right: 1px solid var(--hairline); background: var(--rail-bg);">
+      <div class="space-y-7">
+        <div>
+          <div class="font-ui text-xs uppercase tracking-widest font-semibold" style="color: var(--accent);">Round 1 of 2</div>
+          <div class="text-base font-bold mt-1 leading-snug">The Beginner&rsquo;s Map</div>
+          <p class="font-ui text-xs mt-1.5 leading-relaxed" style="color: var(--ink-soft);">
+            Written for pharmacy students with zero coding experience. Tap any <span class="term" data-term="jargon">dotted word</span> to decode it instantly.
+          </p>
+        </div>
+
+        <nav aria-label="Chapters" class="space-y-0.5">
+          <a class="toc-link active" href="#ch-0" data-spy="ch-0">Prologue · Start Here</a>
+          <a class="toc-link" href="#ch-1" data-spy="ch-1">1 · How the Tool Works</a>
+          <a class="toc-link" href="#ch-2" data-spy="ch-2">2 · Tech Words Decoded</a>
+          <a class="toc-link" href="#ch-3" data-spy="ch-3">3 · Which File Does What</a>
+          <a class="toc-link" href="#ch-4" data-spy="ch-4">4 · All 4 Tabs on Screen</a>
+          <a class="toc-link" href="#ch-5" data-spy="ch-5">5 · Gentle Self-Check</a>
+          <a class="toc-link" href="#ch-6" data-spy="ch-6">Book Design Notes</a>
+        </nav>
+      </div>
+
+      <div class="pt-4 soft-rule space-y-2.5 font-ui text-xs">
+        <div class="flex justify-between" style="color: var(--ink-soft);">
+          <span>Self-check score</span>
+          <span id="quiz-score-rail" class="font-mono-book font-semibold">0 / 6</span>
+        </div>
+        <button type="button" onclick="window.print()" class="reader-btn w-full py-1.5 text-center">Print / Save PDF</button>
+      </div>
+    </aside>
+
+    <!-- Main Book Page -->
+    <main class="min-w-0 px-6 sm:px-10 lg:px-16 py-10 sm:py-14 space-y-20">
+
+      <!-- ================================================================ -->
+      <!-- TITLE PAGE & PROLOGUE                                            -->
+      <!-- ================================================================ -->
+      <section id="ch-0" class="scroll-mt-20 space-y-8">
+        <header class="space-y-4 pb-8 hairline-bottom">
+          <div class="font-ui text-xs uppercase tracking-widest font-semibold" style="color: var(--accent);">
+            Group 5 &middot; HHU D&uuml;sseldorf &middot; Latest Branch: Leo-DOE &middot; Round 1 (Beginner)
+          </div>
+          <h1 class="text-3xl sm:text-4xl font-bold tracking-tight leading-[1.18] max-w-[24ch]">
+            A Calm, Zero-Coding Guide to Our Powder &amp; DoE Tool
+          </h1>
+          <p class="measure text-lg leading-relaxed" style="color: var(--ink-soft);">
+            Read this first. We start slowly with everyday pharmacy lab analogies &mdash; no programming jargon assumed &mdash;
+            so you understand the whole project, every folder, and all four tabs before stepping into Round 2.
+          </p>
+        </header>
+
+        <div class="book-row">
+          <div class="measure space-y-5">
+            <h2 class="text-xl font-bold">Prologue: What Is This Project, Really?</h2>
+            <p>
+              Imagine you just finished a long afternoon in the pharmaceutical technology lab. On your bench you have
+              sieve weights, tapped-cylinder readings, powder cone measurements, and a whole table of granulation trials.
+              Normally, you would copy everything into Excel, fight with German commas vs. English decimal points,
+              look up European Pharmacopoeia tables by hand, and build plots one by one.
+            </p>
+            <p>
+              Our <strong>Group 5 Powder Characterization Tool</strong> replaces that entire messy workflow with
+              <strong>one self-contained folder on your laptop</strong>. You open it, your normal web browser appears
+              with <strong>four clean tabs</strong> &mdash; <em>Sieve analysis</em>, <em>Sieve comparison</em>,
+              <em>Flowability calculations</em>, and <em>Design of experiments</em> &mdash; and it runs completely
+              <span class="term" data-term="offline">offline</span>.<sup class="note-ref">1</sup>
+            </p>
+            <p>
+              Here is the secret that makes the whole codebase easy to understand:
+              <strong>this project is NOT one giant confusing program.</strong> It is split into four tidy rooms, just like a
+              well-organized pharmacy:
+            </p>
+
+            <!-- Four Rooms Calm Book List (NOT a dense bento dashboard) -->
+            <div class="space-y-3 pt-1 font-ui text-sm">
+              <div class="p-4 rounded-md" style="background: var(--card-bg); border: 1px solid var(--hairline);">
+                <div class="font-semibold">Room 1 &middot; The Front Counter (<span class="fname">web/</span>)</div>
+                <p class="mt-1 leading-relaxed" style="color: var(--ink-soft);">
+                  Everything you <em>see and click</em> in Chrome, Safari, or Edge: the 4 tabs, buttons, input tables, Light/Dark switch, and interactive charts.
+                </p>
+              </div>
+              <div class="p-4 rounded-md" style="background: var(--card-bg); border: 1px solid var(--hairline);">
+                <div class="font-semibold">Room 2 &middot; The Receptionist (<span class="fname">Group_5_tool.py</span>, <span class="fname">server.py</span>, <span class="fname">api.py</span>)</div>
+                <p class="mt-1 leading-relaxed" style="color: var(--ink-soft);">
+                  Turns the tool on, shows the loading splash screen, listens on your laptop&rsquo;s private intercom (<span class="term" data-term="localhost">127.0.0.1</span>), and passes your numbers to the right scientist.
+                </p>
+              </div>
+              <div class="p-4 rounded-md" style="background: var(--card-bg); border: 1px solid var(--hairline);">
+                <div class="font-semibold">Room 3 &middot; The Lab Scientists (<span class="fname">powder_tool/</span> &amp; <span class="fname">powder_tool/doe/</span>)</div>
+                <p class="mt-1 leading-relaxed" style="color: var(--ink-soft);">
+                  The <span class="term" data-term="python">Python</span> calculation files. Every single pharmacopeial formula, DoE statistical test, safety check, and archival chart happens here &mdash; never in the browser.
+                </p>
+              </div>
+              <div class="p-4 rounded-md" style="background: var(--card-bg); border: 1px solid var(--hairline);">
+                <div class="font-semibold">Room 4 &middot; The Filing Cabinet (<span class="fname">sample_data/</span>, <span class="fname">media/</span>, <span class="fname">vendor/</span>, <span class="fname">tests/</span>)</div>
+                <p class="mt-1 leading-relaxed" style="color: var(--ink-soft);">
+                  Built-in lab example spreadsheets, apparatus drawings, the offline plotting library (<span class="term" data-term="plotly">Plotly.js</span>), and automatic proof-check tests.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <aside class="margin-note space-y-4">
+            <div>
+              <strong style="color: var(--ink);">1. Why &ldquo;offline&rdquo; matters</strong>
+              <p class="mt-1">
+                During grading, your laptop may have no Wi-Fi. Because everything &mdash; including the graphing library and icons &mdash; lives inside our project folder, nothing is ever downloaded from the internet.
+              </p>
+            </div>
+            <div class="p-3.5 rounded-md" style="background: var(--accent-soft); color: var(--ink);">
+              <strong style="color: var(--accent);">How to read this book</strong>
+              <p class="mt-1">
+                Notice words with a dotted underline like <span class="term" data-term="offline">offline</span>? Tap or click any of them anytime to pop up a plain-English meaning at the bottom of your screen.
+              </p>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- ================================================================ -->
+      <!-- CHAPTER 1: HOW THE TOOL WORKS (INTERACTIVE 5-STEP VISUAL STORY)  -->
+      <!-- ================================================================ -->
+      <section id="ch-1" class="scroll-mt-20 pt-14 hairline-top space-y-6">
+        <div class="space-y-2">
+          <div class="font-ui text-xs uppercase tracking-widest font-semibold" style="color: var(--accent);">Chapter 1 &middot; The Big Picture</div>
+          <h2 class="text-2xl sm:text-3xl font-bold leading-tight">What Actually Happens When You Click a Button?</h2>
+          <p class="measure" style="color: var(--ink-soft);">
+            Many beginners wonder: <em>&ldquo;Why does a Python project open inside a web browser?&rdquo;</em>
+            Step through the 5 moments below &mdash; you will understand the entire architecture in 60 seconds.
+          </p>
+        </div>
+
+        <!-- Interactive 5-Step Storyboard (Bartosz / Head First style) -->
+        <div class="grid grid-cols-1 lg:grid-cols-[300px_minmax(0,1fr)] gap-6 items-start">
+          <div id="story-steps" class="space-y-2">
+            <!-- Populated by JS -->
+          </div>
+
+          <div class="rounded-lg p-5 sm:p-6 space-y-5" style="background: var(--card-bg); border: 1px solid var(--hairline);">
+            <!-- Simple Clean SVG Illustration -->
+            <div class="overflow-x-auto rounded-md p-3" style="background: var(--surface-bg);">
+              <svg id="story-svg" viewBox="0 0 640 165" class="w-full min-w-[460px] h-auto" role="img" aria-label="Step-by-step diagram of how the browser and Python talk to each other"></svg>
+            </div>
+            <div id="story-caption" class="space-y-2.5"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================ -->
+      <!-- CHAPTER 2: PLAIN-ENGLISH TECH DECODER                            -->
+      <!-- ================================================================ -->
+      <section id="ch-2" class="scroll-mt-20 pt-14 hairline-top space-y-6">
+        <div class="space-y-2">
+          <div class="font-ui text-xs uppercase tracking-widest font-semibold" style="color: var(--accent);">Chapter 2 &middot; Zero-Jargon Dictionary</div>
+          <h2 class="text-2xl sm:text-3xl font-bold leading-tight">The Only 7 Coding Words You Need for Your Presentation</h2>
+          <p class="measure" style="color: var(--ink-soft);">
+            If someone mentions HTML, CSS, JavaScript, Python, API, CSV, or JSON during Q&amp;A, here is what each word means
+            in plain everyday language. No memorization &mdash; just picture a <strong>coffee shop</strong>!
+          </p>
+        </div>
+
+        <div class="overflow-x-auto rounded-lg" style="background: var(--card-bg); border: 1px solid var(--hairline);">
+          <table class="w-full text-left border-collapse font-ui text-sm">
+            <thead>
+              <tr style="border-bottom: 1px solid var(--hairline); background: var(--surface-bg); color: var(--ink-soft);">
+                <th class="py-3 px-4 font-semibold">Word you&rsquo;ll hear</th>
+                <th class="py-3 px-4 font-semibold">Coffee Shop Analogy</th>
+                <th class="py-3 px-4 font-semibold">Its Exact Job in Our Project</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y" style="border-color: var(--hairline-soft);">
+              <tr>
+                <td class="py-3.5 px-4 font-semibold"><span class="fname">HTML</span><div class="text-xs font-normal mt-0.5" style="color: var(--ink-faint);">web/index.html</div></td>
+                <td class="py-3.5 px-4">The <strong>printed menu &amp; tables</strong> in the caf&eacute;.</td>
+                <td class="py-3.5 px-4" style="color: var(--ink-soft);">Lists what exists on screen: the 4 tabs, input boxes, buttons, and empty spaces for charts.</td>
+              </tr>
+              <tr>
+                <td class="py-3.5 px-4 font-semibold"><span class="fname">CSS</span><div class="text-xs font-normal mt-0.5" style="color: var(--ink-faint);">style.css, doe.css, graphs.css</div></td>
+                <td class="py-3.5 px-4">The <strong>interior design &amp; lighting</strong>.</td>
+                <td class="py-3.5 px-4" style="color: var(--ink-soft);">Controls colors, clean spacing, readable fonts, Light/Dark mode, and makes tables fit laptop screens.</td>
+              </tr>
+              <tr>
+                <td class="py-3.5 px-4 font-semibold"><span class="fname">JavaScript</span><div class="text-xs font-normal mt-0.5" style="color: var(--ink-faint);">app.js, doe.js, graphs/*.js</div></td>
+                <td class="py-3.5 px-4">The <strong>waiter</strong> taking orders and serving plates.</td>
+                <td class="py-3.5 px-4" style="color: var(--ink-soft);">Notices when you click a button or type a number, sends it to Python, and draws the results &amp; interactive graphs when Python replies.</td>
+              </tr>
+              <tr>
+                <td class="py-3.5 px-4 font-semibold"><span class="fname">Python</span><div class="text-xs font-normal mt-0.5" style="color: var(--ink-faint);">Group_5_tool.py, powder_tool/</div></td>
+                <td class="py-3.5 px-4">The <strong>kitchen &amp; head chef</strong>.</td>
+                <td class="py-3.5 px-4" style="color: var(--ink-soft);">Does 100% of the pharmacy calculations (Sieving, Flowability, DoE statistics), checks for bad numbers, and packs ZIP/PDF files.</td>
+              </tr>
+              <tr>
+                <td class="py-3.5 px-4 font-semibold"><span class="fname">Local Server</span><div class="text-xs font-normal mt-0.5" style="color: var(--ink-faint);">127.0.0.1:8765</div></td>
+                <td class="py-3.5 px-4">The <strong>pass-through window</strong> between waiter and kitchen.</td>
+                <td class="py-3.5 px-4" style="color: var(--ink-soft);"><span class="fname">127.0.0.1</span> always means &ldquo;this computer only&rdquo;. The browser talks to Python inside your laptop &mdash; zero data ever goes online.</td>
+              </tr>
+              <tr>
+                <td class="py-3.5 px-4 font-semibold"><span class="fname">API</span><div class="text-xs font-normal mt-0.5" style="color: var(--ink-faint);">/api/sieve, /api/doe_analyze&hellip;</div></td>
+                <td class="py-3.5 px-4">The <strong>order ticket names</strong> (&ldquo;Order #1: Sieve&rdquo;).</td>
+                <td class="py-3.5 px-4" style="color: var(--ink-soft);">Each job has a clean address (like <span class="fname">/api/flowability</span>) so the browser knows exactly which calculation to ask Python for.</td>
+              </tr>
+              <tr>
+                <td class="py-3.5 px-4 font-semibold"><span class="fname">CSV &amp; JSON</span><div class="text-xs font-normal mt-0.5" style="color: var(--ink-faint);">sample_data/, saved projects</div></td>
+                <td class="py-3.5 px-4"><strong>Simple paper tables</strong> &amp; <strong>labeled folders</strong>.</td>
+                <td class="py-3.5 px-4" style="color: var(--ink-soft);"><strong>CSV</strong> stores spreadsheet rows (works with German Excel semicolons too!). <strong>JSON</strong> packs structured data cleanly between browser &amp; Python (and saves DoE projects).</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ================================================================ -->
+      <!-- CHAPTER 3: WHICH FILE DOES WHAT? (FRIENDLY NICKNAMED MAP)        -->
+      <!-- ================================================================ -->
+      <section id="ch-3" class="scroll-mt-20 pt-14 hairline-top space-y-6">
+        <div class="space-y-2">
+          <div class="font-ui text-xs uppercase tracking-widest font-semibold" style="color: var(--accent);">Chapter 3 &middot; Complete File Map (Leo-DOE)</div>
+          <h2 class="text-2xl sm:text-3xl font-bold leading-tight">Which File Does What? (Plain-English Edition)</h2>
+          <p class="measure" style="color: var(--ink-soft);">
+            Instead of an intimidating list of 50+ files, we grouped every single file on the <span class="fname">Leo-DOE</span> branch
+            into <strong>6 human jobs</strong>. Pick a group, or click any file to see its nickname, what it owns, and what would happen if it were missing.
+          </p>
+        </div>
+
+        <!-- Gentle Group Filter + Search -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 font-ui no-print">
+          <div id="file-cat-bar" class="flex flex-wrap gap-1.5">
+            <button type="button" class="reader-btn cat-btn active" data-cat="all">All Files</button>
+            <button type="button" class="reader-btn cat-btn" data-cat="start">1. Startup &amp; Server</button>
+            <button type="button" class="reader-btn cat-btn" data-cat="lab">2. Sieve &amp; Flow Math</button>
+            <button type="button" class="reader-btn cat-btn" data-cat="doe">3. DoE Engine (New!)</button>
+            <button type="button" class="reader-btn cat-btn" data-cat="ui">4. Web Page &amp; Graphs</button>
+            <button type="button" class="reader-btn cat-btn" data-cat="extra">5. Examples, Tests &amp; App Build</button>
+          </div>
+          <input id="file-filter-input" type="search" placeholder="Find a file or topic..."
+            class="px-3 py-1.5 text-sm rounded-md font-ui sm:w-56"
+            style="background: var(--card-bg); border: 1px solid var(--hairline); color: var(--ink);">
+        </div>
+
+        <!-- Calm Two-Pane Reader Explorer -->
+        <div class="grid grid-cols-1 lg:grid-cols-[1.05fr_0.95fr] gap-6 items-start">
+          <div id="file-cards-list" class="space-y-2 max-h-[540px] overflow-y-auto pr-1 font-ui"></div>
+
+          <div id="file-story-card" class="lg:sticky lg:top-[72px] rounded-lg p-6 space-y-4" style="background: var(--card-bg); border: 1px solid var(--hairline);">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================ -->
+      <!-- CHAPTER 4: SECTION-BY-SECTION TOUR OF ALL 4 TABS ON LEO-DOE      -->
+      <!-- ================================================================ -->
+      <section id="ch-4" class="scroll-mt-20 pt-14 hairline-top space-y-6">
+        <div class="space-y-2">
+          <div class="font-ui text-xs uppercase tracking-widest font-semibold" style="color: var(--accent);">Chapter 4 &middot; Walking Through the App</div>
+          <h2 class="text-2xl sm:text-3xl font-bold leading-tight">What Every Section of the Screen Does (All 4 Tabs)</h2>
+          <p class="measure" style="color: var(--ink-soft);">
+            Switch through the 5 areas of the <span class="fname">Leo-DOE</span> interface below. For every section on screen,
+            you&rsquo;ll see <strong>what a student does there</strong>, <strong>why it exists scientifically</strong>, and
+            <strong>which file is doing the work behind the curtain</strong>.
+          </p>
+        </div>
+
+        <!-- Clean Underline Tab Switcher -->
+        <div class="flex overflow-x-auto gap-6 hairline-bottom" role="tablist" aria-label="Leo-DOE screen tour">
+          <button type="button" class="book-tab active" data-tour="header">Header &amp; Splash</button>
+          <button type="button" class="book-tab" data-tour="tab1">Tab 1 · Sieve Analysis</button>
+          <button type="button" class="book-tab" data-tour="tab2">Tab 2 · Sieve Comparison</button>
+          <button type="button" class="book-tab" data-tour="tab3">Tab 3 · Flowability</button>
+          <button type="button" class="book-tab" data-tour="tab4">Tab 4 · Design of Experiments</button>
+        </div>
+
+        <div id="tour-stage" class="space-y-5">
+          <!-- Populated by JS -->
+        </div>
+      </section>
+
+      <!-- ================================================================ -->
+      <!-- CHAPTER 5: GENTLE ROUND 1 CONFIDENCE CHECK                       -->
+      <!-- ================================================================ -->
+      <section id="ch-5" class="scroll-mt-20 pt-14 hairline-top space-y-6">
+        <div class="space-y-2">
+          <div class="font-ui text-xs uppercase tracking-widest font-semibold" style="color: var(--accent);">Chapter 5 &middot; Active Recall</div>
+          <h2 class="text-2xl sm:text-3xl font-bold leading-tight">Quick 6-Question Confidence Check</h2>
+          <p class="measure" style="color: var(--ink-soft);">
+            No grades, no pressure! Answer these 6 everyday presentation questions. If they feel clear, you have mastered
+            Round 1 and are completely ready for <strong>Round 2 (the Detailed Section-by-Section Guide)</strong>.
+          </p>
+        </div>
+
+        <div id="quiz-box" class="space-y-4 measure font-ui">
+          <!-- Populated by JS -->
+        </div>
+      </section>
+
+      <!-- ================================================================ -->
+      <!-- CHAPTER 6: BOOK & WEBSITE DESIGN NOTES                           -->
+      <!-- ================================================================ -->
+      <section id="ch-6" class="scroll-mt-20 pt-14 hairline-top pb-16 space-y-5">
+        <div class="font-ui text-xs uppercase tracking-widest font-semibold" style="color: var(--accent);">Colophon &middot; How This Learning Guide Was Designed</div>
+        <h2 class="text-2xl font-bold leading-tight">Famous Books &amp; Websites Behind This Layout</h2>
+        <div class="measure space-y-4 text-base" style="color: var(--ink-soft);">
+          <p>
+            Instead of looking like a busy software dashboard, this guide borrows its calm feel from classic print books
+            and beloved visual explainers:
+          </p>
+          <ul class="list-disc pl-6 space-y-2">
+            <li><strong>Edward Tufte (<em>The Visual Display of Quantitative Information</em>):</strong> Warm yellowish archival paper (<span class="fname">#fbf6e8</span>), wide calm margins, margin notes placed right beside the sentence instead of hunting for footnotes, and clean hairline dividers.</li>
+            <li><strong>Matthew Butterick (<em>Practical Typography</em>) &amp; Robert Bringhurst:</strong> Classic serif reading voice, generous 1.72 line spacing, and text capped at ~64 characters per line so your eyes never lose their place.</li>
+            <li><strong>Bartosz Ciechanowski (<em>ciechanow.ski</em>) &amp; O&rsquo;Reilly <em>Head First</em>:</strong> Start from zero with real-world analogies, interactive click-through visuals, and instant tap-to-decode vocabulary before ever mentioning code.</li>
+            <li><strong>Apple Books / Kindle &amp; Jerome Bruner&rsquo;s <em>Spiral Curriculum</em>:</strong> Paper / Light / Black reading themes, adjustable font size, and gentle Round 1 orientation that prepares you smoothly for Round 2 &rarr; Round 3 depth.</li>
+          </ul>
+          <div class="p-4 rounded-md font-ui text-sm" style="background: var(--accent-soft); color: var(--ink);">
+            <strong>Ready to step up a notch?</strong> Open <strong>Round 2 &rarr; Round 3: Detailed Section-by-Section Guide (Leo-DOE)</strong>
+            to explore every pharmacy formula, interactive math simulator, DoE analysis engine, and presentation Q&amp;A!
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Floating Plain-English Jargon Decoder (Appears when tapping any dotted term) -->
+  <div id="decoder-bar" class="hidden font-ui" role="dialog" aria-live="polite" aria-label="Plain-English word decoder">
+    <div class="flex items-start justify-between gap-3">
+      <div class="space-y-1">
+        <div class="text-xs uppercase tracking-wider font-semibold" style="color: var(--accent);">Plain-English Decoder</div>
+        <div id="decoder-word" class="text-sm font-bold"></div>
+        <p id="decoder-text" class="text-sm leading-relaxed" style="color: var(--ink-soft);"></p>
+      </div>
+      <button id="decoder-close" type="button" class="reader-btn shrink-0" aria-label="Close decoder">Close</button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* ------------------------------------------------------------------
+       * 1. READING THEME (Paper / Light / Black) + TEXT SIZE (A-/A/A+)
+       * ------------------------------------------------------------------ */
+      const THEME_KEY = "g5_leo_guide_theme_v1";
+      const SIZE_KEY = "g5_leo_guide_size_v1";
+
+      function setTheme(theme) {
+        if (theme !== "paper" && theme !== "light" && theme !== "dark") theme = "paper";
+        document.body.setAttribute("data-theme", theme);
+        document.querySelectorAll(".theme-btn").forEach(function (b) {
+          b.classList.toggle("active", b.getAttribute("data-set-theme") === theme);
+        });
+        try { localStorage.setItem(THEME_KEY, theme); } catch (_e) {}
+      }
+
+      function setBodySize(px) {
+        document.body.style.setProperty("--body-size", px + "px");
+        document.querySelectorAll(".size-btn").forEach(function (b) {
+          b.classList.toggle("active", b.getAttribute("data-set-size") === String(px));
+        });
+        try { localStorage.setItem(SIZE_KEY, String(px)); } catch (_e) {}
+      }
+
+      document.querySelectorAll(".theme-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () { setTheme(btn.getAttribute("data-set-theme")); });
+      });
+      document.querySelectorAll(".size-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () { setBodySize(btn.getAttribute("data-set-size")); });
+      });
+
+      try {
+        const savedTheme = localStorage.getItem(THEME_KEY);
+        if (savedTheme) setTheme(savedTheme);
+        const savedSize = localStorage.getItem(SIZE_KEY);
+        if (savedSize) setBodySize(savedSize);
+      } catch (_e) {}
+
+      /* ------------------------------------------------------------------
+       * 2. PLAIN-ENGLISH JARGON DECODER (Tap any dotted word)
+       * ------------------------------------------------------------------ */
+      const GLOSSARY = {
+        jargon: { word: "Dotted Word = Plain-English Hint", text: "Anytime you see a dotted underline in this guide, tap it to get a calm, zero-jargon explanation right here." },
+        offline: { word: "Offline Execution", text: "The program works with your laptop's Wi-Fi turned completely off. Every chart tool, font, picture, and formula is already packed inside our project folder." },
+        localhost: { word: "127.0.0.1 (Localhost)", text: "A special universal computer address that always means 'this exact computer right here'. Even though it opens in a web browser, nothing ever leaves your laptop." },
+        python: { word: "Python", text: "The scientific programming language running in the background. It reads your numbers, checks for mistakes, runs the pharmacy & DoE math, and prepares charts and exports." },
+        plotly: { word: "Plotly.js (Bundled in vendor/)", text: "A graphing tool that lets you hover over points, zoom into curves, edit labels, and export high-resolution PNG/SVG/PDF charts — stored locally so it works without internet." },
+        csv: { word: "CSV (Comma/Semicolon Separated Values)", text: "The simplest spreadsheet file format — just plain text rows and columns that Excel saves and opens. Our tool automatically understands both English commas and German Excel semicolons." },
+        json: { word: "JSON", text: "A neat text format using labeled pairs like {\"D50\": 744.0}. The browser and Python pass JSON notes back and forth, and Tab 4 uses JSON files to save/reopen your DoE projects." },
+        api: { word: "API Endpoint (e.g. /api/sieve)", text: "Just a named doorbell on our local Python server. Clicking 'Calculate' rings the /api/sieve doorbell; clicking 'Analyze results' in DoE rings /api/doe_analyze." }
+      };
+
+      function openDecoder(key) {
+        const item = GLOSSARY[key];
+        if (!item) return;
+        document.getElementById("decoder-word").textContent = item.word;
+        document.getElementById("decoder-text").textContent = item.text;
+        document.getElementById("decoder-bar").classList.remove("hidden");
+      }
+
+      document.addEventListener("click", function (e) {
+        const el = e.target.closest(".term");
+        if (el) {
+          openDecoder(el.getAttribute("data-term"));
+        }
+      });
+      document.getElementById("decoder-close").addEventListener("click", function () {
+        document.getElementById("decoder-bar").classList.add("hidden");
+      });
+
+      /* ------------------------------------------------------------------
+       * 3. CHAPTER 1: 5-STEP VISUAL STORYBOARD
+       * ------------------------------------------------------------------ */
+      const STORY = [
+        {
+          n: "Step 1", title: "You double-click the app",
+          activeBox: 0, arrow: -1,
+          headline: "Python wakes up and shows the Group 5 splash screen",
+          body: "When you run Group_5_tool.py (or double-click the Windows .exe / macOS .app), Python checks that its 3 math libraries (numpy, pandas, matplotlib) are ready, copies the web page and examples into quick memory, and opens a private local address (127.0.0.1:8765).",
+          files: "Group_5_tool.py + powder_tool/server.py + powder_tool/paths.py"
+        },
+        {
+          n: "Step 2", title: "Your browser opens the page",
+          activeBox: 1, arrow: 0,
+          headline: "The Front Counter appears with 4 clean tabs",
+          body: "Your normal browser opens automatically. An animated Group 5 sieve-and-granules loading screen greets you briefly while the page loads its layout (index.html), colors (style.css), Light/Dark mode, and local Plotly graphing engine — all straight from your hard drive.",
+          files: "web/index.html + web/style.css + web/doe.css + vendor/plotly.min.js"
+        },
+        {
+          n: "Step 3", title: "You enter lab data or pick an example",
+          activeBox: 1, arrow: 1,
+          headline: "JavaScript packs your numbers into a neat note",
+          body: "Whether you type sieve weights, upload a German Excel CSV, type flowability runs, or fill out the 4-step DoE wizard, JavaScript (app.js or doe.js) collects your inputs and sends a small JSON message across the local intercom to Python.",
+          files: "web/app.js (Tabs 1–3) or web/doe.js (Tab 4 DoE)"
+        },
+        {
+          n: "Step 4", title: "Python checks & calculates everything",
+          activeBox: 2, arrow: 2,
+          headline: "The Lab Scientists run the pharmacopeial & DoE math",
+          body: "Python first puts every number through a safety gate (rejecting typos, empty cells, or physically impossible values like tapped volume bigger than bulk volume). Then the right math file computes D10/D50/D90, Carr/Hausner, or DoE ANOVA/p-values and creates report-ready charts.",
+          files: "powder_tool/numeric.py + sieve.py + flowability.py + powder_tool/doe/*"
+        },
+        {
+          n: "Step 5", title: "Results, interactive charts & downloads appear",
+          activeBox: 3, arrow: 3,
+          headline: "Clean numbers on screen, publication files ready to export",
+          body: "Python sends the finished results back to the browser. You see KPI boxes, ranking scales, plain-English DoE explanations, and zoomable Plotly charts — plus one-click downloads for PNG, SVG, PDF, German-Excel CSV, and traceable ZIP reports.",
+          files: "web/graphs/*.js + powder_tool/plots.py + powder_tool/export.py"
+        }
+      ];
+
+      let storyIdx = 0;
+
+      function renderStory() {
+        const list = document.getElementById("story-steps");
+        list.innerHTML = STORY.map(function (s, i) {
+          return (
+            '<button type="button" data-si="' + i + '" class="story-btn w-full ' + (i === storyIdx ? 'active' : '') + '">' +
+              '<div class="text-xs font-mono-book uppercase tracking-wider" style="color: var(--accent);">' + s.n + '</div>' +
+              '<div class="text-sm font-semibold mt-0.5">' + s.title + '</div>' +
+            '</button>'
+          );
+        }).join("");
+        list.querySelectorAll("button").forEach(function (b) {
+          b.addEventListener("click", function () {
+            storyIdx = Number(b.getAttribute("data-si"));
+            renderStory();
+          });
+        });
+
+        const cur = STORY[storyIdx];
+        document.getElementById("story-caption").innerHTML =
+          '<h3 class="text-xl font-bold leading-snug">' + cur.headline + '</h3>' +
+          '<p class="leading-relaxed" style="color: var(--ink-soft);">' + cur.body + '</p>' +
+          '<div class="font-ui text-xs pt-2 soft-rule" style="color: var(--ink-faint);"><strong>Files involved:</strong> <span class="fname">' + cur.files + '</span></div>';
+
+        // Draw calm 4-room SVG with active room highlighted
+        const rooms = [
+          { x: 16,  title: "1. Launcher", sub: "Group_5_tool.py", note: "Starts server" },
+          { x: 176, title: "2. Browser UI", sub: "web/ folder", note: "4 Tabs + Forms" },
+          { x: 336, title: "3. Python Lab", sub: "powder_tool/", note: "All Math & Checks" },
+          { x: 496, title: "4. Outputs", sub: "Charts & ZIPs", note: "Plotly + Exports" }
+        ];
+        let svg = '<defs><marker id="st-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)"/></marker></defs>';
+        rooms.forEach(function (r, idx) {
+          const isAct = idx === cur.activeBox;
+          const fill = isAct ? "var(--accent-soft)" : "var(--card-bg)";
+          const stroke = isAct ? "var(--accent)" : "var(--hairline)";
+          const sw = isAct ? "2.2" : "1.2";
+          svg += '<rect x="' + r.x + '" y="36" width="128" height="92" rx="8" fill="' + fill + '" stroke="' + stroke + '" stroke-width="' + sw + '" />';
+          svg += '<text x="' + (r.x + 64) + '" y="66" text-anchor="middle" font-size="13" font-weight="700" fill="' + (isAct ? "var(--accent)" : "var(--ink)") + '" font-family="-apple-system, sans-serif">' + r.title + '</text>';
+          svg += '<text x="' + (r.x + 64) + '" y="88" text-anchor="middle" font-size="12" fill="var(--ink-soft)" font-family="ui-monospace, monospace">' + r.sub + '</text>';
+          svg += '<text x="' + (r.x + 64) + '" y="110" text-anchor="middle" font-size="12" fill="var(--ink-faint)" font-family="-apple-system, sans-serif">' + r.note + '</text>';
+        });
+        // Arrows between boxes
+        [144, 304, 464].forEach(function (ax, idx) {
+          const lit = (cur.arrow === idx) || (cur.arrow === 3 && idx === 2);
+          svg += '<line x1="' + ax + '" y1="82" x2="' + (ax + 28) + '" y2="82" stroke="' + (lit ? "var(--accent)" : "var(--hairline)") + '" stroke-width="' + (lit ? "2.4" : "1.4") + '" marker-end="url(#st-arr)" />';
+        });
+        document.getElementById("story-svg").innerHTML = svg;
+      }
+      renderStory();
+
+      /* ------------------------------------------------------------------
+       * 4. CHAPTER 3: FRIENDLY NICKNAMED FILE MAP (Leo-DOE COMPLETE!)
+       * ------------------------------------------------------------------ */
+      const LEO_FILES = [
+        // 1. Startup & Server
+        {
+          path: "Group_5_tool.py", cat: "start", nick: "The Power Switch & Splash Screen", lines: "84 lines",
+          plain: "The single file you run (or double-click as an app). It updates the startup splash screen, verifies numpy/pandas/matplotlib exist, and hands over to the server.",
+          ifGone: "You cannot launch the tool at all.",
+          say: "Group_5_tool.py is our tiny startup switch — it verifies our 3 scientific libraries and starts the offline server."
+        },
+        {
+          path: "powder_tool/server.py", cat: "start", nick: "The Private Intercom (Local Server)", lines: "450 lines",
+          plain: "Runs the offline web server on 127.0.0.1:8765, serves the HTML/CSS/JS/logo files, opens your browser, closes the splash screen, and safely passes calculation requests to api.py.",
+          ifGone: "Your browser would show 'Unable to connect' and nothing would load.",
+          say: "server.py creates a private local bridge inside the computer so the browser and Python talk with zero internet."
+        },
+        {
+          path: "powder_tool/api.py", cat: "start", nick: "The Reception Desk (Request Router)", lines: "1,078 lines",
+          plain: "Receives every calculation request from the page (14 /api/... addresses, including /api/doe_design and /api/doe_analyze), calls the right math module, and sends clean JSON back.",
+          ifGone: "Clicking Calculate, Compare, or Analyze would return 'Unknown endpoint'.",
+          say: "api.py has one clean Python function per button action, connecting the browser to our calculation modules."
+        },
+        {
+          path: "powder_tool/paths.py", cat: "start", nick: "The Compass (Relative Folder Finder)", lines: "67 lines",
+          plain: "Finds web/, media/, vendor/, and sample_data/ relative to wherever the user unzipped the folder or packaged executable — never using hardcoded personal paths.",
+          ifGone: "The tool would fail on a professor's laptop because folder paths differ between computers.",
+          say: "paths.py guarantees portability across Windows and macOS without a single hardcoded file path."
+        },
+        {
+          path: "powder_tool/media.py", cat: "start", nick: "The Diagram Librarian", lines: "207 lines",
+          plain: "Finds the SVG apparatus schematics inside media/ (plus any extra photos/videos a student drops in) and blocks unsafe file paths.",
+          ifGone: "The collapsible Experiment Guide drawers would be empty.",
+          say: "media.py loads our offline lab schematics and even lets users drop their own lab photos into media/."
+        },
+        {
+          path: "powder_tool/export.py", cat: "start", nick: "The Report Printer & Zipper", lines: "296 lines",
+          plain: "Creates the SHA-256 data fingerprint, metadata text lines, downloadable ZIP folders, and converts graphs to PDF (vector if available, otherwise crisp raster).",
+          ifGone: "ZIP report downloads and PDF graph exports would stop working.",
+          say: "export.py packages traceable ZIP reports with cryptographic data hashes and reliable offline PDF export."
+        },
+
+        // 2. Sieve & Flow Math
+        {
+          path: "powder_tool/numeric.py", cat: "lab", nick: "The Number & CSV Gatekeeper", lines: "217 lines",
+          plain: "Every single typed number or spreadsheet cell passes here first. Converts German decimal commas safely, detects semicolon CSVs, rejects text/blanks, and enforces no SD below 3 runs.",
+          ifGone: "A single typo or German Excel file could crash the math or produce wrong results.",
+          say: "numeric.py is our zero-crash gatekeeper that handles German Excel CSVs and enforces honest statistics."
+        },
+        {
+          path: "powder_tool/sieve.py", cat: "lab", nick: "The Sieve Scientist (Ph. Eur. 2.9.38)", lines: "550 lines",
+          plain: "Computes retained mass, Q3 cumulative curves, q3 density bars, D10/D50/D90 (Linear & Log with pan fallback), relative span, <=5% mass loss check, and acceptance limits.",
+          ifGone: "Tab 1 (Sieve Analysis) and Tab 2 (Sieve Comparison) could not compute particle sizes.",
+          say: "sieve.py contains all Ph. Eur. 2.9.38 and ISO 9276-1 particle size distribution formulas in one verified place."
+        },
+        {
+          path: "powder_tool/flowability.py", cat: "lab", nick: "The Flowability Scientist (Ph. Eur. 2.9.36)", lines: "554 lines",
+          plain: "Computes Bulk/Tapped density, Carr index, Hausner ratio, Angle of Repose, and 3-mode Orifice flow time per 100 g — rejecting V_f > V_0 by run number.",
+          ifGone: "Tab 3 (Flowability) could not classify powders or validate lab runs.",
+          say: "flowability.py implements all three Ph. Eur. flowability tests and enforces V_f <= V_0 and 1-decimal orifice readings."
+        },
+        {
+          path: "powder_tool/plots.py", cat: "lab", nick: "The Archival Chart Painter (Matplotlib)", lines: "822 lines",
+          plain: "Draws crisp report PNG figures with embedded metadata footers and smart non-overlapping D10/D50/D90 labels. Also acts as the automatic backup if Plotly is removed.",
+          ifGone: "ZIP reports wouldn't include PNG plots, and static fallback charts would vanish.",
+          say: "plots.py draws publication PNGs with metadata footers and serves as our automatic fallback renderer."
+        },
+        {
+          path: "powder_tool/graph_data.py", cat: "lab", nick: "The Interactive Chart Messenger", lines: "450 lines",
+          plain: "Sends full-precision sieve & flow numbers to Plotly, answers exact curve queries ('what Q3 at 500 µm?'), and calculates Reference Batch ΔQ3 differences without extrapolation.",
+          ifGone: "Interactive hover queries and Tab 2's Reference Batch difference chart would stop working.",
+          say: "graph_data.py keeps interactive Plotly queries and reference comparisons 100% synced with Python math."
+        },
+
+        // 3. DoE Engine (NEW on Leo-DOE!)
+        {
+          path: "powder_tool/doe/core.py", cat: "doe", nick: "The DoE Statistician (Zero-SciPy Math!)", lines: "898 lines",
+          plain: "Generates 2^k and 3^k experimental plans, converts real settings to coded (-1/0/+1) units, fits regression models, runs ANOVA + curvature + Lenth tests, and computes exact F, t, and Shapiro-Wilk p-values using pure Python!",
+          ifGone: "Tab 4 could not generate factorial plans or calculate p-values/ANOVA.",
+          say: "doe/core.py generates factorial designs and computes exact ANOVA, curvature, and p-values completely without scipy."
+        },
+        {
+          path: "powder_tool/doe/analysis.py", cat: "doe", nick: "The Plain-English Interpreter & Optimizer", lines: "781 lines",
+          plain: "Turns ANOVA tables into readable English sentences ('Increasing Water raises D50...'), runs residual diagnostics, suggests Box-Cox transforms, finds optimal settings, and computes the multi-response Overlay Design Space.",
+          ifGone: "Step 4 wouldn't explain results in plain words or find the best formulation window.",
+          say: "doe/analysis.py translates statistical models into plain-English guidance, diagnostics, and an ICH Q8 Design Space overlay."
+        },
+        {
+          path: "powder_tool/doe/data_input.py", cat: "doe", nick: "The DoE Data Importer (3 Input Paths)", lines: "267 lines",
+          plain: "Lets students feed measured DoE results in 3 ways: typing/pasting finished values, entering one combined sieve weight table, or uploading separate sieve CSV files with factor_ columns.",
+          ifGone: "Step 3 of Tab 4 couldn't match your lab measurements to planned runs.",
+          say: "doe/data_input.py connects DoE directly to our existing sieve and flowability engines so raw weights turn straight into DoE responses."
+        },
+        {
+          path: "powder_tool/doe/plots.py", cat: "doe", nick: "The DoE Chart Builder (7 Plot Types)", lines: "402 lines",
+          plain: "Builds Pareto charts, Main Effects, Interactions, Contour maps, Residual diagnostics (3 plots), and Overlay Design Space maps — both as report PNGs and interactive Plotly data.",
+          ifGone: "Step 4 would have tables only and no visual DoE plots.",
+          say: "doe/plots.py builds all 7 diagnostic and optimization DoE charts using Matplotlib's clean object-oriented Figure API."
+        },
+        {
+          path: "powder_tool/doe/api.py & helpers.py", cat: "doe", nick: "The DoE Coordinator & ZIP Packer", lines: "515 lines",
+          plain: "Powers /api/doe_design and /api/doe_analyze, attaches human factor names/units, and packs Excel-ready Plan ZIPs and full Results ZIPs (CSVs, equations, interpretation, plots, results.json).",
+          ifGone: "Tab 4 couldn't talk to the server or download Plan/Result ZIP packages.",
+          say: "doe/api.py bundles every DoE plan and analysis into ready-to-submit German Excel CSVs, plots, and plain-English summaries."
+        },
+
+        // 4. Web Page & Graphs
+        {
+          path: "web/index.html + logo.svg + favicon.svg", cat: "ui", nick: "The 4-Tab Screen Blueprint & Emblem", lines: "987 lines",
+          plain: "Holds the animated Group 5 loading overlay, brand logo, Light/Dark button, and the complete layout for all 4 tabs (Sieve, Comparison, Flowability, and the 4-step DoE assistant).",
+          ifGone: "The browser window would be completely blank.",
+          say: "index.html structures our four-tab workspace, built-in CSV guides, and animated offline loading screen."
+        },
+        {
+          path: "web/style.css + doe.css + graphs.css", cat: "ui", nick: "The Interior Designer (Light & Dark Styles)", lines: "3,416 lines",
+          plain: "Defines the crisp lab color palette, Light & Dark mode variables, clean spacing, responsive tables without horizontal scrolling, and the styling for DoE steps and interactive graph drawers.",
+          ifGone: "The page would still work, but look like an unstyled 1995 plain text webpage.",
+          say: "Our three stylesheets create a calm, responsive laboratory interface supporting both Light and Dark mode offline."
+        },
+        {
+          path: "web/app.js", cat: "ui", nick: "The Controller for Tabs 1, 2 & 3 + Theme", lines: "3,258 lines",
+          plain: "Handles Tab 1 reusable Batches, Tab 2 batch comparisons & reference tables, Tab 3 live-typing flowability & 7-band scales, the 3-item Load Example dropdowns, Light/Dark toggle, and Quit button.",
+          ifGone: "Buttons in Tabs 1–3 wouldn't respond when clicked.",
+          say: "app.js coordinates all user interaction for Sieve Analysis, Comparison, Flowability, and Light/Dark theming."
+        },
+        {
+          path: "web/doe.js", cat: "ui", nick: "The 4-Step DoE Wizard Assistant", lines: "2,038 lines",
+          plain: "Guides beginners step-by-step through Tab 4: unlocks each step when valid, offers an Excel-pasteable grid, loads Montgomery Ch. 6 textbook examples, auto-saves progress in case you close the browser, and renders interactive DoE plots.",
+          ifGone: "Tab 4 (Design of Experiments) buttons and spreadsheet tables wouldn't work.",
+          say: "doe.js powers the guided 4-step DoE wizard, Excel copy-paste grid, auto-save recovery, and built-in textbook comparisons."
+        },
+        {
+          path: "vendor/plotly.min.js + web/graphs/*.js (9 files)", cat: "ui", nick: "The Interactive Graph Studio", lines: "9 ordered scripts",
+          plain: "Turns sieve & comparison charts into interactive zoomable graphics with click-to-pin data inspection, curve queries, and a 9-tab 'Edit Graph' customization drawer — all 100% offline.",
+          ifGone: "Graphs automatically fall back to static Matplotlib PNG pictures with zero crashes.",
+          say: "Our modular 9-file Plotly studio lets users inspect curves, style figures for reports, and fall back gracefully if Plotly is absent."
+        },
+
+        // 5. Examples, Tests & Packaging
+        {
+          path: "sample_data/*.csv (11 files)", cat: "extra", nick: "The Built-In Lab Data Drawer", lines: "11 CSV files",
+          plain: "Holds real HHU PD01 lab datasets, Group 4 reference batches, synthetic examples (including a 3-run orifice dataset!), and 3 downloadable ready-to-fill templates.",
+          ifGone: "The 'Load example' and 'Download CSV template' buttons would report missing sample files.",
+          say: "Eleven bundled CSV files let anyone demo all modules or download exact Excel templates in one click."
+        },
+        {
+          path: "media/*.svg (4 files)", cat: "extra", nick: "The Apparatus Drawings", lines: "4 vector SVGs",
+          plain: "Offline schematic illustrations of Sieving, Carr & Hausner cylinder tapping, Angle of Repose cone geometry, and Flow through an Orifice inside each tab's Experiment Guide.",
+          ifGone: "The Experiment Guide shows a polite message explaining how to add your own media.",
+          say: "Four clean vector diagrams explain every lab apparatus right inside the matching tab."
+        },
+        {
+          path: "tests/ (13 suites) + validate_doe.py", cat: "extra", nick: "The Automated Quality Inspectors", lines: "13 suites + 16 snapshots",
+          plain: "Automatically checks every formula against hand calculations, golden JSON snapshots, FDA (2012) QbD DoE tables, and Montgomery textbook examples (plus scipy/statsmodels cross-validation).",
+          ifGone: "The app still runs, but you lose automated proof that no calculation ever drifted.",
+          say: "Thirteen pytest suites, 16 snapshots, and a scipy/statsmodels validation script prove our math matches pharmacopeial and FDA benchmarks."
+        },
+        {
+          path: ".github/workflows/build-executables.yml + .github/icons/", cat: "extra", nick: "The App Factory (Windows .exe & macOS .app)", lines: "Automated CI",
+          plain: "Whenever code is pushed to GitHub, cloud machines run all tests, compile double-clickable Windows (.exe with splash screen) and macOS (.app with icon) executables, and smoke-test them completely offline!",
+          ifGone: "Users would need to install Python manually instead of downloading ready-to-run executables.",
+          say: "GitHub Actions automatically tests our code and compiles standalone offline Windows and macOS apps with custom icons."
+        }
+      ];
+
+      let fileCat = "all";
+      let fileQuery = "";
+      let activeFilePath = LEO_FILES[0].path;
+
+      function getFilteredFiles() {
+        const q = fileQuery.trim().toLowerCase();
+        return LEO_FILES.filter(function (f) {
+          if (fileCat !== "all" && f.cat !== fileCat) return false;
+          if (!q) return true;
+          return (f.path + " " + f.nick + " " + f.plain + " " + f.say).toLowerCase().includes(q);
+        });
+      }
+
+      function renderFileStory(file) {
+        const card = document.getElementById("file-story-card");
+        if (!file) {
+          card.innerHTML = '<p class="font-ui text-sm" style="color: var(--ink-soft);">No matching file found. Try clearing the search box.</p>';
+          return;
+        }
+        card.innerHTML =
+          '<div class="space-y-1">' +
+            '<div class="font-ui text-xs uppercase tracking-wider font-semibold" style="color: var(--accent);">' + file.nick + '</div>' +
+            '<div class="flex flex-wrap items-baseline justify-between gap-2">' +
+              '<h3 class="font-mono-book text-base font-bold break-all">' + file.path + '</h3>' +
+              '<span class="font-ui text-xs" style="color: var(--ink-faint);">' + file.lines + '</span>' +
+            '</div>' +
+          '</div>' +
+          '<p class="leading-relaxed" style="color: var(--ink);">' + file.plain + '</p>' +
+          '<div class="pt-3 soft-rule font-ui text-sm space-y-1">' +
+            '<div class="text-xs uppercase tracking-wider font-semibold" style="color: var(--ink-faint);">What happens if this file is missing?</div>' +
+            '<p style="color: var(--ink-soft);">' + file.ifGone + '</p>' +
+          '</div>' +
+          '<div class="p-3.5 rounded-md font-ui text-sm" style="background: var(--accent-soft);">' +
+            '<div class="text-xs uppercase tracking-wider font-semibold" style="color: var(--accent);">Say This in Your Presentation</div>' +
+            '<p class="mt-1 italic" style="color: var(--ink);">&ldquo;' + file.say + '&rdquo;</p>' +
+          '</div>';
+      }
+
+      function renderFileCards() {
+        const items = getFilteredFiles();
+        const list = document.getElementById("file-cards-list");
+        if (!items.length) {
+          list.innerHTML = '<div class="p-4 rounded text-sm" style="border: 1px solid var(--hairline); color: var(--ink-soft);">No files match your filter.</div>';
+          renderFileStory(null);
+          return;
+        }
+        if (!items.some(function (f) { return f.path === activeFilePath; })) {
+          activeFilePath = items[0].path;
+        }
+        list.innerHTML = items.map(function (f) {
+          const isSel = f.path === activeFilePath;
+          return (
+            '<button type="button" data-fp="' + f.path + '" class="w-full text-left px-4 py-3 rounded-md transition-colors" ' +
+              'style="background:' + (isSel ? 'var(--accent-soft)' : 'var(--card-bg)') + '; border: 1px solid ' + (isSel ? 'var(--accent)' : 'var(--hairline)') + ';">' +
+              '<div class="flex items-baseline justify-between gap-2">' +
+                '<span class="text-sm font-semibold" style="color: var(--ink);">' + f.nick + '</span>' +
+                '<span class="text-xs font-mono-book shrink-0" style="color: var(--ink-faint);">' + f.lines + '</span>' +
+              '</div>' +
+              '<div class="font-mono-book text-xs mt-0.5 truncate" style="color: var(--accent);">' + f.path + '</div>' +
+            '</button>'
+          );
+        }).join("");
+
+        list.querySelectorAll("button[data-fp]").forEach(function (b) {
+          b.addEventListener("click", function () {
+            activeFilePath = b.getAttribute("data-fp");
+            renderFileCards();
+          });
+        });
+        renderFileStory(items.find(function (f) { return f.path === activeFilePath; }));
+      }
+
+      document.getElementById("file-cat-bar").addEventListener("click", function (e) {
+        const btn = e.target.closest(".cat-btn");
+        if (!btn) return;
+        fileCat = btn.getAttribute("data-cat");
+        document.querySelectorAll(".cat-btn").forEach(function (b) { b.classList.toggle("active", b === btn); });
+        renderFileCards();
+      });
+      document.getElementById("file-filter-input").addEventListener("input", function (e) {
+        fileQuery = e.target.value;
+        renderFileCards();
+      });
+      renderFileCards();
+
+      /* ------------------------------------------------------------------
+       * 5. CHAPTER 4: ALL 4 TABS + HEADER TOUR (Leo-DOE)
+       * ------------------------------------------------------------------ */
+      const TOUR = {
+        header: {
+          heading: "The Welcome Screen & Top Bar (Always Visible)",
+          intro: "Before you even touch a calculation, Leo-DOE gives the app a polished, calm laboratory identity.",
+          parts: [
+            { name: "Animated Loading Screen", userDoes: "Appears for a moment while offline modules initialize, showing fine powder falling through a sieve mesh into granules.", why: "Confirms the local engine loaded cleanly without freezing.", file: "web/index.html + web/app.js" },
+            { name: "Group 5 Logo & Subtitle", userDoes: "Custom vector emblem ('GROUP 5 · POWDER & GRANULATION') + 'Statistics & DoE · HHU Düsseldorf'.", why: "Instant academic and team identity, sharp at any projector zoom.", file: "web/logo.svg + web/favicon.svg" },
+            { name: "Light / Dark Mode Switch", userDoes: "One click switches the whole app (including interactive Plotly charts!) between Light and Dark mode and remembers your choice.", why: "Comfortable reading in both bright seminar rooms and dark labs.", file: "web/app.js (applyTheme) + web/style.css" },
+            { name: "Quit Server Button", userDoes: "Cleanly shuts down the local Python server and shows a safe 'you may close this tab' screen.", why: "No orphaned background processes left running on a grading laptop.", file: "powder_tool/server.py (/api/quit)" }
+          ]
+        },
+        tab1: {
+          heading: "Tab 1 · Sieve Analysis (Single-Batch Particle Size)",
+          intro: "Measures how coarse or fine a powder/granule batch is from sieve weights (Ph. Eur. 2.9.38 & ISO 9276-1).",
+          parts: [
+            { name: "Upload, Template & 3-Item Example Menu", userDoes: "Upload any standard or German Excel CSV, download template_sieve.csv, or open 'Load example' (Example 1 = PD01, Example 2 = Reference, Example 3 = Synthetic).", why: "Zero formatting guesswork; instant demo readiness.", file: "powder_tool/api.py (/api/read_sieve_csv, /api/sample)" },
+            { name: "Reusable Batches Bar (New on Leo-DOE!)", userDoes: "Create and switch between multiple sieve batches right in Tab 1 — and carry them directly into Tab 2 for comparison!", why: "No need to export and re-upload CSVs just to compare batches you typed.", file: "web/app.js (renderSieveBatchChips)" },
+            { name: "Sieve Stack Table & Report Options", userDoes: "Enter weights from top sieve down to pan (0 µm), pick Linear or Log interpolation, and optionally expand Report Options for Initial Mass (<=5% loss check), Formulation info, and Min/Max acceptance limits.", why: "Report Options sit right above Calculate so students never forget the Ph. Eur. 5% loss check.", file: "powder_tool/sieve.py" },
+            { name: "KPI Boxes, Dual Interactive Charts & ZIP", userDoes: "Shows D10, D50 (median), D90, Span, Relative Span, Total Mass, zoomable Q3 & q3 plots, retained-vs-lost bar, SHA-256 metadata, and ZIP export.", why: "Everything needed for a traceable lab protocol in one screen.", file: "powder_tool/plots.py + web/graphs/*.js + export.py" }
+          ]
+        },
+        tab2: {
+          heading: "Tab 2 · Multi-Batch Sieve Comparison (1 to 10 Batches)",
+          intro: "Puts multiple formulations side by side so you can see immediately which batch is coarser, finer, or meets acceptance limits.",
+          parts: [
+            { name: "Batches Bar + Upload + Example Dropdown", userDoes: "Pull batches already entered in Tab 1, upload up to 10 CSV files, or pick Examples 1–3.", why: "Flexible workflow whether data came from Excel or Tab 1.", file: "web/app.js + powder_tool/api.py (/api/compare)" },
+            { name: "View Toggles (Combined vs. Individual)", userDoes: "Switch between overlaying all batches on one graph or viewing each batch individually; toggle Grouped bars vs. One panel per batch.", why: "Grouped bars work when sieves match; stacked density panels still work even if sieve stacks differ!", file: "powder_tool/plots.py + web/app.js" },
+            { name: "Reference Batch Comparison", userDoes: "Pick any batch as a benchmark to get exact ΔD10/ΔD50/ΔD90 and an interactive ΔQ3(x) difference curve.", why: "Shows instantly whether a new batch is coarser or finer without ever extrapolating beyond measured sieves.", file: "powder_tool/graph_data.py (/api/graph_reference)" },
+            { name: "Adaptive Summary Table & ZIP Bundle", userDoes: "Automatically shows only the optional columns (balance, Carr/Hausner, angle, limits) that your batches actually measured, and exports a German-Excel CSV inside the ZIP.", why: "Keeps tables clean and ready to paste into German Excel.", file: "powder_tool/api.py (compare_table, german_excel_csv)" }
+          ]
+        },
+        tab3: {
+          heading: "Tab 3 · Flowability Calculations (Live-Typing Multi-Run)",
+          intro: "Evaluates powder flow using bulk/tapped density, angle of repose, and orifice flow (Ph. Eur. 2.9.16, 2.9.34, 2.9.36).",
+          parts: [
+            { name: "3-Item Load Example Menu & CSV Round-Trip", userDoes: "Pick Example 1 (PD01 8 pre/post-granulation batches), Example 2 (Group 4 reference), or Example 3 (Synthetic 3-run dataset with Orifice!), or upload/re-import CSVs.", why: "Lets you demonstrate every test and replicate count (n=1, 2, 3, 4) in one click.", file: "sample_data/flowability_*.csv + api.py" },
+            { name: "Measurements Card & 3 Orifice Modes", userDoes: "Pick Carr & Hausner, Angle, or Orifice (Mass constant 100 g / Time constant 10 s / Free input). Results recalculate automatically 250 ms after you stop typing!", why: "Instant feedback while enforcing Ph. Eur.'s nearest-tenth reading rule and V_f <= V_0 check.", file: "powder_tool/flowability.py + web/app.js" },
+            { name: "7-Band Ph. Eur. Visual Ranking Scale", userDoes: "Plots every valid run as a dot, mean as a diamond (from n >= 2), and ± SD bar (strictly from n >= 3) across 7 color-coded bands from Excellent to Very, very poor.", why: "Prevents misleading statistics on small run counts and makes batch comparisons effortless.", file: "powder_tool/numeric.py + web/app.js (flowStripHtml)" },
+            { name: "All-Batches Table & Swapping Schematics", userDoes: "Compares all batches at once at the bottom right, while the Experiment Guide automatically swaps drawings as you switch between Density, Angle, and Orifice.", why: "Keeps your whole DoE formulation comparison visible at a glance.", file: "powder_tool/media.py + web/app.js" }
+          ]
+        },
+        tab4: {
+          heading: "Tab 4 · Design of Experiments (4-Step Guided Assistant — New on Leo-DOE!)",
+          intro: "Helps you plan experiments systematically, find which process settings truly change your granules, and pinpoint the best operating window — even if you aren't a statistician!",
+          parts: [
+            { name: "Top Bar: Textbook Example, Save/Open & Auto-Restore", userDoes: "Load classic Montgomery textbook examples (2², 2³, or 2² with center points), save/reopen your entire DoE project as a .json file, or recover unsaved entries if you accidentally closed the tab.", why: "Protects hours of lab work and lets professors verify accuracy against published textbook numbers in 3 seconds.", file: "web/doe.js" },
+            { name: "Step 1 (Factors) & Step 2 (Plan)", userDoes: "Define 2 to 5 numeric or categorical factors, choose 2^k (recommended) or 3^k (curved), center points (0–5), and replicates (1–3). Downloads a randomized run order + Excel templates ZIP.", why: "Each step unlocks only when the previous step is valid, preventing planning mistakes (plus an inline warning about confounded factors!).", file: "powder_tool/doe/core.py + doe/api.py (/api/doe_design)" },
+            { name: "Step 3 (Enter Results Data — 3 Flexible Ways)", userDoes: "Either type/paste finished numbers directly in the Excel-like table, enter raw sieve weights (the tool auto-computes D10/D50/D90!), or upload separate factor_ CSV files.", why: "Bridges raw pharmacy bench measurements directly into statistical modeling.", file: "powder_tool/doe/data_input.py + web/doe.js" },
+            { name: "Step 4 (Plain-English Meaning, Charts, Optimization & Design Space)", userDoes: "Shows a plain-English summary ('Most important finding...'), 1-click Model Simplification, up to 7 interactive charts (Pareto, Main Effects, Interactions, Contour, 3 Residual checks), Best Setting optimizer, Multi-Response Overlay Design Space, Live Predictor, and a collapsed Expert ANOVA drawer.", why: "Makes advanced statistics approachable for beginners while keeping complete ANOVA & equations ready for experts!", file: "powder_tool/doe/analysis.py + doe/plots.py (/api/doe_analyze)" }
+          ]
+        }
+      };
+
+      function renderTour(key) {
+        const t = TOUR[key];
+        document.getElementById("tour-stage").innerHTML =
+          '<div class="measure space-y-1.5">' +
+            '<h3 class="text-xl font-bold">' + t.heading + '</h3>' +
+            '<p style="color: var(--ink-soft);">' + t.intro + '</p>' +
+          '</div>' +
+          '<div class="space-y-3 font-ui">' +
+            t.parts.map(function (p, i) {
+              return (
+                '<div class="p-4 sm:p-5 rounded-lg" style="background: var(--card-bg); border: 1px solid var(--hairline);">' +
+                  '<div class="flex flex-wrap items-baseline justify-between gap-2">' +
+                    '<div class="text-base font-semibold">' + (i + 1) + '. ' + p.name + '</div>' +
+                    '<span class="fname">' + p.file + '</span>' +
+                  '</div>' +
+                  '<p class="text-sm mt-2 leading-relaxed" style="color: var(--ink);"><strong>What you see &amp; do:</strong> ' + p.userDoes + '</p>' +
+                  '<p class="text-sm mt-1 leading-relaxed" style="color: var(--ink-soft);"><strong>Why it matters:</strong> ' + p.why + '</p>' +
+                '</div>'
+              );
+            }).join("") +
+          '</div>';
+      }
+
+      document.querySelectorAll(".book-tab").forEach(function (tab) {
+        tab.addEventListener("click", function () {
+          document.querySelectorAll(".book-tab").forEach(function (t) { t.classList.remove("active"); });
+          tab.classList.add("active");
+          renderTour(tab.getAttribute("data-tour"));
+        });
+      });
+      renderTour("header");
+
+      /* ------------------------------------------------------------------
+       * 6. CHAPTER 5: GENTLE 6-QUESTION CONFIDENCE CHECK
+       * ------------------------------------------------------------------ */
+      const QUIZ = [
+        {
+          q: "1. Does our tool send lab measurements to an external website or cloud server?",
+          opts: ["Yes, it connects to Plotly's website for charts.", "No — everything runs 100% offline inside your own laptop (127.0.0.1)."],
+          ans: 1,
+          why: "127.0.0.1 is a private local address on your own computer, and Plotly.js is stored locally in vendor/plotly.min.js."
+        },
+        {
+          q: "2. Where do ALL the scientific calculations (D50, Carr Index, DoE ANOVA) happen?",
+          opts: ["Inside Python files in powder_tool/ and powder_tool/doe/.", "Inside JavaScript files in web/."],
+          ans: 0,
+          why: "JavaScript only collects inputs and displays answers. Keeping 100% of the math in Python guarantees one verified source of truth."
+        },
+        {
+          q: "3. If you want to change the Light/Dark colors or button spacing, which kind of file is that?",
+          opts: ["CSS files (web/style.css, web/doe.css, web/graphs.css).", "Python files (powder_tool/sieve.py)."],
+          ans: 0,
+          why: "CSS is the 'interior designer' — it handles visual appearance without touching any calculations."
+        },
+        {
+          q: "4. How many main tabs does the latest Leo-DOE version have?",
+          opts: ["3 tabs (Sieve, Comparison, Flowability).", "4 tabs (Sieve Analysis, Sieve Comparison, Flowability Calculations, and Design of Experiments)."],
+          ans: 1,
+          why: "Leo-DOE adds the complete 4-step Design of Experiments (DoE) wizard alongside Batches bars and Light/Dark mode!"
+        },
+        {
+          q: "5. In Tab 4 (DoE), what are the four steps the assistant walks you through?",
+          opts: ["Upload -> Clean -> Plot -> Print.", "1. Define Factors -> 2. Choose Plan -> 3. Enter Results Data -> 4. Interpretation."],
+          ans: 1,
+          why: "Each step unlocks only when the previous one is valid, so even first-time DoE users follow a clean scientific workflow."
+        },
+        {
+          q: "6. What happens if vendor/plotly.min.js is accidentally deleted?",
+          opts: ["The whole app crashes.", "The tool keeps running cleanly and shows static Matplotlib PNG charts instead."],
+          ans: 1,
+          why: "Our dual plotting architecture treats interactive Plotly charts as an upgrade and Matplotlib PNGs as a rock-solid offline fallback."
+        }
+      ];
+
+      const answers = {};
+      function renderQuiz() {
+        const box = document.getElementById("quiz-box");
+        let correctCount = 0;
+        box.innerHTML = QUIZ.map(function (item, idx) {
+          const picked = answers[idx];
+          const isAnswered = picked !== undefined;
+          const isRight = picked === item.ans;
+          if (isRight) correctCount++;
+          return (
+            '<div class="p-4 sm:p-5 rounded-lg space-y-3" style="background: var(--card-bg); border: 1px solid var(--hairline);">' +
+              '<div class="text-sm font-semibold">' + item.q + '</div>' +
+              '<div class="space-y-2">' +
+                item.opts.map(function (opt, oi) {
+                  let st = "background: var(--surface-bg); border: 1px solid var(--hairline); color: var(--ink);";
+                  if (isAnswered && oi === item.ans) st = "background: var(--good-soft); border: 1px solid var(--good); color: var(--good); font-weight: 600;";
+                  else if (isAnswered && oi === picked && picked !== item.ans) st = "background: var(--bad-soft); border: 1px solid var(--bad); color: var(--bad);";
+                  return '<button type="button" data-qi="' + idx + '" data-oi="' + oi + '" class="q-opt w-full text-left px-3.5 py-2.5 rounded-md text-sm cursor-pointer" style="' + st + '">' + opt + '</button>';
+                }).join("") +
+              '</div>' +
+              (isAnswered ? '<p class="text-xs leading-relaxed pt-1" style="color: var(--ink-soft);">' + (isRight ? 'Spot on! ' : 'Good try — ') + item.why + '</p>' : '') +
+            '</div>'
+          );
+        }).join("");
+
+        document.getElementById("quiz-score-rail").textContent = correctCount + " / " + QUIZ.length;
+        box.querySelectorAll(".q-opt").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            answers[Number(btn.getAttribute("data-qi"))] = Number(btn.getAttribute("data-oi"));
+            renderQuiz();
+          });
+        });
+      }
+      renderQuiz();
+
+      /* ------------------------------------------------------------------
+       * 7. SCROLLSPY, PROGRESS LINE & MOBILE DRAWER
+       * ------------------------------------------------------------------ */
+      const mobBtn = document.getElementById("mob-toc-btn");
+      const mobToc = document.getElementById("mob-toc");
+      if (mobBtn && mobToc) {
+        mobBtn.addEventListener("click", function () { mobToc.classList.toggle("hidden"); });
+        mobToc.querySelectorAll(".mob-link").forEach(function (a) {
+          a.addEventListener("click", function () { mobToc.classList.add("hidden"); });
+        });
+      }
+
+      const secs = Array.from(document.querySelectorAll("main section[id]"));
+      const links = Array.from(document.querySelectorAll("aside a[data-spy]"));
+      const bar = document.getElementById("progress-line");
+      function onScroll() {
+        const y = window.scrollY || document.documentElement.scrollTop;
+        const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+        if (bar) bar.style.width = Math.min(100, (y / max) * 100) + "%";
+        let cur = secs[0] ? secs[0].id : "";
+        for (let i = 0; i < secs.length; i++) {
+          if (secs[i].getBoundingClientRect().top <= 140) cur = secs[i].id;
+        }
+        links.forEach(function (l) { l.classList.toggle("active", l.getAttribute("data-spy") === cur); });
+      }
+      window.addEventListener("scroll", onScroll, { passive: true });
+      onScroll();
+    })();
+  </script>
+</body>
+</html>
