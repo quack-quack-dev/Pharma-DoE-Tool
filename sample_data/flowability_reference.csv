@@ -1,0 +1,12 @@
+sample_code,group_run,mass_g,v0_ml,vt_ml,total_height_mm,h_base_mm,diameter_mm
+PD01-EFF Powder Mix (G4 reference before granulation),G4 (n=1),,,,54.0,28.0,100.0
+PD01-EFF Powder Mix (G4 reference before granulation),G4 (n=2),,,,55.0,28.0,100.0
+PD01-EFF Granules (G4 reference after granulation),G4 (n=1),100.0,138.0,126.0,,,
+PD01-EFF Granules (G4 reference after granulation),G4 (n=2),100.0,132.0,124.0,,,
+PD01-CON-S1 Powder Mix (G4 reference before granulation),G4 (n=1),,,,90.0,28.0,100.0
+PD01-CON-S1 Granules (G4 reference L/S=0.1 after granulation),G4 (n=1),78.0,240.0,157.0,,,
+PD01-CON-S1 Granules (G4 reference L/S=0.1 after granulation),G4 (n=2),78.0,240.0,154.0,,,
+PD01-CON-S2 Granules (G4 reference L/S=0.3 after granulation),G4 (n=1),60.0,150.0,140.0,,,
+PD01-CAF-F1 Granules (G4 reference PVP K30 after granulation),G4 (n=1),100.0,176.0,148.0,,,
+PD01-CAF-F1 Granules (G4 reference PVP K30 after granulation),G4 (n=2),100.0,182.0,155.0,,,
+PD01-CAF-F2 Granules (G4 reference PVP K90 after granulation),G3/G4 (n=1),100.0,190.0,153.0,,,

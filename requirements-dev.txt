@@ -1,0 +1,2 @@
+# Only needed to run the tests (the tool itself needs numpy, pandas and matplotlib).
+pytest

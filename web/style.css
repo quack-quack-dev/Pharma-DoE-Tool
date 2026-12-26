@@ -1,0 +1,2272 @@
+/* Group 5 Powder Characterization Tool - main stylesheet (100% offline, no external fonts or CDNs).
+   Design system grounded in GitHub Primer, Benchling, Edward Tufte (data-ink ratio),
+   and Refactoring UI (hierarchy via contrast & weight, tabular numerals, restrained accent).
+   Loaded before graphs.css. */
+
+
+/* ==========================================================================
+   1. Design tokens: neutral slate scale, single cobalt primary, semantic status
+   ========================================================================== */
+
+:root {
+  --bg: #f6f8fa;
+  --surface: #ffffff;
+  --surface-alt: #f8fafc;
+  --surface-inset: #eef2f6;
+  --surface-hover: #f1f5f9;
+
+  --border: #d0d7de;
+  --border-subtle: #e5e9f0;
+  --border-strong: #afb8c1;
+
+  --text: #0f172a;
+  --text-secondary: #334155;
+  --text-muted: #57606a;
+
+  --primary: #0969da;
+  --primary-hover: #0550ae;
+  --primary-soft: #ddf4ff;
+  --primary-subtle: #f0f7ff;
+  --primary-border: #80ccff;
+
+  /* Shared accent alias used by interactive graph controls (graphs.css) */
+  --accent: #0969da;
+  --accent-soft: #f0f7ff;
+
+  /* Semantic tokens: reserved strictly for data validity, limits, and errors */
+  --danger: #cf222e;
+  --danger-bg: #ffebe9;
+  --danger-border: #f5b3b1;
+
+  --info-bg: #ddf4ff;
+  --info-text: #0550ae;
+  --info-border: #9cd1ff;
+
+  --good-bg: #dafbe1;
+  --good-text: #1a7f37;
+  --good-border: #8fdb9f;
+
+  --warn-bg: #fff8c5;
+  --warn-text: #825600;
+  --warn-border: #e3c36f;
+
+  --poor-bg: #ffebe9;
+  --poor-text: #cf222e;
+  --poor-border: #f5b3b1;
+
+  --neutral-bg: #eff2f5;
+  --neutral-text: #475569;
+  --neutral-border: #d0d7de;
+
+  --radius: 6px;
+  --radius-sm: 5px;
+  --shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --focus-ring: 0 0 0 3px rgba(9, 105, 218, 0.16);
+
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --logo-ink: #0f1f36;
+  --logo-mesh: #727b80;
+}
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+
+  --logo-ink: #e6edf3;
+  --logo-mesh: #919aa3;
+
+  --bg: #0d1117;
+  --surface: #161b22;
+  --surface-alt: #1c2128;
+  --surface-inset: #0d1117;
+  --surface-hover: #21262d;
+
+  --border: #30363d;
+  --border-subtle: #21262d;
+  --border-strong: #484f58;
+
+  --text: #e6edf3;
+  --text-secondary: #c9d1d9;
+  --text-muted: #8b949e;
+
+  --primary: #2f81f7;
+  --primary-hover: #58a6ff;
+  --primary-soft: rgba(56, 139, 253, 0.24);
+  --primary-subtle: rgba(56, 139, 253, 0.14);
+  --primary-border: rgba(56, 139, 253, 0.45);
+
+  --accent: #58a6ff;
+  --accent-soft: rgba(56, 139, 253, 0.14);
+
+  --danger: #f85149;
+  --danger-bg: rgba(248, 81, 73, 0.16);
+  --danger-border: rgba(248, 81, 73, 0.45);
+
+  --info-bg: rgba(56, 139, 253, 0.15);
+  --info-text: #79c0ff;
+  --info-border: rgba(56, 139, 253, 0.42);
+
+  --good-bg: rgba(46, 160, 67, 0.18);
+  --good-text: #56d364;
+  --good-border: rgba(46, 160, 67, 0.45);
+
+  --warn-bg: rgba(187, 128, 9, 0.2);
+  --warn-text: #e3b341;
+  --warn-border: rgba(187, 128, 9, 0.48);
+
+  --poor-bg: rgba(248, 81, 73, 0.16);
+  --poor-text: #ff7b72;
+  --poor-border: rgba(248, 81, 73, 0.45);
+
+  --neutral-bg: #21262d;
+  --neutral-text: #8b949e;
+  --neutral-border: #30363d;
+
+  --shadow: 0 1px 3px rgba(0, 0, 0, 0.36);
+  --focus-ring: 0 0 0 3px rgba(47, 129, 247, 0.3);
+}
+
+
+/* ==========================================================================
+   2. Base: page defaults and visibility helper
+   ========================================================================== */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  background-color: var(--bg);
+  color: var(--text);
+  font-size: 14.5px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+.hidden {
+  display: none !important;
+}
+
+
+/* ==========================================================================
+   3. Page chrome: header, main container, footer
+   ========================================================================== */
+
+.app-header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+
+.header-inner {
+  max-width: 1220px;
+  margin: 0 auto;
+  padding: 13px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.header-brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.brand-logo {
+  height: 44px;
+  width: auto;
+  display: block;
+  flex-shrink: 0;
+}
+
+.brand-logo .g5-ink {
+  fill: var(--logo-ink);
+}
+
+.brand-logo .g5-mesh-fill {
+  fill: var(--logo-mesh);
+}
+
+.brand-logo .g5-mesh-stroke {
+  stroke: var(--logo-mesh);
+}
+
+.brand-logo .g5-title {
+  font-family: var(--font-sans);
+  font-size: 64px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+}
+
+.brand-logo .g5-sub {
+  font-family: var(--font-sans);
+  font-size: 21.5px;
+  font-weight: 500;
+  letter-spacing: 0.9px;
+}
+
+.header-divider {
+  width: 1px;
+  height: 30px;
+  background: var(--border);
+  flex-shrink: 0;
+}
+
+.header-title-group {
+  min-width: 0;
+}
+
+.header-brand h1 {
+  margin: 0;
+  font-size: 1.12rem;
+  font-weight: 700;
+  color: var(--text);
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+}
+
+.subtitle {
+  margin: 2px 0 0;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* Understated technical readout tag instead of a glowing pill badge */
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-alt);
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #1a7f37;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.container {
+  max-width: 1220px;
+  margin: 20px auto 40px;
+  padding: 0 24px;
+}
+
+.app-footer {
+  max-width: 1220px;
+  margin: 0 auto 32px;
+  padding: 16px 24px 0;
+  border-top: 1px solid var(--border-subtle);
+  text-align: center;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.app-footer p {
+  margin: 0;
+}
+
+
+/* ==========================================================================
+   4. Tab navigation (Primer UnderlineNav pattern)
+   ========================================================================== */
+
+.tab-bar {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+  border-bottom: 1px solid var(--border);
+}
+
+.tab-btn {
+  appearance: none;
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  padding: 9px 14px 10px;
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  cursor: pointer;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  transition: color 0.12s ease, background-color 0.12s ease, border-color 0.12s ease;
+}
+
+.tab-btn:hover {
+  color: var(--text);
+  background: rgba(15, 23, 42, 0.04);
+}
+
+.tab-btn:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+
+.tab-btn.active {
+  color: var(--text);
+  border-bottom-color: var(--primary);
+}
+
+.tab-panel {
+  display: none;
+}
+
+.tab-panel.active {
+  display: block;
+}
+
+
+/* ==========================================================================
+   5. Panels / Cards
+   ========================================================================== */
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px 20px;
+  margin-bottom: 16px;
+  box-shadow: var(--shadow);
+}
+
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.card h2 {
+  margin: 0;
+  font-size: 1.06rem;
+  font-weight: 700;
+  color: var(--text);
+  letter-spacing: -0.01em;
+}
+
+.card h3 {
+  margin: 0 0 12px;
+  font-size: 0.94rem;
+  font-weight: 650;
+  color: var(--text);
+  letter-spacing: -0.005em;
+}
+
+.card-desc {
+  margin: 3px 0 0;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  max-width: 78ch;
+}
+
+.card-desc code {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  padding: 1px 5px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border-subtle);
+  border-radius: 4px;
+  color: var(--text-secondary);
+}
+
+
+/* ==========================================================================
+   6. Alerts (error, warning, and info banners)
+   ========================================================================== */
+
+.alert {
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  margin-bottom: 14px;
+  font-size: 0.86rem;
+  font-weight: 500;
+  line-height: 1.45;
+  border: 1px solid transparent;
+}
+
+.alert-error {
+  background: var(--danger-bg);
+  color: var(--danger);
+  border-color: var(--danger-border);
+}
+
+.alert-warn {
+  background: var(--warn-bg);
+  color: var(--warn-text);
+  border-color: var(--warn-border);
+}
+
+.alert-info {
+  background: var(--info-bg);
+  color: var(--info-text);
+  border-color: var(--info-border);
+}
+
+/* Error placed right above the primary Calculate / Compare action bar */
+.action-error {
+  margin: 14px 0 0;
+}
+
+
+/* ==========================================================================
+   7. Buttons, toolbars, and segmented controls
+   ========================================================================== */
+
+.toolbar,
+.action-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.toolbar {
+  margin-bottom: 16px;
+}
+
+.action-bar {
+  margin-top: 16px;
+}
+
+.toolbar-examples {
+  margin-top: 8px;
+}
+
+/* Dropdown menu button for built-in examples (Row 2 below CSV actions) */
+.example-dropdown {
+  position: relative;
+  display: inline-flex;
+}
+
+.example-dropdown-toggle[aria-expanded="true"] {
+  background: var(--surface-hover);
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
+.example-caret {
+  display: inline-block;
+  font-size: 0.78em;
+  line-height: 1;
+  opacity: 0.8;
+  transition: transform 0.14s ease;
+}
+
+.example-dropdown-toggle[aria-expanded="true"] .example-caret {
+  transform: rotate(180deg);
+}
+
+.example-dropdown-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 15;
+  min-width: 170px;
+  padding: 4px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12), 0 2px 6px rgba(15, 23, 42, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+html[data-theme="dark"] .example-dropdown-menu {
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.48);
+}
+
+.example-dropdown-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 7px 10px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 500;
+  line-height: 1.25;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.1s ease, color 0.1s ease;
+}
+
+.example-dropdown-item:hover,
+.example-dropdown-item:focus-visible {
+  background: var(--surface-hover);
+  color: var(--text);
+  outline: none;
+}
+
+.example-dropdown-item:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--primary);
+}
+
+.example-dropdown-item.is-selected {
+  background: var(--primary-subtle);
+  color: var(--primary);
+  font-weight: 600;
+}
+
+.example-dropdown-item.is-selected:hover,
+.example-dropdown-item.is-selected:focus-visible {
+  background: var(--primary-soft);
+  color: var(--primary-hover);
+}
+
+.example-check {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--primary);
+  opacity: 0;
+  visibility: hidden;
+  flex-shrink: 0;
+}
+
+.example-dropdown-item.is-selected .example-check {
+  opacity: 1;
+  visibility: visible;
+}
+
+/* Collapsible CSV template & column guide directly below upload toolbars */
+.csv-guide {
+  margin: -6px 0 16px;
+  padding: 8px 12px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+
+.fl-tools ~ .csv-guide {
+  margin: 12px 0 0;
+}
+
+.csv-guide summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--text-secondary);
+  user-select: none;
+}
+
+.csv-guide summary:hover {
+  color: var(--primary);
+}
+
+.csv-guide summary code,
+.csv-guide-body code {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  padding: 1px 5px;
+  background: var(--surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 4px;
+  color: var(--text);
+}
+
+.csv-guide-body {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.csv-guide-note {
+  margin: 0 0 8px;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
+.csv-spec-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+  background: var(--surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 4px;
+}
+
+.csv-spec-table th,
+.csv-spec-table td {
+  padding: 6px 9px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.csv-spec-table tr:last-child td {
+  border-bottom: none;
+}
+
+.csv-spec-table th {
+  background: var(--surface-inset);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.csv-spec-table td:nth-child(2) {
+  white-space: nowrap;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 6px 13px;
+  border-radius: var(--radius-sm);
+  font-size: 0.86rem;
+  font-weight: 600;
+  line-height: 1.25;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease, box-shadow 0.12s ease;
+  font-family: inherit;
+  text-decoration: none;
+  user-select: none;
+}
+
+.btn:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Primary action: single restrained cobalt accent with Primer inner highlight */
+.btn-primary,
+.btn-download {
+  background: var(--primary);
+  color: #ffffff;
+  border-color: rgba(15, 23, 42, 0.14);
+  box-shadow: 0 1px 0 rgba(15, 23, 42, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+.btn-primary:hover:not(:disabled),
+.btn-download:hover:not(:disabled) {
+  background: var(--primary-hover);
+}
+
+/* Secondary action: crisp neutral control surface */
+.btn-secondary,
+.btn-accent-outline {
+  background: var(--surface);
+  color: var(--text-secondary);
+  border-color: var(--border);
+  box-shadow: 0 1px 0 rgba(15, 23, 42, 0.03);
+}
+
+.btn-secondary:hover:not(:disabled),
+.btn-accent-outline:hover:not(:disabled) {
+  background: var(--surface-hover);
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
+/* Header theme toggle button */
+.btn-theme {
+  min-height: 30px;
+  padding: 4px 11px;
+  font-size: 0.81rem;
+}
+
+html[data-theme="dark"] .tab-btn:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+/* Destructive / Quit action: quiet until hovered */
+.btn-danger-outline {
+  background: var(--surface);
+  color: var(--danger);
+  border-color: var(--border);
+  min-height: 30px;
+  padding: 4px 11px;
+  font-size: 0.81rem;
+}
+
+.btn-danger-outline:hover:not(:disabled) {
+  background: var(--danger);
+  color: #ffffff;
+  border-color: var(--danger);
+}
+
+.btn-row-remove {
+  background: transparent;
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 3px 9px;
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+}
+
+.btn-row-remove:hover {
+  background: var(--danger-bg);
+  color: var(--danger);
+  border-color: var(--danger-border);
+}
+
+/* Results view & export toolbar (replaces old pulsing green banner) */
+.download-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  flex-wrap: wrap;
+  margin: 0 0 16px;
+  padding: 12px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.download-bar-controls,
+.download-bar-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.download-bar > .field-hint {
+  flex: 1 1 100%;
+  margin: 2px 0 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+/* Segmented controls (Primer inset track + raised active segment, shared by Tabs 2 & 3) */
+.seg-toggle {
+  display: inline-flex;
+  padding: 3px;
+  gap: 2px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-inset);
+}
+
+.seg-toggle button {
+  border: none;
+  background: transparent;
+  border-radius: 4px;
+  padding: 6px 12px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  color: var(--text-muted);
+  transition: background-color 0.12s ease, color 0.12s ease, box-shadow 0.12s ease;
+}
+
+.seg-toggle button:hover:not(.active) {
+  color: var(--text);
+}
+
+.seg-toggle button.active {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08), 0 0 0 1px rgba(15, 23, 42, 0.08);
+}
+
+
+/* ==========================================================================
+   8. Form controls and labels
+   ========================================================================== */
+
+.form-grid {
+  display: grid;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.form-grid-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.form-grid-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.form-field label {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.form-field input,
+.form-field select,
+.form-field textarea {
+  width: 100%;
+  min-height: 34px;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 0.88rem;
+  font-family: inherit;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  background: var(--surface);
+  transition: border-color 0.12s ease, box-shadow 0.12s ease;
+}
+
+.form-field textarea {
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  resize: vertical;
+}
+
+.form-field input:focus,
+.form-field select:focus,
+.form-field textarea:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: var(--focus-ring);
+}
+
+.field-hint {
+  font-size: 0.77rem;
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
+
+/* ==========================================================================
+   9. Data tables (tabular numerals for clean decimal alignment)
+   ========================================================================== */
+
+.table-scroll {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  background: var(--surface);
+}
+
+.data-table th,
+.data-table td {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border-subtle);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.data-table thead th {
+  background: var(--surface-alt);
+  color: var(--text-secondary);
+  border-bottom: 1px solid var(--border);
+  font-weight: 600;
+  font-size: 0.79rem;
+}
+
+.data-table tbody tr:last-child td,
+.data-table tbody tr:last-child th {
+  border-bottom: none;
+}
+
+.data-table tbody tr:hover {
+  background: var(--surface-alt);
+}
+
+.editable-table input {
+  width: 100%;
+  min-width: 90px;
+  padding: 5px 8px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font-size: 0.86rem;
+  font-family: inherit;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  background: var(--surface);
+  transition: border-color 0.12s ease, box-shadow 0.12s ease;
+}
+
+.editable-table input:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px rgba(9, 105, 218, 0.16);
+}
+
+.col-action {
+  width: 86px;
+  text-align: center;
+}
+
+.stage-tag {
+  font-weight: 600;
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+
+
+/* ==========================================================================
+   10. Architectural KPI metric readout bar (no floating cards or top stripes)
+   ========================================================================== */
+
+.results-block {
+  margin-top: 4px;
+}
+
+.kpi-grid {
+  display: grid;
+  gap: 1px;
+  margin-bottom: 16px;
+  background: var(--border);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  box-shadow: var(--shadow);
+}
+
+.kpi-grid-6 {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+.kpi-card {
+  background: var(--surface);
+  padding: 13px 15px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 5px;
+  min-width: 0;
+}
+
+.kpi-card.kpi-highlight {
+  background: var(--primary-subtle);
+}
+
+.kpi-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  line-height: 1.3;
+}
+
+.kpi-card.kpi-highlight .kpi-label {
+  color: var(--primary-hover);
+}
+
+.kpi-value {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 1.22rem;
+  font-weight: 700;
+  color: var(--text);
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.kpi-card.kpi-highlight .kpi-value {
+  color: var(--primary);
+}
+
+
+/* ==========================================================================
+   11. Semantic rating badges (good / warn / poor / neutral)
+   ========================================================================== */
+
+.badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  border: 1px solid transparent;
+  line-height: 1.35;
+}
+
+.badge-good {
+  background: var(--good-bg);
+  color: var(--good-text);
+  border-color: var(--good-border);
+}
+
+.badge-warn {
+  background: var(--warn-bg);
+  color: var(--warn-text);
+  border-color: var(--warn-border);
+}
+
+.badge-poor {
+  background: var(--poor-bg);
+  color: var(--poor-text);
+  border-color: var(--poor-border);
+}
+
+.badge-neutral {
+  background: var(--neutral-bg);
+  color: var(--neutral-text);
+  border-color: var(--neutral-border);
+}
+
+
+/* ==========================================================================
+   12. Charts (static fallback & interactive container grid)
+   ========================================================================== */
+
+.charts-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.chart-card {
+  margin-bottom: 0;
+}
+
+.chart-img {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: #ffffff;
+}
+
+
+/* ==========================================================================
+   13. Sieve Analysis tab: report options, limits, powder balance, metadata
+   ========================================================================== */
+
+.bal-bar {
+  display: flex;
+  height: 26px;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  margin-bottom: 12px;
+  font-size: 0.77rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.bal-ok,
+.bal-lost {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  padding: 0 8px;
+}
+
+.bal-ok {
+  background: #1a7f37;
+}
+
+.bal-lost {
+  background: #cf222e;
+}
+
+.sieve-table-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-top: 10px;
+}
+
+/* Collapsible Report options button/panel positioned directly above Calculate sieve analysis */
+.report-options-box {
+  margin-top: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-alt);
+}
+
+.report-options-summary {
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 13px;
+  font-size: 0.87rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  user-select: none;
+  border-radius: var(--radius);
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.report-options-summary::-webkit-details-marker {
+  display: none;
+}
+
+.report-options-summary::before {
+  content: "\25B8";
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  transition: transform 0.15s ease;
+}
+
+.report-options-summary:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.report-options-box[open] > .report-options-summary {
+  color: var(--text);
+  border-bottom: 1px solid var(--border-subtle);
+  border-radius: var(--radius) var(--radius) 0 0;
+}
+
+.report-options-box[open] > .report-options-summary::before {
+  transform: rotate(90deg);
+  color: var(--primary);
+}
+
+.report-options-body {
+  padding: 13px 14px 14px;
+  background: var(--surface);
+  border-radius: 0 0 var(--radius) var(--radius);
+}
+
+.opt-details {
+  margin: 10px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.opt-details summary {
+  cursor: pointer;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  user-select: none;
+}
+
+.opt-details summary:hover {
+  color: var(--primary);
+}
+
+.opt-tag {
+  font-size: 0.7rem;
+  font-weight: 500;
+  color: var(--text-muted);
+  background: var(--neutral-bg);
+  border: 1px solid var(--border-subtle);
+  border-radius: 4px;
+  padding: 1px 6px;
+  margin-left: 6px;
+  vertical-align: middle;
+}
+
+.lim-grid {
+  display: grid;
+  gap: 7px;
+  margin: 10px 0 8px;
+  max-width: 520px;
+}
+
+.lim-row {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1fr;
+  gap: 8px;
+  align-items: center;
+  font-size: 0.84rem;
+  color: var(--text-secondary);
+}
+
+.lim-row input {
+  padding: 5px 8px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  background: var(--surface);
+}
+
+.lim-row input:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: var(--focus-ring);
+}
+
+.meta-pre {
+  margin: 0;
+  padding: 12px 14px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
+  font-size: 0.77rem;
+  line-height: 1.45;
+  color: var(--text-secondary);
+  white-space: pre-wrap;
+  overflow-x: auto;
+}
+
+
+/* ==========================================================================
+   14. Sieve Comparison tab: uploaded file tokens and per-batch sections
+   ========================================================================== */
+
+.cmp-list {
+  list-style: none;
+  margin: 0 0 14px;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.cmp-list:empty {
+  display: none;
+}
+
+.cmp-list li {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 3px 6px 3px 10px;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.cmp-list button {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  padding: 2px 5px;
+  border-radius: 3px;
+}
+
+.cmp-list button:hover {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.chart-actions {
+  margin-top: 10px;
+}
+
+.batch-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 24px 0 10px;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.batch-swatch {
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  border: 1px solid rgba(15, 23, 42, 0.15);
+  display: inline-block;
+}
+
+.batch-extra {
+  margin: -4px 0 12px;
+  font-size: 0.83rem;
+  color: var(--text-muted);
+}
+
+
+/* ==========================================================================
+   15. Flowability Calculations tab
+   ========================================================================== */
+
+.fl-tools {
+  margin-bottom: 0;
+}
+
+.fl-tools-error {
+  margin: 12px 0 0;
+}
+
+.fl-busy {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Narrow horizontal batch strip above Measurements & Results */
+.fl-batches-card {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  align-items: center;
+  padding: 10px 16px;
+  margin-bottom: 14px;
+}
+
+.fl-batches-card h3 {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+.fl-batches-card .fl-chips {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.fl-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.fl-batches-empty {
+  font-size: 0.81rem;
+  color: var(--text-muted);
+  padding: 2px 4px 2px 0;
+}
+
+.fl-chip {
+  display: inline-flex;
+  align-items: stretch;
+  min-height: 30px;
+  padding: 0;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+
+.fl-chip:hover:not(.active) {
+  background: var(--surface-hover);
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
+.fl-chip.active {
+  background: var(--primary-subtle);
+  border-color: var(--primary);
+  color: var(--primary-hover);
+}
+
+.fl-chip-select,
+.fl-chip-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px 4px 11px;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+}
+
+.fl-chip-select {
+  cursor: pointer;
+}
+
+.fl-chip-select:focus-visible,
+.fl-chip-rm:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+
+.fl-chip-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  border: 1px solid rgba(15, 23, 42, 0.22);
+}
+
+.fl-chip-rm {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 8px;
+  border: none;
+  border-left: 1px solid var(--border-subtle);
+  background: transparent;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 0.96rem;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.fl-chip.active .fl-chip-rm {
+  border-left-color: var(--primary-border);
+}
+
+.fl-chip-rm:hover {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.fl-chip .fl-n {
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.fl-chip.active .fl-n {
+  color: var(--primary);
+}
+
+.fl-chip-new {
+  min-height: 30px;
+  padding: 4px 11px;
+  border-radius: var(--radius-sm);
+  font-size: 0.82rem;
+}
+
+/* Consolidated pharmacopoeial source block */
+.fl-sources,
+.tab-sources {
+  margin: -2px 0 16px;
+  padding: 0 2px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.fl-sources p,
+.tab-sources p {
+  margin: 0;
+}
+
+.fl-split {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: flex-start;
+}
+
+.fl-meas {
+  flex: 3 1 330px;
+  min-width: 0;
+}
+
+.fl-result {
+  flex: 7 1 640px;
+  min-width: 0;
+}
+
+/* 3-way test/mode segmented selector (matches .seg-toggle inset track) */
+.fl-seg {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 3px;
+  gap: 2px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-inset);
+  margin: 12px 0;
+}
+
+.fl-seg button {
+  min-height: 34px;
+  padding: 4px 8px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  transition: background-color 0.12s ease, color 0.12s ease, box-shadow 0.12s ease;
+}
+
+.fl-seg button:hover:not(.active) {
+  color: var(--text);
+}
+
+.fl-seg button.active {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08), 0 0 0 1px rgba(15, 23, 42, 0.08);
+}
+
+/* Orifice test setup block */
+.fl-orifice {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+}
+
+.fl-orifice .fl-seg {
+  margin: 0;
+}
+
+.fl-orifice-title {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+/* Run table shares Measurements card width without horizontal scroll */
+.fl-runs {
+  table-layout: fixed;
+}
+
+.fl-runs th,
+.fl-runs td {
+  padding: 8px 7px;
+}
+
+.fl-runs thead th {
+  white-space: normal;
+  vertical-align: bottom;
+}
+
+.fl-runs th:first-child {
+  width: 42px;
+}
+
+.fl-runs input {
+  min-width: 0;
+}
+
+.fl-runs .fl-calc {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.83rem;
+  color: var(--text-secondary);
+}
+
+#fl-run-errors,
+#error-flowability-runs {
+  margin-top: 12px;
+  margin-bottom: 0;
+}
+
+.fl-k {
+  display: block;
+  font-size: 0.77rem;
+  font-weight: 500;
+  color: var(--text-muted);
+  margin: 6px 0 8px;
+}
+
+.fl-row {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.fl-lab {
+  flex: 0 0 150px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.fl-val {
+  flex: 0 0 168px;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.3;
+}
+
+.fl-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.fl-cls {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.fl-nosd {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+.fl-hdr {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+  font-size: 0.7rem;
+  font-weight: 500;
+  line-height: 1.25;
+  text-align: center;
+  color: var(--text-muted);
+}
+
+.fl-trk {
+  flex: 1;
+  position: relative;
+  min-width: 0;
+  height: 46px;
+}
+
+.fl-bands {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 4px;
+  height: 38px;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.fl-bands span {
+  display: block;
+}
+
+/* Ph. Eur. 2.9.36 7-band diverging scale (semantic colours preserved) */
+.fl-c0 {
+  background: #0b3c6f;
+}
+
+.fl-c1 {
+  background: #3f78b5;
+}
+
+.fl-c2 {
+  background: #a9c6e3;
+}
+
+.fl-c3 {
+  background: #f7f0c6;
+}
+
+html[data-theme="dark"] .fl-c3 {
+  background: #ece3b4;
+}
+
+.fl-c4 {
+  background: #f4a6b0;
+}
+
+.fl-c5 {
+  background: #d1495b;
+}
+
+.fl-c6 {
+  background: #7f1020;
+}
+
+.fl-sd {
+  position: absolute;
+  top: 13px;
+  height: 2px;
+  background: #0f172a;
+  box-shadow: 0 0 0 1px #ffffff;
+}
+
+.fl-cap {
+  position: absolute;
+  top: 8px;
+  height: 12px;
+  width: 2px;
+  margin-left: -1px;
+  background: #0f172a;
+  box-shadow: 0 0 0 1px #ffffff;
+}
+
+.fl-mark {
+  position: absolute;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: default;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.fl-mark i {
+  display: block;
+  box-sizing: border-box;
+  background: #ffffff;
+  border: 2px solid #0f172a;
+}
+
+.fl-mean {
+  z-index: 2;
+  top: 3px;
+  width: 22px;
+  height: 22px;
+  margin-left: -11px;
+}
+
+.fl-mean i {
+  width: 13px;
+  height: 13px;
+  transform: rotate(45deg);
+}
+
+.fl-dot {
+  top: 25px;
+  width: 16px;
+  height: 16px;
+  margin-left: -8px;
+}
+
+.fl-dot i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border-width: 1.5px;
+  box-shadow: 0 0 0 1px #ffffff;
+}
+
+.fl-mark:hover i,
+.fl-mark:focus-visible i {
+  background: #0f172a;
+}
+
+.fl-tip {
+  display: none;
+  position: absolute;
+  z-index: 5;
+  left: 50%;
+  padding: 3px 8px;
+  border-radius: 4px;
+  background: #0f172a;
+  color: #ffffff;
+  font: 600 11.5px/17px var(--font-mono);
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.2);
+}
+
+.fl-mean .fl-tip {
+  top: 44px;
+}
+
+.fl-dot .fl-tip {
+  top: 23px;
+}
+
+.fl-mark:hover .fl-tip,
+.fl-mark:focus .fl-tip {
+  display: block;
+}
+
+/* 4-metric architectural strip inside Flowability Results card */
+.fl-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--border);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  margin: 14px 0 16px;
+}
+
+.fl-stat {
+  background: var(--surface-alt);
+  padding: 10px 13px;
+}
+
+.fl-stat span {
+  display: block;
+}
+
+.fl-k2 {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.fl-sv {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 1.08rem;
+  font-weight: 700;
+  color: var(--text);
+  margin: 2px 0;
+}
+
+.fl-sw {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  border: 1px solid rgba(15, 23, 42, 0.28);
+  margin-right: 6px;
+  vertical-align: middle;
+}
+
+.fl-sel {
+  background: var(--primary-subtle);
+}
+
+.fl-sel th {
+  font-weight: 700;
+  color: var(--primary-hover);
+}
+
+
+/* ==========================================================================
+   16. Media: Experiment guide schematics, photos and videos
+   ========================================================================== */
+
+.media-card {
+  margin-top: 16px;
+  padding: 13px 20px;
+}
+
+.media-summary {
+  cursor: pointer;
+  font-weight: 650;
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  user-select: none;
+}
+
+.media-summary:hover {
+  color: var(--text);
+}
+
+.media-summary::-webkit-details-marker {
+  display: none;
+}
+
+.media-summary::before {
+  content: "\25B8";
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  transition: transform 0.15s ease;
+}
+
+.media-card[open] > .media-summary {
+  color: var(--text);
+}
+
+.media-card[open] > .media-summary::before {
+  transform: rotate(90deg);
+  color: var(--primary);
+}
+
+.media-body {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.media-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 14px;
+}
+
+.media-figure {
+  margin: 0;
+  padding: 10px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius);
+  background: var(--surface-alt);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.media-figure img,
+.media-figure video {
+  width: 100%;
+  height: auto;
+  max-height: 360px;
+  object-fit: contain;
+  border-radius: 4px;
+  background: #ffffff;
+}
+
+.media-empty {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+
+/* ==========================================================================
+   17. Quit overlay (shown after clean shutdown)
+   ========================================================================== */
+
+.quit-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 100;
+}
+
+.quit-modal {
+  background: var(--surface);
+  border-radius: 8px;
+  padding: 28px 32px;
+  max-width: 420px;
+  width: 100%;
+  text-align: center;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.22);
+  border: 1px solid var(--border);
+}
+
+.quit-icon {
+  width: 44px;
+  height: 44px;
+  margin: 0 auto 12px;
+  border-radius: 50%;
+  background: var(--good-bg);
+  color: var(--good-text);
+  border: 1px solid var(--good-border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.quit-modal h2 {
+  margin: 0 0 6px;
+  font-size: 1.1rem;
+  color: var(--text);
+}
+
+.quit-modal p {
+  margin: 6px 0;
+  font-size: 0.88rem;
+  color: var(--text-secondary);
+}
+
+.quit-sub {
+  font-size: 0.82rem !important;
+  color: var(--text-muted) !important;
+}
+
+
+/* ==========================================================================
+   17b. Startup loading overlay (shown while offline Plotly.js & tabs initialize)
+   ========================================================================== */
+
+.app-loading-overlay {
+  position: fixed;
+  inset: 0;
+  background: var(--bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 200;
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.26s ease, visibility 0.26s ease;
+}
+
+.app-loading-overlay.is-ready {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.app-loading-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--primary);
+  border-radius: 8px;
+  padding: 28px 32px 24px;
+  max-width: 420px;
+  width: 100%;
+  text-align: center;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.12);
+}
+
+.app-loading-emblem {
+  width: 88px;
+  height: 88px;
+  margin: 0 auto 14px;
+  border-radius: 18px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.app-loading-svg {
+  width: 68px;
+  height: 68px;
+  display: block;
+}
+
+.g5-load-fines {
+  animation: g5-sieve-fines 1.4s ease-in-out infinite;
+}
+
+.g5-load-granules {
+  animation: g5-sieve-granules 1.4s ease-in-out infinite;
+}
+
+@keyframes g5-sieve-fines {
+  0%, 100% {
+    opacity: 0.72;
+    transform: translateY(0);
+  }
+  50% {
+    opacity: 1;
+    transform: translateY(1.6px);
+  }
+}
+
+@keyframes g5-sieve-granules {
+  0%, 100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  50% {
+    opacity: 0.78;
+    transform: translateY(1.8px);
+  }
+}
+
+.app-loading-eyebrow {
+  margin: 0 0 4px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--primary);
+}
+
+.app-loading-title {
+  margin: 0 0 4px;
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--text);
+}
+
+.app-loading-sub {
+  margin: 0 0 18px;
+  font-size: 0.84rem;
+  color: var(--text-secondary);
+}
+
+.app-loading-track {
+  width: 100%;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--surface-inset);
+  border: 1px solid var(--border-subtle);
+  overflow: hidden;
+  margin: 0 0 11px;
+}
+
+.app-loading-bar {
+  height: 100%;
+  width: 24%;
+  border-radius: 999px;
+  background: var(--primary);
+  animation: g5-loader-fill 1.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  transition: width 0.18s ease;
+}
+
+.app-loading-bar.is-complete {
+  animation: none;
+  width: 100%;
+}
+
+@keyframes g5-loader-fill {
+  0% {
+    width: 14%;
+  }
+  55% {
+    width: 64%;
+  }
+  100% {
+    width: 84%;
+  }
+}
+
+.app-loading-status {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  min-height: 1.25em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-loading-overlay,
+  .app-loading-bar {
+    transition: none;
+  }
+
+  .g5-load-fines,
+  .g5-load-granules,
+  .app-loading-bar {
+    animation: none;
+  }
+
+  .app-loading-bar {
+    width: 75%;
+  }
+
+  .app-loading-bar.is-complete {
+    width: 100%;
+  }
+}
+
+
+
+/* ==========================================================================
+   18. Responsive breakpoints
+   ========================================================================== */
+
+@media (max-width: 1024px) {
+  .kpi-grid-6 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .charts-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .fl-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  .container,
+  .header-inner {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+
+  .brand-logo {
+    height: 36px;
+  }
+
+  .header-divider {
+    display: none;
+  }
+
+  .form-grid-2,
+  .form-grid-3 {
+    grid-template-columns: 1fr;
+  }
+
+  .kpi-grid-6 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .fl-row {
+    flex-wrap: wrap;
+  }
+
+  .fl-lab,
+  .fl-val {
+    flex: 1 1 140px;
+  }
+
+  .fl-trk {
+    flex: 1 1 100%;
+    order: 3;
+  }
+
+  .tab-btn {
+    padding: 8px 11px;
+    font-size: 0.84rem;
+  }
+}

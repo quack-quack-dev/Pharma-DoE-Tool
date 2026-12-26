@@ -1,0 +1,58 @@
+{
+ "balance": {
+  "exceeds_loss_limit": true,
+  "initial": 100.0,
+  "loss_pct": 41.9,
+  "lost": 41.9,
+  "recovery_pct": 58.1,
+  "retained": 58.1,
+  "retained_exceeds_initial": false
+ },
+ "limit_header": [
+  "Parameter",
+  "Value",
+  "Limit",
+  "Status"
+ ],
+ "limit_rows": [
+  [
+   "D50 [µm]",
+   "744.02",
+   "200 - 900",
+   "Within limits"
+  ],
+  [
+   "Relative span [-]",
+   "1.67",
+   "<= 1.5",
+   "Outside limits"
+  ],
+  [
+   "Recovery [%]",
+   "58.10",
+   ">= 95",
+   "Outside limits"
+  ],
+  [
+   "Carr index [%]",
+   "N/A",
+   "<= 15",
+   "No value"
+  ]
+ ],
+ "meta_lines": [
+  "Group 5 Powder Characterization Tool v1.3 | created <time>",
+  "Sample: PD01 | interpolation: linear | x_max: 2000 um | data hash: 06c994691e85",
+  "D10/D50/D90: 125.4 / 744.0 / 1370.6 um | relative span: 1.674 | retained mass: 58.10 g",
+  "Initial mass: 100.00 g | lost: 41.90 g | recovery: 58.1 % [>5% Ph. Eur. 2.9.38 loss warning]",
+  "Details: Formulation: PD01; Binder: PVP K30"
+ ],
+ "ok": true,
+ "overall": "Outside limits",
+ "zip": {
+  "cumulative_Q3.png": "<png>",
+  "density_q3.png": "<png>",
+  "metadata.txt": "Group 5 Powder Characterization Tool v1.3 | created <time>\nSample: PD01 | interpolation: linear | x_max: 2000 um | data hash: 06c994691e85\nD10/D50/D90: 125.4 / 744.0 / 1370.6 um | relative span: 1.674 | retained mass: 58.10 g\nInitial mass: 100.00 g | lost: 41.90 g | recovery: 58.1 % [>5% Ph. Eur. 2.9.38 loss warning]\nDetails: Formulation: PD01; Binder: PVP K30\n"
+ },
+ "zip_name": "sieve_plots_<time>.zip"
+}

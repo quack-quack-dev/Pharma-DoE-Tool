@@ -1,0 +1,275 @@
+{
+ "ok": true,
+ "reference": "dummy_batch_A",
+ "results": [
+  {
+   "delta_span_um": 0.0,
+   "diff": [],
+   "is_reference": true,
+   "key": "dummy_batch_A",
+   "max_abs": null,
+   "mode": "linear",
+   "ok": true,
+   "quantiles": [
+    {
+     "delta_rel_pct": 0.0,
+     "delta_um": 0.0,
+     "name": "D10",
+     "ref_value": 140.96,
+     "value": 140.96
+    },
+    {
+     "delta_rel_pct": 0.0,
+     "delta_um": 0.0,
+     "name": "D50",
+     "ref_value": 463.25,
+     "value": 463.25
+    },
+    {
+     "delta_rel_pct": 0.0,
+     "delta_um": 0.0,
+     "name": "D90",
+     "ref_value": 1195.555556,
+     "value": 1195.555556
+    }
+   ],
+   "span_um": 1054.595556
+  },
+  {
+   "delta_span_um": -262.1476389,
+   "diff": [
+    {
+     "assumed": false,
+     "basis": "both",
+     "dq3": 9.149797571,
+     "fallback": false,
+     "q3": 16.84210526,
+     "q3_ref": 7.692307692,
+     "x": 125.0
+    },
+    {
+     "assumed": false,
+     "basis": "both",
+     "dq3": 21.6772701,
+     "fallback": false,
+     "q3": 56.84210526,
+     "q3_ref": 35.16483516,
+     "x": 315.0
+    },
+    {
+     "assumed": false,
+     "basis": "both",
+     "dq3": 23.4123771,
+     "fallback": false,
+     "q3": 67.36842105,
+     "q3_ref": 43.95604396,
+     "x": 400.0
+    },
+    {
+     "assumed": false,
+     "basis": "both",
+     "dq3": 16.17119722,
+     "fallback": false,
+     "q3": 82.10526316,
+     "q3_ref": 65.93406593,
+     "x": 630.0
+    },
+    {
+     "assumed": false,
+     "basis": "both",
+     "dq3": 11.49797571,
+     "fallback": false,
+     "q3": 88.42105263,
+     "q3_ref": 76.92307692,
+     "x": 800.0
+    },
+    {
+     "assumed": false,
+     "basis": "both",
+     "dq3": 7.993059572,
+     "fallback": false,
+     "q3": 93.15789474,
+     "q3_ref": 85.16483516,
+     "x": 1000.0
+    },
+    {
+     "assumed": false,
+     "basis": "both",
+     "dq3": 2.313475998,
+     "fallback": false,
+     "q3": 97.36842105,
+     "q3_ref": 95.05494505,
+     "x": 1400.0
+    },
+    {
+     "assumed": false,
+     "basis": "both",
+     "dq3": 0.5957200694,
+     "fallback": false,
+     "q3": 98.94736842,
+     "q3_ref": 98.35164835,
+     "x": 1600.0
+    },
+    {
+     "assumed": true,
+     "basis": "assumed",
+     "dq3": 0.0,
+     "fallback": false,
+     "q3": 100.0,
+     "q3_ref": 100.0,
+     "x": 2000.0
+    }
+   ],
+   "is_reference": false,
+   "key": "dummy_batch_B",
+   "max_abs": {
+    "dq3": 23.4123771,
+    "x": 400.0
+   },
+   "mode": "linear",
+   "ok": true,
+   "quantiles": [
+    {
+     "delta_rel_pct": -47.34765182,
+     "delta_um": -66.74125,
+     "name": "D10",
+     "ref_value": 140.96,
+     "value": 74.21875
+    },
+    {
+     "delta_rel_pct": -39.01780896,
+     "delta_um": -180.75,
+     "name": "D50",
+     "ref_value": 463.25,
+     "value": 282.5
+    },
+    {
+     "delta_rel_pct": -27.50929368,
+     "delta_um": -328.8888889,
+     "name": "D90",
+     "ref_value": 1195.555556,
+     "value": 866.6666667
+    }
+   ],
+   "span_um": 792.4479167
+  },
+  {
+   "delta_span_um": -333.4082012,
+   "diff": [
+    {
+     "assumed": false,
+     "basis": "both",
+     "dq3": 10.55330634,
+     "fallback": false,
+     "q3": 18.24561404,
+     "q3_ref": 7.692307692,
+     "x": 125.0
+    },
+    {
+     "assumed": false,
+     "basis": "both",
+     "dq3": 24.65972624,
+     "fallback": false,
+     "q3": 59.8245614,
+     "q3_ref": 35.16483516,
+     "x": 315.0
+    },
+    {
+     "assumed": false,
+     "basis": "both",
+     "dq3": 26.39483324,
+     "fallback": false,
+     "q3": 70.35087719,
+     "q3_ref": 43.95604396,
+     "x": 400.0
+    },
+    {
+     "assumed": false,
+     "basis": "both",
+     "dq3": 18.62733757,
+     "fallback": false,
+     "q3": 84.56140351,
+     "q3_ref": 65.93406593,
+     "x": 630.0
+    },
+    {
+     "assumed": false,
+     "basis": "both",
+     "dq3": 13.42780027,
+     "fallback": false,
+     "q3": 90.35087719,
+     "q3_ref": 76.92307692,
+     "x": 800.0
+    },
+    {
+     "assumed": false,
+     "basis": "both",
+     "dq3": 9.396568344,
+     "fallback": false,
+     "q3": 94.56140351,
+     "q3_ref": 85.16483516,
+     "x": 1000.0
+    },
+    {
+     "assumed": false,
+     "basis": "both",
+     "dq3": 3.015230384,
+     "fallback": false,
+     "q3": 98.07017544,
+     "q3_ref": 95.05494505,
+     "x": 1400.0
+    },
+    {
+     "assumed": false,
+     "basis": "both",
+     "dq3": 0.9465972624,
+     "fallback": false,
+     "q3": 99.29824561,
+     "q3_ref": 98.35164835,
+     "x": 1600.0
+    },
+    {
+     "assumed": true,
+     "basis": "assumed",
+     "dq3": 0.0,
+     "fallback": false,
+     "q3": 100.0,
+     "q3_ref": 100.0,
+     "x": 2000.0
+    }
+   ],
+   "is_reference": false,
+   "key": "dummy_batch_C",
+   "max_abs": {
+    "dq3": 26.39483324,
+    "x": 400.0
+   },
+   "mode": "linear",
+   "ok": true,
+   "quantiles": [
+    {
+     "delta_rel_pct": -51.39783245,
+     "delta_um": -72.45038462,
+     "name": "D10",
+     "ref_value": 140.96,
+     "value": 68.50961538
+    },
+    {
+     "delta_rel_pct": -41.6933653,
+     "delta_um": -193.1445148,
+     "name": "D50",
+     "ref_value": 463.25,
+     "value": 270.1054852
+    },
+    {
+     "delta_rel_pct": -33.94727949,
+     "delta_um": -405.8585859,
+     "name": "D90",
+     "ref_value": 1195.555556,
+     "value": 789.6969697
+    }
+   ],
+   "span_um": 721.1873543
+  }
+ ]
+}

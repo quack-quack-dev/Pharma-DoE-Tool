@@ -1,0 +1,462 @@
+name: Build Offline Executables (Windows & macOS)
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - LEO-prototype-merge
+      - Leo-DOE
+      - KIIA-refactor-cleanup
+      - BAO-ui-polish
+      - BAO-team-feedback
+      - main
+    tags:
+      - "v*"
+  pull_request:
+    branches:
+      - main
+      - Leo-DOE
+      - KIIA-refactor-cleanup
+      - BAO-ui-polish
+      - BAO-team-feedback
+
+permissions:
+  contents: read
+
+jobs:
+  build-executables:
+    name: Build & Verify (${{ matrix.platform_name }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    env:
+      PYTHONUTF8: "1"
+      PYTHONIOENCODING: "utf-8"
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            platform_name: Windows
+            bundle_name: Group_5_tool.exe
+            artifact_name: Group_5_tool-Windows-exe
+          - os: macos-latest
+            platform_name: macOS
+            bundle_name: Group_5_tool.app
+            artifact_name: Group_5_tool-macOS-app
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install scientific dependencies & PyInstaller
+        shell: bash
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install numpy pandas matplotlib pyinstaller
+
+      - name: Syntax check of the Python and JavaScript files
+        shell: bash
+        run: |
+          python -m compileall -q Group_5_tool.py powder_tool
+          node --check web/app.js
+          node --check web/doe.js
+          for script in web/graphs/*.js; do node --check "$script"; done
+
+      - name: Run the test suite
+        shell: bash
+        run: |
+          python -m pip install -r requirements-dev.txt
+          python -m pytest -q
+
+      - name: Build standalone offline executable / macOS .app with PyInstaller
+        shell: bash
+        run: |
+          python - <<'PY'
+          import os
+          import pathlib
+          import plistlib
+          import struct
+          import subprocess
+          import sys
+
+          # Folders the executable needs at run time: pictures, the web page, Plotly.js and sample/template CSVs
+          data_folders = ["media", "web", "vendor", "sample_data"]
+          add_data_args = []
+          for folder in data_folders:
+              add_data_args += ["--add-data", f"{folder}{os.pathsep}{folder}"]
+
+          common_module_args = [
+              *add_data_args,
+              "--hidden-import",
+              "matplotlib.backends.backend_agg",
+              "--exclude-module",
+              "tkinter",
+              "--exclude-module",
+              "_tkinter",
+              "--exclude-module",
+              "PyQt5",
+              "--exclude-module",
+              "PyQt6",
+              "--exclude-module",
+              "PySide2",
+              "--exclude-module",
+              "PySide6",
+              "--exclude-module",
+              "wx",
+              "--exclude-module",
+              "IPython",
+              "--exclude-module",
+              "pytest",
+              "--exclude-module",
+              "scipy",
+          ]
+
+          is_macos = sys.platform == "darwin"
+          if is_macos:
+              icon_path = pathlib.Path(".github/icons/Group_5_tool.icns")
+              assert icon_path.is_file(), f"Missing macOS icon: {icon_path}"
+              cmd = [
+                  sys.executable,
+                  "-m",
+                  "PyInstaller",
+                  "--noconfirm",
+                  "--clean",
+                  "--name",
+                  "Group_5_tool",
+                  "--onedir",
+                  "--windowed",
+                  "--icon",
+                  str(icon_path),
+                  "--osx-bundle-identifier",
+                  "de.hhu.group5.powder-tool",
+                  *common_module_args,
+                  "Group_5_tool.py",
+              ]
+              print("Executing:", " ".join(cmd))
+              subprocess.run(cmd, check=True)
+
+              plist_path = pathlib.Path("dist/Group_5_tool.app/Contents/Info.plist")
+              assert plist_path.is_file(), f"Missing Info.plist: {plist_path}"
+              with plist_path.open("rb") as fh:
+                  info = plistlib.load(fh)
+              info["CFBundleDisplayName"] = "Group 5 Powder Tool"
+              info["CFBundleName"] = "Group 5 Powder Tool"
+              info["CFBundleShortVersionString"] = "1.3.0"
+              info["NSHighResolutionCapable"] = True
+              # Browser-UI server app without a native Cocoa window: prevents Dock bounce timeout
+              info["LSUIElement"] = True
+              with plist_path.open("wb") as fh:
+                  plistlib.dump(info, fh)
+          else:
+              icon_path = pathlib.Path(".github/icons/Group_5_tool.ico")
+              splash_path = pathlib.Path(".github/icons/Group_5_splash.png")
+              assert icon_path.is_file(), f"Missing Windows icon: {icon_path}"
+              assert splash_path.is_file(), f"Missing Windows splash image: {splash_path}"
+
+              makespec_cmd = [
+                  sys.executable,
+                  "-m",
+                  "PyInstaller.utils.cliutils.makespec",
+                  "--name",
+                  "Group_5_tool",
+                  "--onefile",
+                  "--windowed",
+                  "--icon",
+                  str(icon_path),
+                  "--splash",
+                  str(splash_path),
+                  "--splash-center",
+                  "active",
+                  *common_module_args,
+                  "Group_5_tool.py",
+              ]
+              print("Generating spec:", " ".join(makespec_cmd))
+              subprocess.run(makespec_cmd, check=True)
+
+              spec_path = pathlib.Path("Group_5_tool.spec")
+              spec_text = spec_path.read_text(encoding="utf-8")
+              target_snippet = "    text_pos=None,\n    text_size=12,"
+              assert target_snippet in spec_text, f"Expected splash text placeholder in {spec_path}"
+              spec_text = spec_text.replace(
+                  target_snippet,
+                  "    text_pos=(46, 267),\n"
+                  "    text_size=-13,\n"
+                  "    text_color='#475569',\n"
+                  "    text_default='Starting offline scientific runtime...',",
+                  1,
+              )
+              spec_path.write_text(spec_text, encoding="utf-8")
+
+              build_cmd = [
+                  sys.executable,
+                  "-m",
+                  "PyInstaller",
+                  "--noconfirm",
+                  "--clean",
+                  str(spec_path),
+              ]
+              print("Executing:", " ".join(build_cmd))
+              subprocess.run(build_cmd, check=True)
+
+              # Verify Windows PE header uses IMAGE_SUBSYSTEM_WINDOWS_GUI (2) so no terminal opens
+              exe_bytes = pathlib.Path("dist/Group_5_tool.exe").read_bytes()[:2048]
+              pe_offset = struct.unpack_from("<I", exe_bytes, 0x3C)[0]
+              assert exe_bytes[pe_offset:pe_offset + 4] == b"PE\x00\x00"
+              subsystem = struct.unpack_from("<H", exe_bytes, pe_offset + 24 + 68)[0]
+              assert subsystem == 2, f"Expected Windows GUI subsystem (2), got {subsystem}"
+          PY
+
+      - name: Verify macOS .app bundle, icon & code signature
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          test -d dist/Group_5_tool.app
+          chmod 755 dist/Group_5_tool.app/Contents/MacOS/Group_5_tool
+          codesign --force --deep --sign - dist/Group_5_tool.app
+          codesign --verify --deep --strict --verbose=2 dist/Group_5_tool.app
+          file dist/Group_5_tool.app/Contents/MacOS/Group_5_tool
+          ls -lh dist/Group_5_tool.app/Contents/Resources/
+
+      - name: Smoke-test compiled binary in isolated offline folder
+        shell: bash
+        env:
+          BUNDLE_NAME: ${{ matrix.bundle_name }}
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          import pathlib
+          import queue
+          import re
+          import shutil
+          import subprocess
+          import tempfile
+          import threading
+          import time
+          import urllib.request
+
+          bundle_name = os.environ["BUNDLE_NAME"]
+          built_target = pathlib.Path("dist") / bundle_name
+          assert built_target.exists(), f"Missing built target: {built_target}"
+
+          def http_get(url: str) -> tuple[int, bytes]:
+              with urllib.request.urlopen(url, timeout=15) as resp:
+                  return resp.status, resp.read()
+
+          def http_post_json(url: str, payload: dict) -> tuple[int, dict]:
+              body = json.dumps(payload).encode("utf-8")
+              req = urllib.request.Request(
+                  url,
+                  data=body,
+                  headers={"Content-Type": "application/json"},
+                  method="POST",
+              )
+              with urllib.request.urlopen(req, timeout=20) as resp:
+                  return resp.status, json.loads(resp.read().decode("utf-8"))
+
+          with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as isolated:
+              iso_dir = pathlib.Path(isolated)
+              iso_target = iso_dir / bundle_name
+              if built_target.is_dir():
+                  shutil.copytree(built_target, iso_target, symlinks=True)
+                  icns_files = list((iso_target / "Contents" / "Resources").glob("*.icns"))
+                  assert icns_files, "Expected bundled .icns icon inside Group_5_tool.app/Contents/Resources"
+                  iso_bin = iso_target / "Contents" / "MacOS" / "Group_5_tool"
+                  iso_bin.chmod(0o755)
+              else:
+                  shutil.copy2(built_target, iso_target)
+                  iso_bin = iso_target
+                  if os.name != "nt":
+                      iso_bin.chmod(0o755)
+
+              url_file = iso_dir / "server_url.txt"
+              env = os.environ.copy()
+              env["PYTHONUNBUFFERED"] = "1"
+              # Suppress Tk splash window on headless CI runners while exercising full server runtime
+              env["PYINSTALLER_SUPPRESS_SPLASH_SCREEN"] = "1"
+              proc = subprocess.Popen(
+                  [str(iso_bin), "--no-browser", "--url-file", str(url_file)],
+                  cwd=str(iso_dir),
+                  stdout=subprocess.PIPE,
+                  stderr=subprocess.STDOUT,
+                  text=True,
+                  encoding="utf-8",
+                  errors="replace",
+                  env=env,
+              )
+
+              try:
+                  line_queue: queue.Queue[str] = queue.Queue()
+
+                  def _reader() -> None:
+                      assert proc.stdout is not None
+                      for line in proc.stdout:
+                          line_queue.put(line)
+
+                  threading.Thread(target=_reader, daemon=True).start()
+
+                  base_url = None
+                  captured_lines: list[str] = []
+                  deadline = time.monotonic() + 60.0
+                  while time.monotonic() < deadline:
+                      if url_file.is_file():
+                          url_text = url_file.read_text(encoding="utf-8", errors="replace").strip()
+                          url_match = re.search(r"(http://127\.0\.0\.1:\d+)", url_text)
+                          if url_match:
+                              base_url = url_match.group(1)
+                              break
+                      if proc.poll() is not None and line_queue.empty():
+                          break
+                      try:
+                          line = line_queue.get(timeout=0.25)
+                      except queue.Empty:
+                          continue
+                      captured_lines.append(line.rstrip())
+                      match = re.search(r"(http://127\.0\.0\.1:\d+)/", line)
+                      if match:
+                          base_url = match.group(1)
+                          break
+
+                  assert base_url is not None, (
+                      f"Executable did not start HTTP server within timeout. Output:\n"
+                      + "\n".join(captured_lines)
+                  )
+                  print(f"Standalone binary listening at {base_url}")
+
+                  # 1. Main UI, loading overlay, branding SVGs, scripts, styles and bundled Plotly.js load offline
+                  status, html_bytes = http_get(f"{base_url}/")
+                  assert status == 200
+                  assert b"Powder Characterization Tool" in html_bytes
+                  assert b'id="app-loading-overlay"' in html_bytes
+                  for asset_path in ("/favicon.svg", "/logo.svg", "/style.css", "/app.js", "/doe.js", "/doe.css", "/graphs.css", "/vendor/plotly.min.js"):
+                      asset_status, asset_bytes = http_get(f"{base_url}{asset_path}")
+                      assert asset_status == 200 and len(asset_bytes) > 1000, asset_path
+
+                  # 2. Bundled sys._MEIPASS/media SVGs work with ZERO external media/ folder
+                  status, media_bytes = http_get(f"{base_url}/api/media")
+                  assert status == 200
+                  media_payload = json.loads(media_bytes.decode("utf-8"))
+                  assert media_payload["ok"] is True
+                  assert media_payload["media_dir_exists"] is True
+                  assert len(media_payload["all_files"]) == 4, media_payload
+
+                  status, svg_bytes = http_get(f"{base_url}/media/sieve_analysis.svg")
+                  assert status == 200
+                  assert b"<svg" in svg_bytes
+
+                  # 3. Scientific calculation + all sample_data sets + CSV templates inside frozen binary
+                  _, sample_data = http_post_json(f"{base_url}/api/sample", {"sample": "sieve_pd01"})
+                  assert sample_data["ok"] is True
+                  _, ref_sample = http_post_json(f"{base_url}/api/sample", {"sample": "sieve_reference"})
+                  assert ref_sample["ok"] is True
+                  _, flow_sample = http_post_json(f"{base_url}/api/sample", {"sample": "flowability_batch"})
+                  assert flow_sample["ok"] is True
+
+                  for tpl_key in ("sieve", "compare", "flowability"):
+                      _, tpl_res = http_post_json(f"{base_url}/api/template", {"template": tpl_key})
+                      assert tpl_res["ok"] is True and len(tpl_res["csv_text"]) > 50, tpl_key
+
+                  _, sieve_res = http_post_json(
+                      f"{base_url}/api/sieve",
+                      {"rows": sample_data["rows"], "x_max_um": 2000, "interp_mode": "linear"},
+                  )
+                  assert sieve_res["ok"] is True
+                  assert len(sieve_res["charts"]) == 2
+
+                  _, cmp_res = http_post_json(
+                      f"{base_url}/api/compare",
+                      {
+                          "files": [
+                              {"name": "PD01_sample.csv", "text": sample_data["csv_text"]},
+                              {"name": "Reference_sample.csv", "text": ref_sample["csv_text"]},
+                          ],
+                          "x_max_um": 2000,
+                          "interp_mode": "linear",
+                      },
+                  )
+                  assert cmp_res["ok"] is True
+
+                  _, flow_imp = http_post_json(f"{base_url}/api/flowability_import", {"text": flow_sample["csv_text"]})
+                  assert flow_imp["ok"] is True
+                  _, flow_res = http_post_json(f"{base_url}/api/flowability", {"batches": flow_imp["batches"]})
+                  assert flow_res["ok"] is True
+
+                  _, report_res = http_post_json(
+                      f"{base_url}/api/sieve_report",
+                      {"rows": sample_data["rows"], "x_max_um": 2000, "initial_mass": 65.5},
+                  )
+                  assert report_res["ok"] is True
+                  assert len(report_res["zip"]) > 1000
+
+                  # 4. Optional external media/ drop-in folder beside executable works dynamically
+                  ext_media = iso_dir / "media"
+                  ext_media.mkdir()
+                  (ext_media / "sieve_extra_test.svg").write_text("<svg>external</svg>", encoding="utf-8")
+                  _, media_bytes_after = http_get(f"{base_url}/api/media")
+                  media_after = json.loads(media_bytes_after.decode("utf-8"))
+                  assert len(media_after["all_files"]) == 5
+                  status_ext, ext_svg = http_get(f"{base_url}/media/sieve_extra_test.svg")
+                  assert status_ext == 200
+                  assert b"external" in ext_svg
+
+                  # 5. Clean shutdown via /api/quit
+                  _, quit_res = http_post_json(f"{base_url}/api/quit", {})
+                  assert quit_res["ok"] is True
+                  rc = proc.wait(timeout=15)
+                  assert rc == 0, f"Expected exit code 0 after /api/quit, got {rc}"
+                  if os.name == "nt":
+                      time.sleep(0.5)
+                  print("All standalone binary smoke tests passed!")
+              finally:
+                  if proc.poll() is None:
+                      proc.kill()
+                      proc.wait(timeout=5)
+          PY
+
+      - name: Stage Windows artifact
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          mkdir -p release_out
+          cp dist/Group_5_tool.exe release_out/Group_5_tool.exe
+          ls -lh release_out/
+
+      - name: Stage macOS .app artifact (preserving bundle symlinks, icon & +x permissions via ditto)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          mkdir -p release_out
+          ditto -c -k --sequesterRsrc --keepParent dist/Group_5_tool.app release_out/Group_5_tool-macOS-app.zip
+          unzip -l release_out/Group_5_tool-macOS-app.zip | head -n 15
+          cat > release_out/README_macOS.txt <<'EOF'
+          Group 5 — Powder Characterization Tool (macOS Standalone Offline Application)
+          ============================================================================
+          1. Double-click `Group_5_tool-macOS-app.zip` to extract `Group_5_tool.app`
+             (this inner archive preserves macOS `.app` bundle symlinks, app icons,
+             executable `+x` permissions, and ad-hoc code signatures).
+          2. Double-click `Group_5_tool.app` in Finder (or move it to `/Applications`)
+             to start the local offline server and open the tool in your browser.
+          3. Note (first launch of downloaded unsigned macOS apps):
+             If macOS Gatekeeper blocks the first launch, right-click `Group_5_tool.app` ->
+             click "Open", or run once in Terminal:
+                 xattr -cr Group_5_tool.app
+                 open Group_5_tool.app
+          4. To stop the server when finished, click "Quit server" in the top-right
+             corner of the web interface.
+          5. Optional: place a `media/` folder beside `Group_5_tool.app` to add custom
+             experiment photos or videos (default SVG schematics are already bundled).
+          EOF
+          ls -lh release_out/
+
+      - name: Upload standalone executable artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact_name }}
+          path: release_out/*
+          if-no-files-found: error
+          retention-days: 90
