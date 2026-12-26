@@ -19,7 +19,6 @@
     button { background-color: transparent; background-image: none; }
     img, svg { display: block; max-width: 100%; }
     table { text-indent: 0; border-color: inherit; border-collapse: collapse; }
-    details > summary::-webkit-details-marker { display: none; }
 
     .flex { display: flex; }
     .inline-flex { display: inline-flex; }
@@ -31,14 +30,12 @@
     .shrink-0 { flex-shrink: 0; }
     .items-start { align-items: flex-start; }
     .items-center { align-items: center; }
-    .items-end { align-items: flex-end; }
     .items-baseline { align-items: baseline; }
     .justify-between { justify-content: space-between; }
 
     .grid-cols-1 { grid-template-columns: repeat(1, minmax(0, 1fr)); }
     .grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .grid-cols-7 { grid-template-columns: repeat(7, minmax(0, 1fr)); }
-    .col-span-3 { grid-column: span 3 / span 3; }
 
     .gap-1 { gap: 0.25rem; }
     .gap-1\.5 { gap: 0.375rem; }
@@ -58,7 +55,6 @@
     .space-y-4 > :not([hidden]) ~ :not([hidden]) { margin-top: 1rem; }
     .space-y-5 > :not([hidden]) ~ :not([hidden]) { margin-top: 1.25rem; }
     .space-y-6 > :not([hidden]) ~ :not([hidden]) { margin-top: 1.5rem; }
-    .space-y-7 > :not([hidden]) ~ :not([hidden]) { margin-top: 1.75rem; }
     .space-y-8 > :not([hidden]) ~ :not([hidden]) { margin-top: 2rem; }
     .space-y-20 > :not([hidden]) ~ :not([hidden]) { margin-top: 5rem; }
 
@@ -72,21 +68,16 @@
     .top-\[49px\] { top: 49px; }
     .z-40 { z-index: 40; }
 
-    .w-14 { width: 3.5rem; }
     .w-full { width: 100%; }
     .min-w-0 { min-width: 0px; }
-    .min-w-\[360px\] { min-width: 360px; }
+    .min-w-\[340px\] { min-width: 340px; }
     .min-w-\[440px\] { min-width: 440px; }
-    .min-w-\[460px\] { min-width: 460px; }
-    .max-w-\[24ch\] { max-width: 24ch; }
     .max-w-\[26ch\] { max-width: 26ch; }
-    .max-w-\[1380px\] { max-width: 1380px; }
     .max-w-\[1400px\] { max-width: 1400px; }
     .h-9 { height: 2.25rem; }
     .h-auto { height: auto; }
     .h-full { height: 100%; }
     .h-\[calc\(100vh-49px\)\] { height: calc(100vh - 49px); }
-    .max-h-\[540px\] { max-height: 540px; }
 
     .mx-auto { margin-left: auto; margin-right: auto; }
     .mx-1\.5 { margin-left: 0.375rem; margin-right: 0.375rem; }
@@ -95,8 +86,6 @@
     .mt-1\.5 { margin-top: 0.375rem; }
     .mt-2 { margin-top: 0.5rem; }
     .mt-3 { margin-top: 0.75rem; }
-    .mb-1 { margin-bottom: 0.25rem; }
-    .mb-1\.5 { margin-bottom: 0.375rem; }
 
     .p-2 { padding: 0.5rem; }
     .p-2\.5 { padding: 0.625rem; }
@@ -105,22 +94,17 @@
     .p-4 { padding: 1rem; }
     .p-5 { padding: 1.25rem; }
     .p-6 { padding: 1.5rem; }
-    .px-1 { padding-left: 0.25rem; padding-right: 0.25rem; }
-    .px-1\.5 { padding-left: 0.375rem; padding-right: 0.375rem; }
     .px-2 { padding-left: 0.5rem; padding-right: 0.5rem; }
     .px-3 { padding-left: 0.75rem; padding-right: 0.75rem; }
-    .px-3\.5 { padding-left: 0.875rem; padding-right: 0.875rem; }
     .px-4 { padding-left: 1rem; padding-right: 1rem; }
     .px-5 { padding-left: 1.25rem; padding-right: 1.25rem; }
     .px-6 { padding-left: 1.5rem; padding-right: 1.5rem; }
-    .py-1 { padding-top: 0.25rem; padding-bottom: 0.25rem; }
     .py-1\.5 { padding-top: 0.375rem; padding-bottom: 0.375rem; }
+    .py-2 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
     .py-2\.5 { padding-top: 0.625rem; padding-bottom: 0.625rem; }
     .py-3 { padding-top: 0.75rem; padding-bottom: 0.75rem; }
-    .py-3\.5 { padding-top: 0.875rem; padding-bottom: 0.875rem; }
     .py-8 { padding-top: 2rem; padding-bottom: 2rem; }
     .py-10 { padding-top: 2.5rem; padding-bottom: 2.5rem; }
-    .pt-1 { padding-top: 0.25rem; }
     .pt-2 { padding-top: 0.5rem; }
     .pt-3 { padding-top: 0.75rem; }
     .pt-4 { padding-top: 1rem; }
@@ -130,7 +114,6 @@
     .pb-16 { padding-bottom: 4rem; }
     .pl-5 { padding-left: 1.25rem; }
     .pl-6 { padding-left: 1.5rem; }
-    .pr-1 { padding-right: 0.25rem; }
 
     .text-xs { font-size: 0.75rem; line-height: 1rem; }
     .text-sm { font-size: 0.875rem; line-height: 1.25rem; }
@@ -140,8 +123,8 @@
     .text-2xl { font-size: 1.5rem; line-height: 2rem; }
     .text-3xl { font-size: 1.875rem; line-height: 2.25rem; }
     .text-left { text-align: left; }
+    .text-right { text-align: right; }
     .text-center { text-align: center; }
-    .font-normal { font-weight: 400; }
     .font-semibold { font-weight: 600; }
     .font-bold { font-weight: 700; }
     .italic { font-style: italic; }
@@ -154,9 +137,7 @@
     .leading-relaxed { line-height: 1.625; }
     .leading-\[1\.18\] { line-height: 1.18; }
     .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .break-all { word-break: break-all; }
 
-    .list-none { list-style-type: none; }
     .list-disc { list-style-type: disc; }
     .list-decimal { list-style-type: decimal; }
 
@@ -170,15 +151,9 @@
     .overflow-x-auto { overflow-x: auto; }
     .overflow-y-auto { overflow-y: auto; }
     .scroll-mt-20 { scroll-margin-top: 5rem; }
-    .cursor-pointer { cursor: pointer; }
-    .transition-colors { transition-property: color, background-color, border-color; transition-duration: 150ms; }
     .hover\:underline:hover { text-decoration: underline; }
 
     @media (min-width: 640px) {
-      .sm\:flex-row { flex-direction: row; }
-      .sm\:items-center { align-items: center; }
-      .sm\:grid-cols-6 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-      .sm\:w-56 { width: 14rem; }
       .sm\:p-5 { padding: 1.25rem; }
       .sm\:p-6 { padding: 1.5rem; }
       .sm\:px-6 { padding-left: 1.5rem; padding-right: 1.5rem; }
@@ -190,7 +165,6 @@
     }
     @media (min-width: 768px) {
       .md\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .md\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     }
     @media (min-width: 1024px) {
       .lg\:hidden { display: none; }
@@ -198,13 +172,7 @@
       .lg\:flex-col { flex-direction: column; }
       .lg\:grid { display: grid; }
       .lg\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .lg\:grid-cols-\[0\.9fr_1\.1fr\] { grid-template-columns: 0.9fr 1.1fr; }
-      .lg\:grid-cols-\[1\.05fr_0\.95fr\] { grid-template-columns: 1.05fr 0.95fr; }
-      .lg\:grid-cols-\[248px_minmax\(0\,1fr\)\] { grid-template-columns: 248px minmax(0, 1fr); }
       .lg\:grid-cols-\[256px_minmax\(0\,1fr\)\] { grid-template-columns: 256px minmax(0, 1fr); }
-      .lg\:grid-cols-\[300px_minmax\(0\,1fr\)\] { grid-template-columns: 300px minmax(0, 1fr); }
-      .lg\:sticky { position: sticky; }
-      .lg\:top-\[72px\] { top: 72px; }
       .lg\:px-16 { padding-left: 4rem; padding-right: 4rem; }
     }
 
@@ -306,7 +274,7 @@
       font-variant-numeric: tabular-nums;
     }
     .num { font-variant-numeric: tabular-nums; }
-    .measure { max-width: 65ch; }
+    .measure { max-width: 66ch; }
     .hairline-top { border-top: 1px solid var(--hairline); }
     .hairline-bottom { border-bottom: 1px solid var(--hairline); }
     .soft-rule { border-top: 1px solid var(--hairline-soft); }
@@ -320,12 +288,6 @@
       color: var(--code-ink);
       white-space: nowrap;
     }
-    .term {
-      border-bottom: 1.5px dotted var(--accent);
-      cursor: pointer;
-      padding-bottom: 1px;
-    }
-    .term:hover { background: var(--accent-soft); }
 
     /* Tufte book-style margin notes */
     .book-row {
@@ -335,7 +297,7 @@
     }
     @media (min-width: 1180px) {
       .book-row {
-        grid-template-columns: minmax(0, 65ch) minmax(215px, 270px);
+        grid-template-columns: minmax(0, 66ch) minmax(215px, 270px);
         gap: 2.75rem;
         align-items: start;
       }
@@ -366,39 +328,49 @@
       font-size: 0.96em;
     }
 
-    /* Round 3 Progressive Disclosure ("Under the Hood") */
-    .round3-drawer {
+    /* Always-visible Round 3 ("Under the Hood in Code") block — zero clicks */
+    .round3-box {
       border: 1px solid var(--hairline);
-      background: var(--surface-bg);
+      background: var(--card-bg);
       border-radius: 8px;
       overflow: hidden;
     }
-    .round3-drawer > summary {
-      cursor: pointer;
-      list-style: none;
-      padding: 0.85rem 1.1rem;
+    .round3-head {
+      padding: 0.72rem 1.1rem;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       font-size: 13.5px;
       font-weight: 600;
       color: var(--accent);
+      background: var(--accent-soft);
+      border-bottom: 1px solid var(--hairline);
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 0.75rem;
-      user-select: none;
-    }
-    .round3-drawer > summary::-webkit-details-marker { display: none; }
-    .round3-drawer[open] > summary {
-      border-bottom: 1px solid var(--hairline);
-      background: var(--accent-soft);
     }
     .round3-body {
-      padding: 1.1rem 1.25rem;
+      padding: 1.05rem 1.25rem;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       font-size: 14px;
       line-height: 1.62;
       color: var(--ink);
+    }
+
+    .book-card {
       background: var(--card-bg);
+      border: 1px solid var(--hairline);
+      border-radius: 0.5rem;
+    }
+    .group-heading {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 0.85rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--accent);
+      padding-bottom: 0.4rem;
+      border-bottom: 1px solid var(--hairline);
     }
 
     /* Sidebar TOC */
@@ -451,29 +423,36 @@
     .fl-b5 { background: color-mix(in srgb, var(--bad) 22%, transparent); }
     .fl-b6 { background: color-mix(in srgb, var(--bad) 34%, transparent); }
 
+    /* Scale markers */
+    .fl-errbar {
+      position: absolute; top: 50%; height: 3px; margin-top: -1.5px; background: var(--ink);
+    }
+    .fl-mean {
+      position: absolute; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px;
+      background: var(--ink); transform: rotate(45deg); border: 1.5px solid var(--page-bg);
+    }
+    .fl-dot {
+      position: absolute; top: 50%; width: 8px; height: 8px; margin: -4px 0 0 -4px;
+      border-radius: 99px; background: var(--accent); border: 1.5px solid var(--page-bg);
+    }
+
     #progress-line {
       position: fixed; top: 0; left: 0; height: 2.5px; width: 0%;
       background: var(--accent); z-index: 70; transition: width 70ms linear;
     }
-    #decoder-bar {
-      position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
-      width: min(560px, calc(100vw - 28px));
-      background: var(--card-bg); border: 1.5px solid var(--accent);
-      border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,0.18);
-      padding: 14px 16px; z-index: 80;
-    }
 
     @media print {
-      #progress-line, #decoder-bar, .no-print { display: none !important; }
+      #progress-line, .no-print { display: none !important; }
       body { font-size: 11pt !important; background: #fff !important; color: #111 !important; }
       .book-shell { display: block !important; }
+      .book-card, .round3-box { break-inside: avoid; }
     }
   </style>
 </head>
 <body data-theme="paper">
   <div id="progress-line" aria-hidden="true"></div>
 
-  <!-- Top Reading & Depth Control Bar -->
+  <!-- Top Reading Bar (Paper / Light / Black + Font Size) -->
   <div class="sticky top-0 z-40 hairline-bottom no-print" style="background: var(--rail-bg);">
     <div class="max-w-[1400px] mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
       <div class="flex items-center gap-3 min-w-0">
@@ -486,24 +465,18 @@
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
-        <!-- Global Depth Dial: Round 2 only vs Open all Round 3 code drawers -->
-        <div class="flex items-center gap-1" role="group" aria-label="Reading depth level">
-          <button type="button" id="depth-r2" class="reader-btn active" title="Show Round 2 (Pharmacy & Logic) cleanly; open Round 3 per section when ready">Round 2</button>
-          <button type="button" id="depth-r3" class="reader-btn" title="Expand every Round 3 (Under the Hood in Code & Edge Cases) drawer">Round 2 + 3</button>
-        </div>
-        <span style="color: var(--hairline);" aria-hidden="true">|</span>
         <!-- 3 Reading Surfaces -->
         <div class="flex items-center gap-1" role="group" aria-label="Reading surface color">
-          <button type="button" class="reader-btn theme-btn active" data-set-theme="paper">Paper</button>
-          <button type="button" class="reader-btn theme-btn" data-set-theme="light">Light</button>
-          <button type="button" class="reader-btn theme-btn" data-set-theme="dark">Black</button>
+          <button type="button" class="reader-btn theme-btn active" data-set-theme="paper" title="Warm yellowish book paper">Paper</button>
+          <button type="button" class="reader-btn theme-btn" data-set-theme="light" title="Clean crisp white">Light</button>
+          <button type="button" class="reader-btn theme-btn" data-set-theme="dark" title="Black night mode">Black</button>
         </div>
         <span style="color: var(--hairline);" aria-hidden="true">|</span>
         <!-- Font Size -->
         <div class="flex items-center gap-1" role="group" aria-label="Text size">
-          <button type="button" class="reader-btn size-btn" data-set-size="15.5">A&minus;</button>
-          <button type="button" class="reader-btn size-btn active" data-set-size="17">A</button>
-          <button type="button" class="reader-btn size-btn" data-set-size="19">A+</button>
+          <button type="button" class="reader-btn size-btn" data-set-size="15.5" aria-label="Smaller text">A&minus;</button>
+          <button type="button" class="reader-btn size-btn active" data-set-size="17" aria-label="Default text">A</button>
+          <button type="button" class="reader-btn size-btn" data-set-size="19" aria-label="Larger text">A+</button>
         </div>
       </div>
     </div>
@@ -511,13 +484,13 @@
     <div id="mob-toc" class="hidden lg:hidden px-4 py-3 hairline-top space-y-1" style="background: var(--card-bg);">
       <a class="toc-link mob-link" href="#sec-1"><span>01</span> Launch, Server &amp; Dark Mode</a>
       <a class="toc-link mob-link" href="#sec-2"><span>02</span> Input Safety &amp; German CSVs</a>
-      <a class="toc-link mob-link" href="#sec-3"><span>03</span> Tab 1 · Sieve + Sandbox</a>
+      <a class="toc-link mob-link" href="#sec-3"><span>03</span> Tab 1 · Sieve + PD01 Figure</a>
       <a class="toc-link mob-link" href="#sec-4"><span>04</span> Tab 2 · Batch Comparison</a>
-      <a class="toc-link mob-link" href="#sec-5"><span>05</span> Tab 3 · Flowability + Sandbox</a>
-      <a class="toc-link mob-link" href="#sec-6"><span>06</span> Tab 4 · DoE + Sandbox (New!)</a>
+      <a class="toc-link mob-link" href="#sec-5"><span>05</span> Tab 3 · Flowability + 4 Cases</a>
+      <a class="toc-link mob-link" href="#sec-6"><span>06</span> Tab 4 · DoE + Parallel vs. Crossing</a>
       <a class="toc-link mob-link" href="#sec-7"><span>07</span> Dual Plotting &amp; 9-File Studio</a>
       <a class="toc-link mob-link" href="#sec-8"><span>08</span> Reports, QA &amp; App Builds</a>
-      <a class="toc-link mob-link" href="#sec-9"><span>09</span> 14 Professor Q&amp;A Flashcards</a>
+      <a class="toc-link mob-link" href="#sec-9"><span>09</span> 14 Professor Q&amp;As</a>
     </div>
   </div>
 
@@ -531,35 +504,36 @@
           <div class="font-ui text-xs uppercase tracking-widest font-semibold" style="color: var(--accent);">Round 2 &rarr; 3</div>
           <div class="text-base font-bold mt-1 leading-snug">Section-by-Section Deep Dive</div>
           <p class="font-ui text-xs mt-1.5 leading-relaxed" style="color: var(--ink-soft);">
-            Read Round 2 calmly first; open any <strong>Round 3</strong> box whenever you want to peek under the hood in code.
+            Science first, code right below in tinted <strong>Round 3</strong> boxes. Everything is open &mdash; just scroll and read.
           </p>
         </div>
 
         <nav aria-label="Deep dive sections" class="space-y-0.5">
           <a class="toc-link active" href="#sec-1" data-spy="sec-1"><span class="font-mono-book text-xs">01</span> Launch &amp; Offline Server</a>
           <a class="toc-link" href="#sec-2" data-spy="sec-2"><span class="font-mono-book text-xs">02</span> Safety &amp; German CSVs</a>
-          <a class="toc-link" href="#sec-3" data-spy="sec-3"><span class="font-mono-book text-xs">03</span> Tab 1 · Sieve + Lab</a>
+          <a class="toc-link" href="#sec-3" data-spy="sec-3"><span class="font-mono-book text-xs">03</span> Tab 1 · Sieve + Figure</a>
           <a class="toc-link" href="#sec-4" data-spy="sec-4"><span class="font-mono-book text-xs">04</span> Tab 2 · Batch Comparison</a>
-          <a class="toc-link" href="#sec-5" data-spy="sec-5"><span class="font-mono-book text-xs">05</span> Tab 3 · Flowability + Lab</a>
-          <a class="toc-link" href="#sec-6" data-spy="sec-6"><span class="font-mono-book text-xs">06</span> Tab 4 · DoE + Lab (New!)</a>
+          <a class="toc-link" href="#sec-5" data-spy="sec-5"><span class="font-mono-book text-xs">05</span> Tab 3 · Flowability + 4 Cases</a>
+          <a class="toc-link" href="#sec-6" data-spy="sec-6"><span class="font-mono-book text-xs">06</span> Tab 4 · DoE + Plots (New!)</a>
           <a class="toc-link" href="#sec-7" data-spy="sec-7"><span class="font-mono-book text-xs">07</span> Matplotlib &amp; Plotly Studio</a>
           <a class="toc-link" href="#sec-8" data-spy="sec-8"><span class="font-mono-book text-xs">08</span> Reports, QA &amp; App Builds</a>
           <a class="toc-link" href="#sec-9" data-spy="sec-9"><span class="font-mono-book text-xs">09</span> 14 Professor Q&amp;As</a>
         </nav>
 
         <div class="pt-3 soft-rule font-ui text-xs space-y-1.5" style="color: var(--ink-soft);">
-          <div class="uppercase tracking-wider font-semibold" style="color: var(--ink-faint);">3 Interactive Labs</div>
-          <div><a href="#lab-sieve" style="color: var(--accent);" class="hover:underline">&rarr; PD01 Sieving Lab</a></div>
-          <div><a href="#lab-flow" style="color: var(--accent);" class="hover:underline">&rarr; Rule-8 Flowability Lab</a></div>
-          <div><a href="#lab-doe" style="color: var(--accent);" class="hover:underline">&rarr; 2&sup2; DoE Interaction Lab</a></div>
+          <div class="uppercase tracking-wider font-semibold" style="color: var(--ink-faint);">3 Worked Figures</div>
+          <div><a href="#fig-sieve" style="color: var(--accent);" class="hover:underline">&rarr; PD01 Sieve Curve &amp; Fallback</a></div>
+          <div><a href="#fig-flow" style="color: var(--accent);" class="hover:underline">&rarr; Rule-8 Flowability (4 Cases)</a></div>
+          <div><a href="#fig-doe" style="color: var(--accent);" class="hover:underline">&rarr; 2&sup2; DoE Parallel vs. Crossing</a></div>
+        </div>
+
+        <div class="pt-3 soft-rule font-ui text-xs space-y-1.5" style="color: var(--ink-soft);">
+          <div class="uppercase tracking-wider font-semibold" style="color: var(--ink-faint);">Beginner Map</div>
+          <div><a href="./Round_1_Starter_Guide_Leo_DOE.html" style="color: var(--accent);" class="hover:underline">&larr; Back to Round 1 Starter</a></div>
         </div>
       </div>
 
       <div class="pt-4 soft-rule space-y-2 font-ui text-xs">
-        <div class="flex justify-between" style="color: var(--ink-soft);">
-          <span>Q&amp;As mastered</span>
-          <span id="qa-count-rail" class="font-mono-book font-semibold num">0 / 14</span>
-        </div>
         <button type="button" onclick="window.print()" class="reader-btn w-full py-1.5 text-center">Print / Save PDF</button>
       </div>
     </aside>
@@ -576,9 +550,9 @@
           Section-by-Section Deep Dive: Science First, Code Second
         </h1>
         <p class="measure text-lg leading-relaxed" style="color: var(--ink-soft);">
-          Now that Round 1 gave you the map, let&rsquo;s go section by section. Each chapter starts in
-          <strong>Round 2</strong> (clear pharmacy logic, formulas, and visual experiments) and lets you open
-          <strong>Round 3</strong> whenever you want to inspect how the actual Python &amp; JavaScript code works.
+          Now that Round 1 gave you the map, this book walks through every section in plain order. Each chapter opens with
+          <strong>Round 2</strong> (pharmacy logic, formulas, and worked visual figures), followed directly by an open
+          <strong>Round 3 · Under the Hood</strong> box showing how the Python &amp; JavaScript code works &mdash; with zero clicks required.
         </p>
       </header>
 
@@ -598,7 +572,7 @@
               or macOS <span class="fname">.app</span> (or run <span class="fname">python Group_5_tool.py</span>),
               a clean Group 5 splash screen appears while Python loads its three math libraries (<span class="fname">numpy</span>,
               <span class="fname">pandas</span>, <span class="fname">matplotlib</span>). Seconds later, your web browser opens to
-              <span class="term" data-term="localhost">127.0.0.1:8765</span>, plays a brief animated sieve-and-granules loading screen,
+              <span class="fname">127.0.0.1:8765</span> (localhost &mdash; your own computer only, zero internet), plays a brief animated sieve-and-granules loading screen,
               and restores whichever <strong>Light or Dark mode</strong> you chose last time.<sup class="note-ref">1</sup>
             </p>
             <p>
@@ -617,11 +591,11 @@
           </aside>
         </div>
 
-        <details class="round3-drawer measure">
-          <summary>
-            <span>Step up to Round 3 &middot; Under the Hood in Code (Startup, Windows Fixes &amp; Security)</span>
+        <div class="round3-box measure">
+          <div class="round3-head">
+            <span>Round 3 &middot; Under the Hood in Code (Startup, Windows Fixes &amp; Security)</span>
             <span class="font-mono-book text-xs">Group_5_tool.py &middot; paths.py &middot; server.py</span>
-          </summary>
+          </div>
           <div class="round3-body space-y-3">
             <ul class="list-disc pl-5 space-y-2">
               <li><strong>No-console crash shield (<span class="fname">Group_5_tool.py</span>):</strong> Packaged GUI apps have no terminal window (<span class="fname">sys.stdout is None</span>). <span class="fname">_SilentStream</span> replaces missing output streams so any <span class="fname">print()</span> never crashes, while <span class="fname">update_startup_splash()</span> updates the native PyInstaller splash caption.</li>
@@ -630,7 +604,7 @@
               <li><strong>Concurrency &amp; security guards:</strong> <span class="fname">request_queue_size = 128</span> handles all 16 browser files loading simultaneously; <span class="fname">CALCULATION_LOCK</span> serializes non-thread-safe Matplotlib drawing; <span class="fname">SO_EXCLUSIVEADDRUSE</span> stops Windows double-launch port collisions; <span class="fname">request_comes_from_own_page()</span> blocks foreign websites via <span class="fname">Host</span> &amp; <span class="fname">Origin</span> checks; and <span class="fname">allow_nan=False</span> + lone UTF-16 surrogate checks guarantee valid JSON.</li>
             </ul>
           </div>
-        </details>
+        </div>
       </section>
 
       <!-- ================================================================ -->
@@ -646,7 +620,7 @@
           <div class="measure space-y-4">
             <p>
               <strong>Round 2 (How it behaves):</strong> In German universities like HHU D&uuml;sseldorf, Microsoft Excel saves
-              <span class="term" data-term="csv">CSV</span> spreadsheets using <strong>semicolons (<span class="fname">;</span>)</strong>
+              <strong>CSV</strong> (plain-text table) spreadsheets using <strong>semicolons (<span class="fname">;</span>)</strong>
               between columns and <strong>commas (<span class="fname">,</span>)</strong> for decimals (like <span class="fname">12,5</span>),
               while international software uses commas and dots (<span class="fname">12.5</span>). Normal tools break immediately on German Excel files.
             </p>
@@ -666,11 +640,11 @@
           </aside>
         </div>
 
-        <details class="round3-drawer measure">
-          <summary>
-            <span>Step up to Round 3 &middot; Under the Hood in Code (7-Gate Number Funnel &amp; CSV Rules)</span>
+        <div class="round3-box measure">
+          <div class="round3-head">
+            <span>Round 3 &middot; Under the Hood in Code (7-Gate Number Funnel &amp; CSV Rules)</span>
             <span class="font-mono-book text-xs">powder_tool/numeric.py &middot; api.py</span>
-          </summary>
+          </div>
           <div class="round3-body space-y-2.5">
             <ul class="list-disc pl-5 space-y-1.5">
               <li><strong><span class="fname">parse_finite_float(value, field_name)</span>:</strong> Explicitly bans <span class="fname">None</span>, <span class="fname">bool</span> (otherwise Python treats <span class="fname">True</span> as <span class="fname">1.0</span>!), <span class="fname">bytes</span>, empty text, mixed <span class="fname">,</span> and <span class="fname">.</span> (ISO 80000-1 &sect;7.3.2), repeated separators, underscores (<span class="fname">1_000</span>), <span class="fname">NaN</span>/<span class="fname">&plusmn;Inf</span>, and values <span class="fname">&gt; 1e12</span> (<span class="fname">MAX_INPUT_VALUE</span>).</li>
@@ -678,11 +652,11 @@
               <li><strong><span class="fname">LIMIT_COMPARE_DECIMALS = 9</span>:</strong> Applied before every Ph. Eur. class boundary, 5% sieving loss check, and acceptance limit check, while keeping <span class="fname">relative_span</span> and <span class="fname">sd</span> unrounded internally to prevent double rounding.</li>
             </ul>
           </div>
-        </details>
+        </div>
       </section>
 
       <!-- ================================================================ -->
-      <!-- SECTION 03: TAB 1 — SIEVE ANALYSIS + LIVE PD01 SANDBOX           -->
+      <!-- SECTION 03: TAB 1 — SIEVE ANALYSIS + STATIC PD01 WORKED FIGURE   -->
       <!-- ================================================================ -->
       <section id="sec-3" class="scroll-mt-20 pt-14 hairline-top space-y-6">
         <div class="space-y-1.5">
@@ -716,69 +690,143 @@
             <strong style="color: var(--ink);">3. Why does Log sometimes switch to Linear?</strong>
             <p class="mt-1">
               You cannot take <span class="fname">log(0)</span>! If more than 10% of fine dust falls into the collecting pan (<span class="num">0 &mu;m</span>),
-              D<sub>10</sub> lies between <span class="num">0 &mu;m</span> and the finest sieve &mdash; so the tool automatically uses linear interpolation for that segment and shows a helpful blue notice. Try it right below!
+              D<sub>10</sub> lies between <span class="num">0 &mu;m</span> and the finest sieve &mdash; so the tool automatically uses linear interpolation for that segment and shows a helpful notice.
             </p>
           </aside>
         </div>
 
-        <!-- LIVE LAB #1: REAL PD01 SIEVE INTERPOLATION & PAN FALLBACK -->
-        <div id="lab-sieve" class="rounded-lg p-5 sm:p-6 space-y-4 font-ui" style="background: var(--card-bg); border: 1px solid var(--hairline);">
-          <div class="flex flex-wrap items-start justify-between gap-3 pb-3 hairline-bottom">
-            <div>
-              <div class="text-xs uppercase tracking-wider font-semibold" style="color: var(--accent);">Interactive Lab 1 &middot; Real sample_data/sieve_PD01.csv</div>
-              <h3 class="text-lg font-bold mt-0.5" style="font-family: Georgia, serif;">Play With Linear vs. Log Interpolation &amp; Watch Pan Fallback Happen</h3>
-              <p class="text-xs mt-0.5" style="color: var(--ink-soft);">
-                Switch to <strong>Log (ISO 9276-1)</strong> and slide <strong>Pan dust mass past 5.8 g</strong> &mdash; watch the automatic fallback banner appear!
-              </p>
-            </div>
-            <button id="sb-sieve-reset" type="button" class="reader-btn">Reset to PD01</button>
+        <!-- WORKED FIGURE 1: REAL PD01 SIEVE CURVE + SIDE-BY-SIDE COMPARISON -->
+        <div id="fig-sieve" class="book-card p-5 sm:p-6 space-y-5 font-ui">
+          <div class="pb-3 hairline-bottom space-y-1">
+            <div class="text-xs uppercase tracking-wider font-semibold" style="color: var(--accent);">Worked Figure 1 &middot; Real sample_data/sieve_PD01.csv (Snapshot-Verified)</div>
+            <h3 class="text-lg font-bold" style="font-family: Georgia, serif;">Linear vs. Log Interpolation &amp; How the Pan Fallback Works</h3>
+            <p class="text-xs" style="color: var(--ink-soft);">
+              In <span class="fname">sieve_PD01.csv</span>, pan mass is <span class="num">5.8 g</span> (<span class="num">9.98%</span> of <span class="num">58.10 g</span>) &mdash; just barely under <span class="num">10%</span>.
+              Adding only <span class="num">+0.7 g</span> of pan dust (to <span class="num">6.5 g = 11.05%</span>) pushes D<sub>10</sub> into the <span class="num">[0, 125 &mu;m]</span> pan bracket and triggers automatic linear fallback.
+            </p>
           </div>
 
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end text-xs">
-            <div>
-              <div class="mb-1.5 font-semibold" style="color: var(--ink-soft);">Interpolation Mode</div>
-              <div class="flex gap-1.5">
-                <button id="sb-mode-lin" type="button" class="reader-btn active flex-1 py-1.5">Linear (Ph. Eur.)</button>
-                <button id="sb-mode-log" type="button" class="reader-btn flex-1 py-1.5">Log (ISO 9276-1)</button>
-              </div>
-            </div>
-            <div>
-              <div class="flex justify-between mb-1">
-                <label for="sb-pan" style="color: var(--ink-soft);">Pan (0 &mu;m) powder mass</label>
-                <span id="sb-pan-lbl" class="font-mono-book font-semibold num">5.8 g</span>
-              </div>
-              <input id="sb-pan" type="range" min="0" max="12" step="0.1" value="5.8" class="w-full" style="accent-color: var(--accent);">
-            </div>
-            <div>
-              <div class="flex justify-between mb-1">
-                <label for="sb-xmax" style="color: var(--ink-soft);">Assumed max size x<sub>max</sub></label>
-                <span id="sb-xmax-lbl" class="font-mono-book font-semibold num">2000 &mu;m</span>
-              </div>
-              <input id="sb-xmax" type="range" min="1700" max="3000" step="50" value="2000" class="w-full" style="accent-color: var(--accent);">
-            </div>
+          <div class="overflow-x-auto rounded-md" style="border: 1px solid var(--hairline);">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr style="background: var(--surface-bg); border-bottom: 1px solid var(--hairline); color: var(--ink-soft);">
+                  <th class="py-2.5 px-3 font-semibold">Scenario (x<sub>max</sub> = 2000 &mu;m)</th>
+                  <th class="py-2.5 px-3 font-semibold text-right">Pan Mass</th>
+                  <th class="py-2.5 px-3 font-semibold text-right">Total</th>
+                  <th class="py-2.5 px-3 font-semibold text-right">D<sub>10</sub> (&mu;m)</th>
+                  <th class="py-2.5 px-3 font-semibold text-right">D<sub>50</sub> (&mu;m)</th>
+                  <th class="py-2.5 px-3 font-semibold text-right">D<sub>90</sub> (&mu;m)</th>
+                  <th class="py-2.5 px-3 font-semibold text-right">Span (&mu;m)</th>
+                  <th class="py-2.5 px-3 font-semibold text-right">Rel. Span</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y font-mono-book num" style="border-color: var(--hairline-soft);">
+                <tr>
+                  <td class="py-2.5 px-3 font-ui font-semibold">PD01 &middot; Linear (Ph. Eur. 2.9.38)</td>
+                  <td class="py-2.5 px-3 text-right">5.8 g (9.98%)</td>
+                  <td class="py-2.5 px-3 text-right">58.10 g</td>
+                  <td class="py-2.5 px-3 text-right">125.4</td>
+                  <td class="py-2.5 px-3 text-right font-bold" style="color: var(--accent);">744.0</td>
+                  <td class="py-2.5 px-3 text-right">1370.6</td>
+                  <td class="py-2.5 px-3 text-right">1245.1</td>
+                  <td class="py-2.5 px-3 text-right">1.674</td>
+                </tr>
+                <tr>
+                  <td class="py-2.5 px-3 font-ui font-semibold">PD01 &middot; Log (ISO 9276-1)</td>
+                  <td class="py-2.5 px-3 text-right">5.8 g (9.98%)</td>
+                  <td class="py-2.5 px-3 text-right">58.10 g</td>
+                  <td class="py-2.5 px-3 text-right">125.3</td>
+                  <td class="py-2.5 px-3 text-right font-bold" style="color: var(--accent);">739.5</td>
+                  <td class="py-2.5 px-3 text-right">1365.8</td>
+                  <td class="py-2.5 px-3 text-right">1240.5</td>
+                  <td class="py-2.5 px-3 text-right">1.678</td>
+                </tr>
+                <tr style="background: var(--warn-soft);">
+                  <td class="py-2.5 px-3 font-ui font-semibold" style="color: var(--warn);">Pan &gt; 10% &middot; Log w/ Pan Fallback</td>
+                  <td class="py-2.5 px-3 text-right" style="color: var(--warn);">6.5 g (11.05%)</td>
+                  <td class="py-2.5 px-3 text-right">58.80 g</td>
+                  <td class="py-2.5 px-3 text-right font-bold" style="color: var(--warn);">113.1*</td>
+                  <td class="py-2.5 px-3 text-right font-bold">724.6</td>
+                  <td class="py-2.5 px-3 text-right">1364.0</td>
+                  <td class="py-2.5 px-3 text-right">1250.9</td>
+                  <td class="py-2.5 px-3 text-right">1.726</td>
+                </tr>
+              </tbody>
+            </table>
           </div>
 
-          <div class="grid grid-cols-3 sm:grid-cols-6 gap-2.5 text-xs">
-            <div class="p-2.5 rounded" style="background: var(--surface-bg);"><div style="color: var(--ink-faint);">D10 (&mu;m)</div><div id="sb-d10" class="text-base font-bold font-mono-book num">125.4</div></div>
-            <div class="p-2.5 rounded" style="background: var(--accent-soft); border: 1px solid var(--accent);"><div style="color: var(--accent); font-weight:600;">D50 Median</div><div id="sb-d50" class="text-base font-bold font-mono-book num">744.0</div></div>
-            <div class="p-2.5 rounded" style="background: var(--surface-bg);"><div style="color: var(--ink-faint);">D90 (&mu;m)</div><div id="sb-d90" class="text-base font-bold font-mono-book num">1370.6</div></div>
-            <div class="p-2.5 rounded" style="background: var(--surface-bg);"><div style="color: var(--ink-faint);">Span (&mu;m)</div><div id="sb-span" class="text-base font-bold font-mono-book num">1245.1</div></div>
-            <div class="p-2.5 rounded" style="background: var(--surface-bg);"><div style="color: var(--ink-faint);">Rel. Span</div><div id="sb-rel" class="text-base font-bold font-mono-book num">1.674</div></div>
-            <div class="p-2.5 rounded" style="background: var(--surface-bg);"><div style="color: var(--ink-faint);">Total (g)</div><div id="sb-mass" class="text-base font-bold font-mono-book num">58.10</div></div>
+          <div class="p-3 rounded text-xs leading-relaxed" style="background: var(--warn-soft); color: var(--warn); border: 1px solid var(--warn);">
+            <strong>*Automatic Pan Fallback rule:</strong> When pan dust exceeds 10% (row 3 above), Log interpolation switches to linear strictly inside the pan interval <span class="fname">[0, 125 &mu;m]</span> because <span class="fname">log10(0)</span> does not exist. Similarly, if D<sub>90</sub> ever exceeds the coarsest sieve (<span class="num">1600 &mu;m</span>), the app flags that it depends on the assumed upper limit <span class="fname">x_max</span> (<span class="num">2000 &mu;m</span>).
           </div>
 
-          <div id="sb-sieve-note" class="hidden p-3 rounded text-xs leading-relaxed" style="background: var(--warn-soft); color: var(--warn); border: 1px solid var(--warn);"></div>
+          <!-- Static Pre-Rendered PD01 Cumulative Q3 SVG -->
+          <div class="overflow-x-auto rounded p-3" style="background: var(--surface-bg);">
+            <svg viewBox="0 0 580 218" class="w-full min-w-[440px] h-auto" role="img" aria-label="Cumulative Q3 curve of sample_data/sieve_PD01.csv showing D10 = 125.4, D50 = 744.0, and D90 = 1370.6 micrometers">
+              <!-- Shaded pan-fallback bracket [60..125 um] -->
+              <rect x="46" y="14" width="94.2" height="169" fill="var(--warn-soft)" opacity="0.55"/>
+              <text x="93" y="30" text-anchor="middle" font-size="10.5" font-weight="600" fill="var(--warn)" font-family="-apple-system, sans-serif">Pan bracket</text>
+              <text x="93" y="43" text-anchor="middle" font-size="10" fill="var(--warn)" font-family="-apple-system, sans-serif">(linear fallback)</text>
 
-          <div class="overflow-x-auto rounded p-2" style="background: var(--surface-bg);">
-            <svg id="sb-sieve-svg" viewBox="0 0 580 215" class="w-full min-w-[440px] h-auto" role="img" aria-label="Interactive PD01 cumulative Q3 curve"></svg>
+              <!-- Horizontal Q3 gridlines -->
+              <line x1="46" y1="183.0" x2="564" y2="183.0" stroke="var(--hairline)" stroke-width="1"/>
+              <text x="40" y="187.0" text-anchor="end" font-size="11.5" fill="var(--ink-faint)" font-family="ui-monospace, monospace">0%</text>
+
+              <line x1="46" y1="166.9" x2="564" y2="166.9" stroke="var(--hairline)" stroke-width="1" stroke-dasharray="3 3"/>
+              <text x="40" y="170.9" text-anchor="end" font-size="11.5" fill="var(--ink-faint)" font-family="ui-monospace, monospace">10%</text>
+
+              <line x1="46" y1="102.5" x2="564" y2="102.5" stroke="var(--hairline)" stroke-width="1" stroke-dasharray="3 3"/>
+              <text x="40" y="106.5" text-anchor="end" font-size="11.5" fill="var(--ink-faint)" font-family="ui-monospace, monospace">50%</text>
+
+              <line x1="46" y1="38.1" x2="564" y2="38.1" stroke="var(--hairline)" stroke-width="1" stroke-dasharray="3 3"/>
+              <text x="40" y="42.1" text-anchor="end" font-size="11.5" fill="var(--ink-faint)" font-family="ui-monospace, monospace">90%</text>
+
+              <line x1="46" y1="22.0" x2="564" y2="22.0" stroke="var(--hairline)" stroke-width="1"/>
+              <text x="40" y="26.0" text-anchor="end" font-size="11.5" fill="var(--ink-faint)" font-family="ui-monospace, monospace">100%</text>
+
+              <!-- X-axis ticks (log scale, um) -->
+              <text x="111.5" y="206" text-anchor="middle" font-size="11.5" fill="var(--ink-faint)" font-family="ui-monospace, monospace">100</text>
+              <text x="258.8" y="206" text-anchor="middle" font-size="11.5" fill="var(--ink-faint)" font-family="ui-monospace, monospace">315</text>
+              <text x="347.7" y="206" text-anchor="middle" font-size="11.5" fill="var(--ink-faint)" font-family="ui-monospace, monospace">630</text>
+              <text x="407.0" y="206" text-anchor="middle" font-size="11.5" fill="var(--ink-faint)" font-family="ui-monospace, monospace">1000</text>
+              <text x="467.3" y="206" text-anchor="middle" font-size="11.5" fill="var(--ink-faint)" font-family="ui-monospace, monospace">1600</text>
+              <text x="547.9" y="206" text-anchor="middle" font-size="11.5" fill="var(--ink-faint)" font-family="ui-monospace, monospace">3000 &mu;m</text>
+
+              <!-- Measured PD01 Q3 polyline + dashed x_max closure -->
+              <polyline fill="none" stroke="var(--c1)" stroke-width="2.4" points="140.2,166.9 258.8,154.5 289.4,150.9 347.7,110.1 378.3,98.8 407.0,83.8 450.2,34.5 467.3,27.0"/>
+              <line x1="467.3" y1="27.0" x2="495.9" y2="22.0" stroke="var(--c1)" stroke-width="1.8" stroke-dasharray="5 4"/>
+              <text x="562" y="17" text-anchor="end" font-size="10.5" fill="var(--ink-soft)" font-family="-apple-system, sans-serif">x_max = 2000 &mu;m</text>
+
+              <!-- Sieve measurement points -->
+              <circle cx="140.2" cy="166.9" r="3.4" fill="var(--c1)"/>
+              <circle cx="258.8" cy="154.5" r="3.4" fill="var(--c1)"/>
+              <circle cx="289.4" cy="150.9" r="3.4" fill="var(--c1)"/>
+              <circle cx="347.7" cy="110.1" r="3.4" fill="var(--c1)"/>
+              <circle cx="378.3" cy="98.8" r="3.4" fill="var(--c1)"/>
+              <circle cx="407.0" cy="83.8" r="3.4" fill="var(--c1)"/>
+              <circle cx="450.2" cy="34.5" r="3.4" fill="var(--c1)"/>
+              <circle cx="467.3" cy="27.0" r="3.4" fill="var(--c1)"/>
+
+              <!-- D10, D50, D90 drop lines and labels -->
+              <line x1="140.6" y1="166.9" x2="140.6" y2="183.0" stroke="var(--c2)" stroke-width="1.5" stroke-dasharray="4 3"/>
+              <circle cx="140.6" cy="166.9" r="4.5" fill="var(--c2)"/>
+              <text x="147" y="147" font-size="11.5" font-weight="700" fill="var(--c2)" font-family="ui-monospace, monospace">D10 = 125.4</text>
+
+              <line x1="369.0" y1="102.5" x2="369.0" y2="183.0" stroke="var(--c1)" stroke-width="1.5" stroke-dasharray="4 3"/>
+              <circle cx="369.0" cy="102.5" r="4.5" fill="var(--c1)"/>
+              <text x="275" y="96" font-size="11.5" font-weight="700" fill="var(--c1)" font-family="ui-monospace, monospace">D50 = 744.0</text>
+
+              <line x1="447.4" y1="38.1" x2="447.4" y2="183.0" stroke="var(--c3)" stroke-width="1.5" stroke-dasharray="4 3"/>
+              <circle cx="447.4" cy="38.1" r="4.5" fill="var(--c3)"/>
+              <text x="345" y="34" font-size="11.5" font-weight="700" fill="var(--c3)" font-family="ui-monospace, monospace">D90 = 1370.6</text>
+            </svg>
           </div>
         </div>
 
-        <details class="round3-drawer measure">
-          <summary>
-            <span>Step up to Round 3 &middot; Under the Hood in Code (Grid Construction, Single Rounding &amp; Reusable Batches)</span>
+        <div class="round3-box measure">
+          <div class="round3-head">
+            <span>Round 3 &middot; Under the Hood in Code (Grid Construction, Single Rounding &amp; Reusable Batches)</span>
             <span class="font-mono-book text-xs">powder_tool/sieve.py &middot; web/app.js</span>
-          </summary>
+          </div>
           <div class="round3-body space-y-2">
             <ul class="list-disc pl-5 space-y-1.5">
               <li><strong>Ascending grid:</strong> <span class="fname">grid_x = list(reversed(mesh)) + [x_max_um]</span> and <span class="fname">grid_q3 = list(reversed(q3_undersize_pct)) + [100.0]</span>. Flat empty sieves (<span class="fname">q_upper == q_lower</span>) are skipped cleanly.</li>
@@ -786,7 +834,7 @@
               <li><strong>Reusable Tab 1 batches (Leo-DOE):</strong> <span class="fname">sieveBatchToCsvFile()</span> in <span class="fname">web/app.js</span> serializes any typed Tab 1 batch into standard CSV text so Tab 2 can compare it with zero re-typing!</li>
             </ul>
           </div>
-        </details>
+        </div>
       </section>
 
       <!-- ================================================================ -->
@@ -827,11 +875,11 @@
           </aside>
         </div>
 
-        <details class="round3-drawer measure">
-          <summary>
-            <span>Step up to Round 3 &middot; Under the Hood in Code (Adaptive Columns, Non-Fatal Warnings &amp; German CSV)</span>
+        <div class="round3-box measure">
+          <div class="round3-head">
+            <span>Round 3 &middot; Under the Hood in Code (Adaptive Columns, Non-Fatal Warnings &amp; German CSV)</span>
             <span class="font-mono-book text-xs">powder_tool/api.py &middot; graph_data.py</span>
-          </summary>
+          </div>
           <div class="round3-body space-y-2">
             <ul class="list-disc pl-5 space-y-1.5">
               <li><strong>Non-fatal optional flow warnings:</strong> If a batch CSV has impossible optional flow columns (like <span class="fname">V_f &gt; V_0</span>), <span class="fname">flow_from_csv_columns()</span> leaves density as <span class="fname">"N/A"</span> and records the reason in <span class="fname">warnings</span> + <span class="fname">metadata.txt</span> without stopping the sieve comparison.</li>
@@ -839,11 +887,11 @@
               <li><strong>German Excel export (<span class="fname">german_excel_csv()</span>):</strong> Writes <span class="fname">comparison_table.csv</span> inside the ZIP with UTF-8 BOM, <span class="fname">;</span> delimiters, and decimal commas on numeric cells while leaving text columns untouched.</li>
             </ul>
           </div>
-        </details>
+        </div>
       </section>
 
       <!-- ================================================================ -->
-      <!-- SECTION 05: TAB 3 — FLOWABILITY, ORIFICE & LIVE RULE-8 LAB       -->
+      <!-- SECTION 05: TAB 3 — FLOWABILITY, ORIFICE & 4 RULE-8 SCENARIOS    -->
       <!-- ================================================================ -->
       <section id="sec-5" class="scroll-mt-20 pt-14 hairline-top space-y-6">
         <div class="space-y-1.5">
@@ -889,55 +937,145 @@
           </aside>
         </div>
 
-        <!-- LIVE LAB #2: RULE 8 & 7-BAND RANKING SCALE -->
-        <div id="lab-flow" class="rounded-lg p-5 sm:p-6 space-y-4 font-ui" style="background: var(--card-bg); border: 1px solid var(--hairline);">
-          <div class="flex flex-wrap items-start justify-between gap-3 pb-3 hairline-bottom">
-            <div>
-              <div class="text-xs uppercase tracking-wider font-semibold" style="color: var(--accent);">Interactive Lab 2 &middot; Master Law #8 &amp; Ph. Eur. 2.9.36 Scale</div>
-              <h3 class="text-lg font-bold mt-0.5" style="font-family: Georgia, serif;">See How Valid Run Count (n = 1, 2, 3) &amp; V<sub>f</sub> &gt; V<sub>0</sub> Change the Ranking Scale</h3>
-            </div>
-            <div class="flex flex-wrap gap-1.5">
-              <button type="button" data-flp="n3" class="reader-btn flp-btn active">3 Valid Runs</button>
-              <button type="button" data-flp="bad" class="reader-btn flp-btn">Run 3: V<sub>f</sub> &gt; V<sub>0</sub></button>
-              <button type="button" data-flp="n1" class="reader-btn flp-btn">1 Run Only</button>
-              <button type="button" data-flp="b10" class="reader-btn flp-btn">Exact 10.0%</button>
-            </div>
+        <!-- WORKED FIGURE 2: ALL 4 RULE-8 CASES VISIBLY COMPARED AT ONCE -->
+        <div id="fig-flow" class="book-card p-5 sm:p-6 space-y-5 font-ui">
+          <div class="pb-3 hairline-bottom space-y-1">
+            <div class="text-xs uppercase tracking-wider font-semibold" style="color: var(--accent);">Worked Figure 2 &middot; Master Law #8 &amp; Ph. Eur. 2.9.36 7-Band Ranking Scale</div>
+            <h3 class="text-lg font-bold" style="font-family: Georgia, serif;">All 4 Scenarios Side by Side: How Run Count (n = 3, 2, 1) &amp; V<sub>f</sub> &gt; V<sub>0</sub> Behave</h3>
+            <p class="text-xs" style="color: var(--ink-soft);">
+              Blue dots = individual valid runs &middot; Dark diamond = mean (shown from n &ge; 2) &middot; Dark bar = &plusmn; SD (shown strictly from n &ge; 3).
+            </p>
           </div>
 
-          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start text-xs">
-            <div class="space-y-2.5">
-              <table class="w-full text-left border-collapse">
-                <thead>
-                  <tr style="border-bottom: 1px solid var(--hairline); color: var(--ink-faint);">
-                    <th class="py-1.5 px-2">Run</th><th class="py-1.5 px-2">m / g</th><th class="py-1.5 px-2">V<sub>0</sub> / mL</th><th class="py-1.5 px-2">V<sub>f</sub> / mL</th><th class="py-1.5 px-2">Result</th>
-                  </tr>
-                </thead>
-                <tbody id="fl-lab-rows" class="divide-y" style="border-color: var(--hairline-soft);"></tbody>
-              </table>
-              <div id="fl-lab-err" class="hidden p-2.5 rounded" style="background: var(--bad-soft); color: var(--bad); border: 1px solid var(--bad);"></div>
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 text-xs">
+
+            <!-- Case 1: n = 3 -->
+            <div class="p-4 rounded-md space-y-3" style="background: var(--surface-bg); border: 1px solid var(--hairline);">
+              <div class="flex flex-wrap items-baseline justify-between gap-2">
+                <div class="font-bold text-sm">Case 1 &middot; 3 Valid Runs (n = 3)</div>
+                <span class="font-mono-book font-semibold" style="color: var(--good);">n = 3 (&plusmn; SD shown)</span>
+              </div>
+              <div class="font-mono-book leading-relaxed" style="color: var(--ink-soft);">
+                Run 1: 143 &rarr; 121 mL (15.4%) &middot; Run 2: 142 &rarr; 116 mL (18.3%) &middot; Run 3: 140 &rarr; 122 mL (12.9%)
+              </div>
+              <div class="space-y-1">
+                <div class="grid grid-cols-7 text-center font-mono-book" style="color: var(--ink-faint);">
+                  <span>Exc.</span><span>Good</span><span>Fair</span><span>Pass.</span><span>Poor</span><span>V.p</span><span>VV.p</span>
+                </div>
+                <div class="relative h-9 rounded border" style="border-color: var(--hairline);">
+                  <div class="grid grid-cols-7 h-full rounded overflow-hidden">
+                    <div class="fl-b0"></div><div class="fl-b1"></div><div class="fl-b2"></div><div class="fl-b3"></div><div class="fl-b4"></div><div class="fl-b5"></div><div class="fl-b6"></div>
+                  </div>
+                  <div class="absolute inset-0">
+                    <div class="fl-errbar" style="left: 22.25%; width: 15.59%;"></div>
+                    <div class="fl-mean" style="left: 30.05%;"></div>
+                    <div class="fl-dot" style="left: 29.67%;"></div>
+                    <div class="fl-dot" style="left: 38.03%;"></div>
+                    <div class="fl-dot" style="left: 22.45%;"></div>
+                  </div>
+                </div>
+              </div>
+              <div class="flex justify-between font-mono-book pt-1">
+                <span>Carr Index: <strong>15.5 &plusmn; 2.7%</strong></span>
+                <span style="color: var(--accent);"><strong>Fair</strong></span>
+              </div>
             </div>
 
-            <div class="space-y-3">
-              <div class="grid grid-cols-7 text-center font-mono-book" style="color: var(--ink-faint);">
-                <span>Exc.</span><span>Good</span><span>Fair</span><span>Pass.</span><span>Poor</span><span>V.p</span><span>VV.p</span>
+            <!-- Case 2: Run 3 rejected (V_f > V_0), leaving n = 2 -->
+            <div class="p-4 rounded-md space-y-3" style="background: var(--surface-bg); border: 1px solid var(--hairline);">
+              <div class="flex flex-wrap items-baseline justify-between gap-2">
+                <div class="font-bold text-sm">Case 2 &middot; Run 3 Rejected (V<sub>f</sub> &gt; V<sub>0</sub> &rarr; n = 2)</div>
+                <span class="font-mono-book font-semibold" style="color: var(--warn);">n = 2, no SD</span>
               </div>
-              <div class="relative h-9 rounded border" style="border-color: var(--hairline);">
-                <div class="grid grid-cols-7 h-full rounded overflow-hidden">
-                  <div class="fl-b0"></div><div class="fl-b1"></div><div class="fl-b2"></div>
-                  <div class="fl-b3"></div><div class="fl-b4"></div><div class="fl-b5"></div><div class="fl-b6"></div>
+              <div class="p-2 rounded" style="background: var(--bad-soft); color: var(--bad); border: 1px solid var(--bad);">
+                Run 3: V<sub>f</sub> (135 mL) &gt; V<sub>0</sub> (120 mL). Excluded (Rule 8) &mdash; only Runs 1 &amp; 2 counted.
+              </div>
+              <div class="space-y-1">
+                <div class="grid grid-cols-7 text-center font-mono-book" style="color: var(--ink-faint);">
+                  <span>Exc.</span><span>Good</span><span>Fair</span><span>Pass.</span><span>Poor</span><span>V.p</span><span>VV.p</span>
                 </div>
-                <div id="fl-lab-marks" class="absolute inset-0"></div>
+                <div class="relative h-9 rounded border" style="border-color: var(--hairline);">
+                  <div class="grid grid-cols-7 h-full rounded overflow-hidden">
+                    <div class="fl-b0"></div><div class="fl-b1"></div><div class="fl-b2"></div><div class="fl-b3"></div><div class="fl-b4"></div><div class="fl-b5"></div><div class="fl-b6"></div>
+                  </div>
+                  <div class="absolute inset-0">
+                    <div class="fl-mean" style="left: 33.85%;"></div>
+                    <div class="fl-dot" style="left: 29.67%;"></div>
+                    <div class="fl-dot" style="left: 38.03%;"></div>
+                  </div>
+                </div>
               </div>
-              <div id="fl-lab-sum" class="grid grid-cols-3 gap-2"></div>
+              <div class="flex justify-between font-mono-book pt-1">
+                <span>Carr Index: <strong>16.8%</strong> (no error bar)</span>
+                <span style="color: var(--accent);"><strong>Fair</strong></span>
+              </div>
             </div>
+
+            <!-- Case 3: n = 1 -->
+            <div class="p-4 rounded-md space-y-3" style="background: var(--surface-bg); border: 1px solid var(--hairline);">
+              <div class="flex flex-wrap items-baseline justify-between gap-2">
+                <div class="font-bold text-sm">Case 3 &middot; 1 Valid Run Only (n = 1)</div>
+                <span class="font-mono-book font-semibold" style="color: var(--ink-soft);">n = 1, single run</span>
+              </div>
+              <div class="font-mono-book leading-relaxed" style="color: var(--ink-soft);">
+                Run 1: 143 &rarr; 121 mL (15.4%) &middot; Runs 2 &amp; 3 blank. Single dot only &mdash; no mean diamond, no SD.
+              </div>
+              <div class="space-y-1">
+                <div class="grid grid-cols-7 text-center font-mono-book" style="color: var(--ink-faint);">
+                  <span>Exc.</span><span>Good</span><span>Fair</span><span>Pass.</span><span>Poor</span><span>V.p</span><span>VV.p</span>
+                </div>
+                <div class="relative h-9 rounded border" style="border-color: var(--hairline);">
+                  <div class="grid grid-cols-7 h-full rounded overflow-hidden">
+                    <div class="fl-b0"></div><div class="fl-b1"></div><div class="fl-b2"></div><div class="fl-b3"></div><div class="fl-b4"></div><div class="fl-b5"></div><div class="fl-b6"></div>
+                  </div>
+                  <div class="absolute inset-0">
+                    <div class="fl-dot" style="left: 29.67%;"></div>
+                  </div>
+                </div>
+              </div>
+              <div class="flex justify-between font-mono-book pt-1">
+                <span>Carr Index: <strong>15.4%</strong></span>
+                <span style="color: var(--accent);"><strong>Fair</strong></span>
+              </div>
+            </div>
+
+            <!-- Case 4: Exact 10.0% boundary -->
+            <div class="p-4 rounded-md space-y-3" style="background: var(--surface-bg); border: 1px solid var(--hairline);">
+              <div class="flex flex-wrap items-baseline justify-between gap-2">
+                <div class="font-bold text-sm">Case 4 &middot; Exact 10.0% Boundary (V<sub>0</sub> = 51.0, V<sub>f</sub> = 45.9)</div>
+                <span class="font-mono-book font-semibold" style="color: var(--good);">9-decimal guard</span>
+              </div>
+              <div class="font-mono-book leading-relaxed" style="color: var(--ink-soft);">
+                Raw binary math gives 10.000000000000004%, but 9-decimal boundary rounding keeps it cleanly inside Excellent (&le; 10%).
+              </div>
+              <div class="space-y-1">
+                <div class="grid grid-cols-7 text-center font-mono-book" style="color: var(--ink-faint);">
+                  <span>Exc.</span><span>Good</span><span>Fair</span><span>Pass.</span><span>Poor</span><span>V.p</span><span>VV.p</span>
+                </div>
+                <div class="relative h-9 rounded border" style="border-color: var(--hairline);">
+                  <div class="grid grid-cols-7 h-full rounded overflow-hidden">
+                    <div class="fl-b0"></div><div class="fl-b1"></div><div class="fl-b2"></div><div class="fl-b3"></div><div class="fl-b4"></div><div class="fl-b5"></div><div class="fl-b6"></div>
+                  </div>
+                  <div class="absolute inset-0">
+                    <div class="fl-mean" style="left: 14.29%;"></div>
+                    <div class="fl-dot" style="left: 14.29%;"></div>
+                  </div>
+                </div>
+              </div>
+              <div class="flex justify-between font-mono-book pt-1">
+                <span>Carr Index: <strong>10.0 &plusmn; 0.0%</strong></span>
+                <span style="color: var(--good);"><strong>Excellent (&le; 10%)</strong></span>
+              </div>
+            </div>
+
           </div>
         </div>
 
-        <details class="round3-drawer measure">
-          <summary>
-            <span>Step up to Round 3 &middot; Under the Hood in Code (Orifice Injection, Debounce &amp; CSV Round-Trip)</span>
+        <div class="round3-box measure">
+          <div class="round3-head">
+            <span>Round 3 &middot; Under the Hood in Code (Orifice Injection, Debounce &amp; CSV Round-Trip)</span>
             <span class="font-mono-book text-xs">powder_tool/flowability.py &middot; web/app.js</span>
-          </summary>
+          </div>
           <div class="round3-body space-y-2">
             <ul class="list-disc pl-5 space-y-1.5">
               <li><strong>Single-formula orifice design (<span class="fname">runs_with_orifice_constant()</span>):</strong> Instead of writing 3 separate math paths, the server injects the batch constant into every measured run and passes all modes through <span class="fname">flow_time_per_100g()</span>.</li>
@@ -945,11 +1083,11 @@
               <li><strong>Export &harr; Re-Import round-trip:</strong> Single-batch exports include <span class="fname">orifice mode</span>; <span class="fname">exported_flow_runs_as_import_text()</span> strips the summary rows below the first blank line and remaps headers back to import column names.</li>
             </ul>
           </div>
-        </details>
+        </div>
       </section>
 
       <!-- ================================================================ -->
-      <!-- SECTION 06: TAB 4 — DESIGN OF EXPERIMENTS (NEW ON LEO-DOE!)      -->
+      <!-- SECTION 06: TAB 4 — DESIGN OF EXPERIMENTS + STATIC 2^2 PLOTS     -->
       <!-- ================================================================ -->
       <section id="sec-6" class="scroll-mt-20 pt-14 hairline-top space-y-6">
         <div class="space-y-1.5">
@@ -992,55 +1130,128 @@
           </aside>
         </div>
 
-        <!-- LIVE LAB #3: INTERACTIVE 2^2 DoE MAIN EFFECTS & INTERACTION EXPLORER -->
-        <div id="lab-doe" class="rounded-lg p-5 sm:p-6 space-y-4 font-ui" style="background: var(--card-bg); border: 1px solid var(--hairline);">
-          <div class="flex flex-wrap items-start justify-between gap-3 pb-3 hairline-bottom">
-            <div>
-              <div class="text-xs uppercase tracking-wider font-semibold" style="color: var(--accent);">Interactive Lab 3 &middot; Real Montgomery Ch. 6 Example Built Into web/doe.js</div>
-              <h3 class="text-lg font-bold mt-0.5" style="font-family: Georgia, serif;">Feel the Difference Between a Main Effect and an Interaction</h3>
-              <p class="text-xs mt-0.5" style="color: var(--ink-soft);">
-                Starts with Montgomery&rsquo;s 2&sup2; Yield example (nearly parallel lines = no interaction). Drag the <strong>High A + High B</strong> corner slider down to <strong>15</strong> and watch the lines <strong>cross</strong> &mdash; that&rsquo;s a textbook interaction!
-              </p>
-            </div>
-            <button id="doe-lab-reset" type="button" class="reader-btn">Reset to Montgomery ex22</button>
+        <!-- WORKED FIGURE 3: SIDE-BY-SIDE PARALLEL VS. CROSSING INTERACTION -->
+        <div id="fig-doe" class="book-card p-5 sm:p-6 space-y-5 font-ui">
+          <div class="pb-3 hairline-bottom space-y-1">
+            <div class="text-xs uppercase tracking-wider font-semibold" style="color: var(--accent);">Worked Figure 3 &middot; Montgomery Ch. 6 Example Built Into web/doe.js</div>
+            <h3 class="text-lg font-bold" style="font-family: Georgia, serif;">Seeing the Difference Between a Main Effect and an Interaction</h3>
+            <p class="text-xs" style="color: var(--ink-soft);">
+              Compare the real Montgomery 2&sup2; Yield example on the left (nearly parallel lines = no interaction) with a strong crossing interaction on the right (Factor A helps at Low Catalyst B, yet hurts at High Catalyst B!).
+            </p>
           </div>
 
-          <div class="grid grid-cols-1 lg:grid-cols-[0.9fr_1.1fr] gap-5 items-center text-xs">
-            <div class="space-y-3">
-              <div class="space-y-2 p-3.5 rounded" style="background: var(--surface-bg);">
-                <div class="font-semibold" style="color: var(--ink);">Adjust the 4 Corner Means (Yield)</div>
-                <div>
-                  <div class="flex justify-between"><span>Low A (15%), Low B (1 lb)</span><span id="dv-ll" class="font-mono-book font-semibold num">26.7</span></div>
-                  <input id="ds-ll" type="range" min="10" max="45" step="0.5" value="26.67" class="w-full" style="accent-color: var(--accent);">
-                </div>
-                <div>
-                  <div class="flex justify-between"><span>High A (25%), Low B (1 lb)</span><span id="dv-hl" class="font-mono-book font-semibold num">33.3</span></div>
-                  <input id="ds-hl" type="range" min="10" max="45" step="0.5" value="33.33" class="w-full" style="accent-color: var(--accent);">
-                </div>
-                <div>
-                  <div class="flex justify-between"><span>Low A (15%), High B (2 lb)</span><span id="dv-lh" class="font-mono-book font-semibold num">20.0</span></div>
-                  <input id="ds-lh" type="range" min="10" max="45" step="0.5" value="20.00" class="w-full" style="accent-color: var(--c2);">
-                </div>
-                <div>
-                  <div class="flex justify-between"><span class="font-semibold" style="color: var(--accent);">High A (25%), High B (2 lb) &larr; Drag me!</span><span id="dv-hh" class="font-mono-book font-semibold num">30.0</span></div>
-                  <input id="ds-hh" type="range" min="10" max="45" step="0.5" value="30.00" class="w-full" style="accent-color: var(--c2);">
-                </div>
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 text-xs">
+
+            <!-- Left Plot: Montgomery ex22 (Parallel = No Interaction) -->
+            <div class="p-4 rounded-md space-y-3" style="background: var(--surface-bg); border: 1px solid var(--hairline);">
+              <div>
+                <div class="font-bold text-sm">A. Nearly Parallel &rarr; No Interaction (Montgomery ex22)</div>
+                <div class="mt-0.5" style="color: var(--ink-soft);">Corner means: LL = 26.7, HL = 33.3, LH = 20.0, HH = 30.0</div>
               </div>
+              <div class="overflow-x-auto rounded p-2" style="background: var(--card-bg);">
+                <svg viewBox="0 0 460 225" class="w-full min-w-[340px] h-auto" role="img" aria-label="Interaction plot of Montgomery ex22 showing two nearly parallel rising lines">
+                  <!-- Legend -->
+                  <line x1="48" y1="14" x2="70" y2="14" stroke="var(--c1)" stroke-width="2.6"/>
+                  <text x="76" y="18" font-size="11.5" fill="var(--ink)" font-family="-apple-system, sans-serif">Catalyst B = Low (1 lb)</text>
+                  <line x1="238" y1="14" x2="260" y2="14" stroke="var(--c2)" stroke-width="2.6" stroke-dasharray="6 3"/>
+                  <text x="266" y="18" font-size="11.5" fill="var(--ink)" font-family="-apple-system, sans-serif">Catalyst B = High (2 lb)</text>
 
-              <div id="doe-lab-readout" class="p-3.5 rounded space-y-1.5" style="background: var(--accent-soft);"></div>
+                  <!-- Y gridlines -->
+                  <line x1="48" y1="177.2" x2="436" y2="177.2" stroke="var(--hairline)" stroke-dasharray="3 3"/>
+                  <text x="40" y="181.2" text-anchor="end" font-size="11.5" fill="var(--ink-faint)" font-family="ui-monospace, monospace">10</text>
+                  <line x1="48" y1="137.9" x2="436" y2="137.9" stroke="var(--hairline)" stroke-dasharray="3 3"/>
+                  <text x="40" y="141.9" text-anchor="end" font-size="11.5" fill="var(--ink-faint)" font-family="ui-monospace, monospace">20</text>
+                  <line x1="48" y1="98.6" x2="436" y2="98.6" stroke="var(--hairline)" stroke-dasharray="3 3"/>
+                  <text x="40" y="102.6" text-anchor="end" font-size="11.5" fill="var(--ink-faint)" font-family="ui-monospace, monospace">30</text>
+                  <line x1="48" y1="59.4" x2="436" y2="59.4" stroke="var(--hairline)" stroke-dasharray="3 3"/>
+                  <text x="40" y="63.4" text-anchor="end" font-size="11.5" fill="var(--ink-faint)" font-family="ui-monospace, monospace">40</text>
+
+                  <!-- X axis -->
+                  <line x1="48" y1="185" x2="436" y2="185" stroke="var(--hairline)" stroke-width="1.3"/>
+                  <text x="113" y="209" text-anchor="middle" font-size="11.5" fill="var(--ink-soft)" font-family="-apple-system, sans-serif">Low A (15%)</text>
+                  <text x="371" y="209" text-anchor="middle" font-size="11.5" fill="var(--ink-soft)" font-family="-apple-system, sans-serif">High A (25%)</text>
+
+                  <!-- B = Low (26.67 -> 33.33) -->
+                  <line x1="113" y1="111.7" x2="371" y2="85.6" stroke="var(--c1)" stroke-width="2.6"/>
+                  <circle cx="113" cy="111.7" r="5" fill="var(--c1)"/>
+                  <circle cx="371" cy="85.6" r="5" fill="var(--c1)"/>
+                  <text x="95" y="108" text-anchor="end" font-size="11" font-weight="600" fill="var(--c1)" font-family="ui-monospace, monospace">26.7</text>
+                  <text x="383" y="83" font-size="11" font-weight="600" fill="var(--c1)" font-family="ui-monospace, monospace">33.3</text>
+
+                  <!-- B = High (20.0 -> 30.0) -->
+                  <line x1="113" y1="137.9" x2="371" y2="98.6" stroke="var(--c2)" stroke-width="2.6" stroke-dasharray="6 3"/>
+                  <circle cx="113" cy="137.9" r="5" fill="var(--c2)"/>
+                  <circle cx="371" cy="98.6" r="5" fill="var(--c2)"/>
+                  <text x="95" y="142" text-anchor="end" font-size="11" font-weight="600" fill="var(--c2)" font-family="ui-monospace, monospace">20.0</text>
+                  <text x="383" y="103" font-size="11" font-weight="600" fill="var(--c2)" font-family="ui-monospace, monospace">30.0</text>
+                </svg>
+              </div>
+              <div class="p-3 rounded space-y-1" style="background: var(--accent-soft);">
+                <div class="font-mono-book font-semibold" style="color: var(--accent);">Yield = 27.50 + 4.17&middot;A &minus; 2.50&middot;B + 0.83&middot;AB</div>
+                <div class="num"><strong>Effect A:</strong> +8.33 &middot; <strong>Effect B:</strong> &minus;5.00 &middot; <strong>AB:</strong> +1.67 (p = 0.18, not significant)</div>
+                <div style="color: var(--ink-soft);">Raising Factor A boosts yield by almost the same amount regardless of Catalyst B.</div>
+              </div>
             </div>
 
-            <div class="overflow-x-auto rounded p-2.5" style="background: var(--surface-bg);">
-              <svg id="doe-lab-svg" viewBox="0 0 460 225" class="w-full min-w-[360px] h-auto" role="img" aria-label="Interactive 2^2 interaction plot"></svg>
+            <!-- Right Plot: Crossing Interaction -->
+            <div class="p-4 rounded-md space-y-3" style="background: var(--surface-bg); border: 1px solid var(--hairline);">
+              <div>
+                <div class="font-bold text-sm">B. Crossing Lines &rarr; Strong Interaction (Example)</div>
+                <div class="mt-0.5" style="color: var(--ink-soft);">Corner means: LL = 26.7, HL = 33.3, LH = 34.0, HH = 18.0</div>
+              </div>
+              <div class="overflow-x-auto rounded p-2" style="background: var(--card-bg);">
+                <svg viewBox="0 0 460 225" class="w-full min-w-[340px] h-auto" role="img" aria-label="Interaction plot showing two clearly crossing lines demonstrating strong factor interaction">
+                  <!-- Legend -->
+                  <line x1="48" y1="14" x2="70" y2="14" stroke="var(--c1)" stroke-width="2.6"/>
+                  <text x="76" y="18" font-size="11.5" fill="var(--ink)" font-family="-apple-system, sans-serif">Catalyst B = Low (1 lb)</text>
+                  <line x1="238" y1="14" x2="260" y2="14" stroke="var(--c2)" stroke-width="2.6" stroke-dasharray="6 3"/>
+                  <text x="266" y="18" font-size="11.5" fill="var(--ink)" font-family="-apple-system, sans-serif">Catalyst B = High (2 lb)</text>
+
+                  <!-- Y gridlines -->
+                  <line x1="48" y1="177.2" x2="436" y2="177.2" stroke="var(--hairline)" stroke-dasharray="3 3"/>
+                  <text x="40" y="181.2" text-anchor="end" font-size="11.5" fill="var(--ink-faint)" font-family="ui-monospace, monospace">10</text>
+                  <line x1="48" y1="137.9" x2="436" y2="137.9" stroke="var(--hairline)" stroke-dasharray="3 3"/>
+                  <text x="40" y="141.9" text-anchor="end" font-size="11.5" fill="var(--ink-faint)" font-family="ui-monospace, monospace">20</text>
+                  <line x1="48" y1="98.6" x2="436" y2="98.6" stroke="var(--hairline)" stroke-dasharray="3 3"/>
+                  <text x="40" y="102.6" text-anchor="end" font-size="11.5" fill="var(--ink-faint)" font-family="ui-monospace, monospace">30</text>
+                  <line x1="48" y1="59.4" x2="436" y2="59.4" stroke="var(--hairline)" stroke-dasharray="3 3"/>
+                  <text x="40" y="63.4" text-anchor="end" font-size="11.5" fill="var(--ink-faint)" font-family="ui-monospace, monospace">40</text>
+
+                  <!-- X axis -->
+                  <line x1="48" y1="185" x2="436" y2="185" stroke="var(--hairline)" stroke-width="1.3"/>
+                  <text x="113" y="209" text-anchor="middle" font-size="11.5" fill="var(--ink-soft)" font-family="-apple-system, sans-serif">Low A (15%)</text>
+                  <text x="371" y="209" text-anchor="middle" font-size="11.5" fill="var(--ink-soft)" font-family="-apple-system, sans-serif">High A (25%)</text>
+
+                  <!-- B = Low (26.67 -> 33.33) -->
+                  <line x1="113" y1="111.7" x2="371" y2="85.6" stroke="var(--c1)" stroke-width="2.6"/>
+                  <circle cx="113" cy="111.7" r="5" fill="var(--c1)"/>
+                  <circle cx="371" cy="85.6" r="5" fill="var(--c1)"/>
+                  <text x="95" y="116" text-anchor="end" font-size="11" font-weight="600" fill="var(--c1)" font-family="ui-monospace, monospace">26.7</text>
+                  <text x="383" y="89" font-size="11" font-weight="600" fill="var(--c1)" font-family="ui-monospace, monospace">33.3</text>
+
+                  <!-- B = High (34.0 -> 18.0) -->
+                  <line x1="113" y1="83.0" x2="371" y2="145.8" stroke="var(--c2)" stroke-width="2.6" stroke-dasharray="6 3"/>
+                  <circle cx="113" cy="83.0" r="5" fill="var(--c2)"/>
+                  <circle cx="371" cy="145.8" r="5" fill="var(--c2)"/>
+                  <text x="95" y="86" text-anchor="end" font-size="11" font-weight="600" fill="var(--c2)" font-family="ui-monospace, monospace">34.0</text>
+                  <text x="383" y="150" font-size="11" font-weight="600" fill="var(--c2)" font-family="ui-monospace, monospace">18.0</text>
+                </svg>
+              </div>
+              <div class="p-3 rounded space-y-1" style="background: var(--warn-soft);">
+                <div class="font-mono-book font-semibold" style="color: var(--warn);">Yield = 28.00 &minus; 2.33&middot;A &minus; 2.00&middot;B &minus; 5.67&middot;AB</div>
+                <div class="num"><strong>Effect A:</strong> &minus;4.67 &middot; <strong>Effect B:</strong> &minus;4.00 &middot; <strong>AB:</strong> &minus;11.33 (strong crossing!)</div>
+                <div style="color: var(--ink-soft);">Factor A&rsquo;s direction flips completely depending on B &mdash; a one-factor-at-a-time test would miss this!</div>
+              </div>
             </div>
+
           </div>
         </div>
 
-        <details class="round3-drawer measure">
-          <summary>
-            <span>Step up to Round 3 &middot; Under the Hood in Code (Zero-SciPy p-Values, Curvature, Lenth &amp; FDA QbD Validation)</span>
+        <div class="round3-box measure">
+          <div class="round3-head">
+            <span>Round 3 &middot; Under the Hood in Code (Zero-SciPy p-Values, Curvature, Lenth &amp; FDA QbD Validation)</span>
             <span class="font-mono-book text-xs">powder_tool/doe/* &middot; validate_doe.py &middot; test_doe.py</span>
-          </summary>
+          </div>
           <div class="round3-body space-y-2.5">
             <ul class="list-disc pl-5 space-y-1.5">
               <li><strong>Zero-SciPy exact statistics (<span class="fname">doe/core.py</span>):</strong> Rule 6 limits runtime dependencies to <span class="fname">numpy</span>, <span class="fname">pandas</span>, and <span class="fname">matplotlib</span>. So <span class="fname">doe/core.py</span> implements the regularized incomplete beta function (<span class="fname">_beta_inc</span>, modified Lentz continued fraction) to compute exact F-test (<span class="fname">doe_f_sf</span>), t-test (<span class="fname">doe_t_sf</span> / <span class="fname">doe_t_ppf</span>), and Shapiro-Wilk normality (<span class="fname">doe_shapiro_p</span>, Royston AS R94) p-values using only Python&rsquo;s standard library!</li>
@@ -1050,7 +1261,7 @@
               <li><strong>Independent verification (<span class="fname">tests/test_doe.py</span> &amp; <span class="fname">validate_doe.py</span>):</strong> Tested against <strong>FDA (2012) Quality by Design for ANDAs</strong> (Tables 22 &amp; 24, Figure 18 overlay) and cross-checked against <span class="fname">scipy</span> &amp; <span class="fname">statsmodels</span>!</li>
             </ul>
           </div>
-        </details>
+        </div>
       </section>
 
       <!-- ================================================================ -->
@@ -1081,11 +1292,11 @@
           </aside>
         </div>
 
-        <details class="round3-drawer measure">
-          <summary>
-            <span>Step up to Round 3 &middot; Under the Hood in Code (9-File Load Order &amp; Label Collision Solver)</span>
+        <div class="round3-box measure">
+          <div class="round3-head">
+            <span>Round 3 &middot; Under the Hood in Code (9-File Load Order &amp; Label Collision Solver)</span>
             <span class="font-mono-book text-xs">powder_tool/plots.py &middot; web/graphs/*.js</span>
-          </summary>
+          </div>
           <div class="round3-body space-y-2">
             <ul class="list-disc pl-5 space-y-1.5">
               <li><strong>Zero-bundler 9-file chain:</strong> <span class="fname">core.js &rarr; style.js &rarr; figures.js &rarr; graph.js &rarr; graph-interaction.js &rarr; graph-inspector.js &rarr; export.js &rarr; drawer.js &rarr; api.js</span> share internals on <span class="fname">window.G5</span> and expose a clean 7-method facade on <span class="fname">window.G5Graphs</span>.</li>
@@ -1093,7 +1304,7 @@
               <li><strong>Safe <span class="fname">$</span> escaping:</strong> <span class="fname">escape_dollar()</span> ensures formulation names containing <span class="fname">$</span> never confuse Matplotlib&rsquo;s math parser.</li>
             </ul>
           </div>
-        </details>
+        </div>
       </section>
 
       <!-- ================================================================ -->
@@ -1124,11 +1335,11 @@
           </aside>
         </div>
 
-        <details class="round3-drawer measure">
-          <summary>
-            <span>Step up to Round 3 &middot; Under the Hood in Code (3-Tier PDF, Media Security, 13 Suites &amp; CI Smoke Test)</span>
+        <div class="round3-box measure">
+          <div class="round3-head">
+            <span>Round 3 &middot; Under the Hood in Code (3-Tier PDF, Media Security, 13 Suites &amp; CI Smoke Test)</span>
             <span class="font-mono-book text-xs">export.py &middot; media.py &middot; build-executables.yml</span>
-          </summary>
+          </div>
           <div class="round3-body space-y-2">
             <ul class="list-disc pl-5 space-y-1.5">
               <li><strong>3-tier PDF fallback (<span class="fname">export.py</span>):</strong> Tries <span class="fname">cairosvg</span> (vector) &rarr; <span class="fname">svglib+reportlab</span> (vector) &rarr; <span class="fname">Pillow</span> (raster on white background, always installed with Matplotlib). ZIP member names are restricted by <span class="fname">ZIP_MEMBER_NAME</span> regex to block <span class="fname">../</span> attacks.</li>
@@ -1136,59 +1347,121 @@
               <li><strong>CI Smoke Test (<span class="fname">build-executables.yml</span>):</strong> Runs <span class="fname">compileall</span>, <span class="fname">node --check</span> (including <span class="fname">web/doe.js</span>), all 13 <span class="fname">pytest</span> suites + 16 snapshots, builds windowed <span class="fname">--icon</span> / <span class="fname">--splash</span> executables, then boots the compiled binary inside an empty temp folder using <span class="fname">--no-browser --url-file</span> to verify web assets, SVGs, samples, templates, and every API endpoint offline!</li>
             </ul>
           </div>
-        </details>
+        </div>
       </section>
 
       <!-- ================================================================ -->
-      <!-- SECTION 09: 14 PROFESSOR Q&A DEFENSE FLASHCARDS (Leo-DOE)        -->
+      <!-- SECTION 09: 14 PROFESSOR Q&As (ALL 14 OPEN, ZERO CLICKS)         -->
       <!-- ================================================================ -->
-      <section id="sec-9" class="scroll-mt-20 pt-14 hairline-top pb-16 space-y-6">
-        <div class="flex flex-wrap items-baseline justify-between gap-3">
-          <div class="space-y-1">
-            <div class="font-ui text-xs uppercase tracking-widest font-semibold" style="color: var(--accent);">Section 09 &middot; Presentation Defense</div>
-            <h2 class="text-2xl sm:text-3xl font-bold leading-tight">14 Likely Professor Questions &amp; Calm 20-Second Answers</h2>
-          </div>
+      <section id="sec-9" class="scroll-mt-20 pt-14 hairline-top pb-16 space-y-8">
+        <div class="space-y-2">
+          <div class="font-ui text-xs uppercase tracking-widest font-semibold" style="color: var(--accent);">Section 09 &middot; Presentation Defense</div>
+          <h2 class="text-2xl sm:text-3xl font-bold leading-tight">14 Likely Professor Questions &amp; Calm 20-Second Answers</h2>
+          <p class="measure" style="color: var(--ink-soft);">
+            All 14 questions and ready-to-speak answers are visible directly below, grouped by topic so you can scan or print them cleanly before going on stage.
+          </p>
+        </div>
 
-          <div id="qa-cat-bar" class="flex flex-wrap gap-1.5 font-ui no-print">
-            <button type="button" class="reader-btn qa-cat active" data-qc="all">All (14)</button>
-            <button type="button" class="reader-btn qa-cat" data-qc="lab">Sieving &amp; Flow</button>
-            <button type="button" class="reader-btn qa-cat" data-qc="doe">DoE (Tab 4)</button>
-            <button type="button" class="reader-btn qa-cat" data-qc="eng">Offline &amp; Code</button>
+        <!-- Q1–Q6: Sieving & Flowability -->
+        <div class="space-y-4">
+          <h3 class="group-heading">Sieving &amp; Flowability (Q1&ndash;Q6)</h3>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 font-ui">
+            <div class="book-card p-5 space-y-2.5">
+              <div class="text-xs font-mono-book font-semibold" style="color: var(--accent);">Q1 &middot; Sieving</div>
+              <div class="text-sm font-semibold leading-snug">Why does logarithmic sieve interpolation sometimes switch back to linear for D<sub>10</sub>?</div>
+              <p class="text-sm leading-relaxed pt-2 soft-rule" style="color: var(--ink-soft);">Log interpolation uses log<sub>10</sub>(x). If more than 10% of fine powder reaches the collecting pan (0 &mu;m), log<sub>10</sub>(0) is mathematically undefined &mdash; so <span class="fname">sieve.py</span> automatically falls back to linear for that bracket and displays a clear info banner.</p>
+            </div>
+            <div class="book-card p-5 space-y-2.5">
+              <div class="text-xs font-mono-book font-semibold" style="color: var(--accent);">Q2 &middot; Sieving</div>
+              <div class="text-sm font-semibold leading-snug">What does the Ph. Eur. 2.9.38 mass-loss check verify?</div>
+              <p class="text-sm leading-relaxed pt-2 soft-rule" style="color: var(--ink-soft);">When you enter the initial sample mass under Report Options, the tool compares total powder recovered on all sieves + pan against what you put in. If more than 5% was lost, it flags a Ph. Eur. 2.9.38 warning; if retained exceeds initial, it warns you to recheck your weights.</p>
+            </div>
+            <div class="book-card p-5 space-y-2.5">
+              <div class="text-xs font-mono-book font-semibold" style="color: var(--accent);">Q3 &middot; Comparison</div>
+              <div class="text-sm font-semibold leading-snug">In Reference Batch comparison, why is a coarser batch positive for &Delta;D<sub>50</sub> but negative for &Delta;Q<sub>3</sub>?</div>
+              <p class="text-sm leading-relaxed pt-2 soft-rule" style="color: var(--ink-soft);">D<sub>50</sub> is a particle size (bigger number = coarser). Q<sub>3</sub>(x) is the percentage of powder finer than size x &mdash; so a coarser powder has LESS mass passing through the sieve, making &Delta;Q<sub>3</sub> negative!</p>
+            </div>
+            <div class="book-card p-5 space-y-2.5">
+              <div class="text-xs font-mono-book font-semibold" style="color: var(--accent);">Q4 &middot; Flowability</div>
+              <div class="text-sm font-semibold leading-snug">Why do you hide Standard Deviation whenever a batch has only 1 or 2 valid runs?</div>
+              <p class="text-sm leading-relaxed pt-2 soft-rule" style="color: var(--ink-soft);">With n &le; 2 valid runs, sample SD has at most 1 degree of freedom and gives a misleading estimate of spread. Following <span class="fname">AGENTS.md</span> Rule 8, we show only a single dot for n = 1 (no mean diamond), mean + &lsquo;no SD&rsquo; for n = 2, and &plusmn; SD strictly from n &ge; 3 across screen and CSV exports.</p>
+            </div>
+            <div class="book-card p-5 space-y-2.5">
+              <div class="text-xs font-mono-book font-semibold" style="color: var(--accent);">Q5 &middot; Flowability</div>
+              <div class="text-sm font-semibold leading-snug">What happens if someone types a tapped volume V<sub>f</sub> larger than bulk volume V<sub>0</sub>?</div>
+              <p class="text-sm leading-relaxed pt-2 soft-rule" style="color: var(--ink-soft);">Under Ph. Eur. 2.9.34, tapping can only consolidate powder (V<sub>f</sub> &le; V<sub>0</sub>). Rather than silently swapping or clamping lab data, our tool rejects that exact run by number, excludes it from density/Carr/Hausner, and keeps valid angle or orifice readings on the same row intact.</p>
+            </div>
+            <div class="book-card p-5 space-y-2.5">
+              <div class="text-xs font-mono-book font-semibold" style="color: var(--accent);">Q6 &middot; Flowability</div>
+              <div class="text-sm font-semibold leading-snug">Why does the Orifice test have 3 input modes and NO flowability classes?</div>
+              <p class="text-sm leading-relaxed pt-2 soft-rule" style="color: var(--ink-soft);">Ph. Eur. 2.9.36 describes measuring a fixed mass (100 g, read to 0.1 s), a fixed time (10 s, read to 0.1 g), or both freely &mdash; and explicitly defines no universal flow classes because efflux depends on funnel geometry. All 3 modes inject into one shared Ph. Eur. 2.9.16 formula (s per 100 g).</p>
+            </div>
           </div>
         </div>
 
-        <p class="measure" style="color: var(--ink-soft);">
-          Read each question, practice answering in your own words, then tap the card to compare with a crisp, jargon-free
-          20-second answer you can speak right on stage.
-        </p>
+        <!-- Q7–Q11: DoE (Tab 4) -->
+        <div class="space-y-4">
+          <h3 class="group-heading">Design of Experiments &middot; Tab 4 (Q7&ndash;Q11)</h3>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 font-ui">
+            <div class="book-card p-5 space-y-2.5">
+              <div class="text-xs font-mono-book font-semibold" style="color: var(--accent);">Q7 &middot; DoE (Tab 4)</div>
+              <div class="text-sm font-semibold leading-snug">Why did you add a 4-step DoE wizard instead of just letting users run one-factor-at-a-time tests?</div>
+              <p class="text-sm leading-relaxed pt-2 soft-rule" style="color: var(--ink-soft);">Changing one factor at a time misses interactions between formulation and process variables (like water amount &times; mixing time). Our 4-step wizard unlocks step by step so pharmacy students can safely design 2<sup>k</sup>/3<sup>k</sup> plans, import sieve data directly, and read plain-English conclusions.</p>
+            </div>
+            <div class="book-card p-5 space-y-2.5">
+              <div class="text-xs font-mono-book font-semibold" style="color: var(--accent);">Q8 &middot; DoE (Tab 4)</div>
+              <div class="text-sm font-semibold leading-snug">Why recommend 3 center points in a 2<sup>k</sup> DoE plan?</div>
+              <p class="text-sm leading-relaxed pt-2 soft-rule" style="color: var(--ink-soft);">Center points run in the middle of every numeric factor do two huge jobs at once: they measure true pure experimental error (scatter between identical runs) AND test whether the response curves between low and high levels (CtPt curvature test).</p>
+            </div>
+            <div class="book-card p-5 space-y-2.5">
+              <div class="text-xs font-mono-book font-semibold" style="color: var(--accent);">Q9 &middot; DoE (Tab 4)</div>
+              <div class="text-sm font-semibold leading-snug">How does Tab 4 compute exact ANOVA p-values and normality tests without scipy?</div>
+              <p class="text-sm leading-relaxed pt-2 soft-rule" style="color: var(--ink-soft);">To stay lightweight with only numpy, pandas, and matplotlib (Rule 6), <span class="fname">powder_tool/doe/core.py</span> implements the regularized incomplete beta function for exact F and t distributions plus Royston&rsquo;s Shapiro-Wilk algorithm &mdash; verified against scipy, statsmodels, Montgomery Ch. 6, and FDA (2012) QbD tables!</p>
+            </div>
+            <div class="book-card p-5 space-y-2.5">
+              <div class="text-xs font-mono-book font-semibold" style="color: var(--accent);">Q10 &middot; DoE (Tab 4)</div>
+              <div class="text-sm font-semibold leading-snug">What is the Overlay Plot in Step 4 of Tab 4?</div>
+              <p class="text-sm leading-relaxed pt-2 soft-rule" style="color: var(--ink-soft);">An ICH Q8 Quality-by-Design map! It layers multiple acceptance limits together (for example, good dissolution AND good flowability) over two factors and shades the green Design Space where every requirement is satisfied simultaneously &mdash; optionally with a prediction-interval safety margin.</p>
+            </div>
+            <div class="book-card p-5 space-y-2.5">
+              <div class="text-xs font-mono-book font-semibold" style="color: var(--accent);">Q11 &middot; DoE (Tab 4)</div>
+              <div class="text-sm font-semibold leading-snug">What happens if an unreplicated 2<sup>k</sup> plan has zero degrees of freedom for error?</div>
+              <p class="text-sm leading-relaxed pt-2 soft-rule" style="color: var(--ink-soft);">Normal F/t p-values cannot be calculated with 0 error df. Our DoE engine detects this automatically and applies Lenth&rsquo;s method (PSE, Margin of Error ME) to highlight which effects stand out above background scatter, while recommending model simplification.</p>
+            </div>
+          </div>
+        </div>
 
-        <div id="qa-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4 font-ui">
-          <!-- Populated by JS -->
+        <!-- Q12–Q14: Offline Architecture & Code -->
+        <div class="space-y-4">
+          <h3 class="group-heading">Offline Architecture &amp; Code (Q12&ndash;Q14)</h3>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 font-ui">
+            <div class="book-card p-5 space-y-2.5">
+              <div class="text-xs font-mono-book font-semibold" style="color: var(--accent);">Q12 &middot; Offline &amp; Code</div>
+              <div class="text-sm font-semibold leading-snug">Why run a local Python server + browser instead of pure JavaScript or a desktop Tkinter GUI?</div>
+              <p class="text-sm leading-relaxed pt-2 soft-rule" style="color: var(--ink-soft);">Python gives one authoritative, unit-tested scientific codebase (13 pytest suites + Blind QA + scipy/FDA validation) with zero duplicated math in JavaScript, while the browser gives clean Light/Dark UI, offline Plotly zoom/edit, and zero Windows/macOS Tkinter layout bugs.</p>
+            </div>
+            <div class="book-card p-5 space-y-2.5">
+              <div class="text-xs font-mono-book font-semibold" style="color: var(--accent);">Q13 &middot; Offline &amp; Code</div>
+              <div class="text-sm font-semibold leading-snug">How do you guarantee 100% offline operation on a fresh grading laptop?</div>
+              <p class="text-sm leading-relaxed pt-2 soft-rule" style="color: var(--ink-soft);">Zero external CDNs, fonts, or APIs exist anywhere. Plotly.js is bundled in <span class="fname">vendor/</span>, all paths resolve dynamically via <span class="fname">paths.py</span> (and <span class="fname">sys._MEIPASS</span> in packaged apps), runtime assets preload into RAM at startup, and GitHub Actions smoke-tests the compiled Windows <span class="fname">.exe</span> and macOS <span class="fname">.app</span> inside an empty offline folder.</p>
+            </div>
+            <div class="book-card p-5 space-y-2.5">
+              <div class="text-xs font-mono-book font-semibold" style="color: var(--accent);">Q14 &middot; Offline &amp; Code</div>
+              <div class="text-sm font-semibold leading-snug">How did you handle German Excel CSV files and floating-point boundary bugs?</div>
+              <p class="text-sm leading-relaxed pt-2 soft-rule" style="color: var(--ink-soft);"><span class="fname">numeric.py</span> strips UTF-8 BOMs, detects semicolon vs. comma headers, converts unambiguous decimal commas (ISO 80000-1), and rounds to 9 decimals solely during limit comparisons so binary artifacts like 10.000000000000004% still classify accurately as &lsquo;Excellent (&le; 10%)&rsquo;.</p>
+            </div>
+          </div>
         </div>
       </section>
 
     </main>
   </div>
 
-  <!-- Floating Plain-English Jargon Decoder -->
-  <div id="decoder-bar" class="hidden font-ui" role="dialog" aria-live="polite" aria-label="Plain-English word decoder">
-    <div class="flex items-start justify-between gap-3">
-      <div class="space-y-1">
-        <div class="text-xs uppercase tracking-wider font-semibold" style="color: var(--accent);">Plain-English Decoder</div>
-        <div id="decoder-word" class="text-sm font-bold"></div>
-        <p id="decoder-text" class="text-sm leading-relaxed" style="color: var(--ink-soft);"></p>
-      </div>
-      <button id="decoder-close" type="button" class="reader-btn shrink-0">Close</button>
-    </div>
-  </div>
-
   <script>
     (function () {
       "use strict";
 
-      /* ------------------------------------------------------------------
-       * 1. READING THEME (Paper / Light / Black), FONT SIZE & DEPTH DIAL
-       * ------------------------------------------------------------------ */
+      /* Reading theme (Paper / Light / Black) + Text size (A- / A / A+) */
       const THEME_KEY = "g5_leo_guide_theme_v1";
       const SIZE_KEY = "g5_leo_guide_size_v1";
 
@@ -1219,409 +1492,7 @@
         const ss = localStorage.getItem(SIZE_KEY); if (ss) setBodySize(ss);
       } catch (_e) {}
 
-      // Global Round 2 vs Round 2+3 Depth Switch
-      document.getElementById("depth-r2").addEventListener("click", function () {
-        this.classList.add("active");
-        document.getElementById("depth-r3").classList.remove("active");
-        document.querySelectorAll(".round3-drawer").forEach(function (d) { d.open = false; });
-      });
-      document.getElementById("depth-r3").addEventListener("click", function () {
-        this.classList.add("active");
-        document.getElementById("depth-r2").classList.remove("active");
-        document.querySelectorAll(".round3-drawer").forEach(function (d) { d.open = true; });
-      });
-
-      /* ------------------------------------------------------------------
-       * 2. PLAIN-ENGLISH JARGON DECODER
-       * ------------------------------------------------------------------ */
-      const GLOSSARY = {
-        localhost: { word: "127.0.0.1 (Localhost)", text: "An address that always points strictly to your own laptop. Nothing ever travels over the internet." },
-        csv: { word: "CSV Spreadsheet File", text: "A simple plain-text table saved by Excel. German Excel separates columns with semicolons (;) and uses decimal commas (12,5); our tool handles both German and international CSVs automatically." }
-      };
-      document.addEventListener("click", function (e) {
-        const el = e.target.closest(".term");
-        if (!el) return;
-        const g = GLOSSARY[el.getAttribute("data-term")];
-        if (!g) return;
-        document.getElementById("decoder-word").textContent = g.word;
-        document.getElementById("decoder-text").textContent = g.text;
-        document.getElementById("decoder-bar").classList.remove("hidden");
-      });
-      document.getElementById("decoder-close").addEventListener("click", function () {
-        document.getElementById("decoder-bar").classList.add("hidden");
-      });
-
-      /* ------------------------------------------------------------------
-       * 3. LAB 1: REAL PD01 SIEVE INTERPOLATION (matches snapshots!)
-       * ------------------------------------------------------------------ */
-      const MESH = [1600, 1400, 1000, 800, 630, 400, 315, 125, 0];
-      const BASE_RET = [1.8, 2.7, 17.8, 5.4, 4.1, 14.7, 1.3, 4.5, 5.8];
-      let sMode = "linear";
-
-      function interpQ(qT, qAsc, xAsc, mode) {
-        for (let i = 0; i < qAsc.length - 1; i++) {
-          const ql = qAsc[i], qu = qAsc[i + 1], xl = xAsc[i], xu = xAsc[i + 1];
-          if (!(ql <= qT && qT <= qu && qu > ql)) continue;
-          if (qT === ql) return { v: xl, fb: false };
-          if (qT === qu) return { v: xu, fb: false };
-          const f = (qT - ql) / (qu - ql);
-          if (mode === "log" && xl > 0) return { v: Math.pow(10, Math.log10(xl) + f * (Math.log10(xu) - Math.log10(xl))), fb: false };
-          return { v: xl + f * (xu - xl), fb: mode === "log" };
-        }
-        return { v: NaN, fb: false };
-      }
-
-      function renderSieveLab() {
-        const pan = parseFloat(document.getElementById("sb-pan").value);
-        const xmax = parseFloat(document.getElementById("sb-xmax").value);
-        document.getElementById("sb-pan-lbl").textContent = pan.toFixed(1) + " g";
-        document.getElementById("sb-xmax-lbl").textContent = xmax.toFixed(0) + " \u00b5m";
-
-        const ret = BASE_RET.slice(0, 8).concat([pan]);
-        const tot = ret.reduce(function (a, b) { return a + b; }, 0);
-        const dq3 = ret.map(function (m) { return (m / tot) * 100; });
-        const qDesc = MESH.map(function (_m, i) {
-          let s = 0; for (let j = i + 1; j < dq3.length; j++) s += dq3[j];
-          return Math.min(100, Math.max(0, s));
-        });
-        const gx = MESH.slice().reverse().concat([xmax]);
-        const gq = qDesc.slice().reverse().concat([100]);
-
-        const d10 = interpQ(10, gq, gx, sMode);
-        const d50 = interpQ(50, gq, gx, sMode);
-        const d90 = interpQ(90, gq, gx, sMode);
-        const span = d90.v - d10.v;
-
-        document.getElementById("sb-d10").textContent = d10.v.toFixed(1);
-        document.getElementById("sb-d50").textContent = d50.v.toFixed(1);
-        document.getElementById("sb-d90").textContent = d90.v.toFixed(1);
-        document.getElementById("sb-span").textContent = span.toFixed(1);
-        document.getElementById("sb-rel").textContent = (span / d50.v).toFixed(3);
-        document.getElementById("sb-mass").textContent = tot.toFixed(2);
-
-        const notes = [];
-        const fbs = [["D10", d10], ["D50", d50], ["D90", d90]].filter(function (p) { return p[1].fb; }).map(function (p) { return p[0]; });
-        if (fbs.length) notes.push("Log interpolation automatically switched to linear for " + fbs.join(", ") + " because it falls in the pan interval [0, 125 \u00b5m] where log10(0) does not exist.");
-        const hi = [["D10", d10], ["D50", d50], ["D90", d90]].filter(function (p) { return p[1].v > 1600; }).map(function (p) { return p[0]; });
-        if (hi.length) notes.push(hi.join(", ") + " exceed(s) the coarsest sieve (1600 \u00b5m) and depend on assumed x_max (" + xmax + " \u00b5m).");
-        const nEl = document.getElementById("sb-sieve-note");
-        if (notes.length) { nEl.textContent = notes.join(" "); nEl.classList.remove("hidden"); }
-        else { nEl.classList.add("hidden"); }
-
-        const W = 580, H = 215, pL = 46, pR = 16, pT = 14, pB = 32;
-        const x0 = Math.log10(60), x1 = Math.log10(3400);
-        function sx(v) { return pL + ((Math.log10(Math.max(60, v)) - x0) / (x1 - x0)) * (W - pL - pR); }
-        function sy(v) { return pT + (1 - v / 105) * (H - pT - pB); }
-
-        const pts = [];
-        for (let i = 1; i < gx.length - 1; i++) pts.push({ x: gx[i], q: gq[i] });
-        const poly = pts.map(function (p) { return sx(p.x).toFixed(1) + "," + sy(p.q).toFixed(1); }).join(" ");
-        const last = pts[pts.length - 1];
-
-        let svg = "";
-        [0, 10, 50, 90, 100].forEach(function (pct) {
-          const y = sy(pct).toFixed(1);
-          svg += '<line x1="' + pL + '" y1="' + y + '" x2="' + (W - pR) + '" y2="' + y + '" stroke="var(--hairline)" stroke-width="1" ' + (pct > 0 && pct < 100 ? 'stroke-dasharray="3 3"' : '') + '/>';
-          svg += '<text x="' + (pL - 6) + '" y="' + (parseFloat(y) + 4) + '" text-anchor="end" font-size="12" fill="var(--ink-faint)" font-family="ui-monospace, monospace">' + pct + '</text>';
-        });
-        [100, 315, 630, 1000, 1600, 2000, 3000].forEach(function (tk) {
-          const x = sx(tk).toFixed(1);
-          svg += '<text x="' + x + '" y="' + (H - 10) + '" text-anchor="middle" font-size="12" fill="var(--ink-faint)" font-family="ui-monospace, monospace">' + tk + '</text>';
-        });
-        svg += '<polyline fill="none" stroke="var(--c1)" stroke-width="2.4" points="' + poly + '"/>';
-        svg += '<line x1="' + sx(last.x).toFixed(1) + '" y1="' + sy(last.q).toFixed(1) + '" x2="' + sx(xmax).toFixed(1) + '" y2="' + sy(100).toFixed(1) + '" stroke="var(--c1)" stroke-width="1.8" stroke-dasharray="5 4"/>';
-        pts.forEach(function (p) { svg += '<circle cx="' + sx(p.x).toFixed(1) + '" cy="' + sy(p.q).toFixed(1) + '" r="3.4" fill="var(--c1)"/>'; });
-        [["D10", d10.v, 10, "var(--c2)"], ["D50", d50.v, 50, "var(--c1)"], ["D90", d90.v, 90, "var(--c3)"]].forEach(function (m) {
-          const mx = sx(m[1]).toFixed(1), my = sy(m[2]).toFixed(1);
-          svg += '<line x1="' + mx + '" y1="' + my + '" x2="' + mx + '" y2="' + (H - pB) + '" stroke="' + m[3] + '" stroke-width="1.5" stroke-dasharray="4 3"/>';
-          svg += '<circle cx="' + mx + '" cy="' + my + '" r="4.5" fill="' + m[3] + '"/>';
-          svg += '<text x="' + (parseFloat(mx) + 5) + '" y="' + (parseFloat(my) - 5) + '" font-size="12" font-weight="700" fill="var(--ink)" font-family="ui-monospace, monospace">' + m[0] + '</text>';
-        });
-        document.getElementById("sb-sieve-svg").innerHTML = svg;
-      }
-
-      document.getElementById("sb-mode-lin").addEventListener("click", function () {
-        sMode = "linear"; this.classList.add("active"); document.getElementById("sb-mode-log").classList.remove("active"); renderSieveLab();
-      });
-      document.getElementById("sb-mode-log").addEventListener("click", function () {
-        sMode = "log"; this.classList.add("active"); document.getElementById("sb-mode-lin").classList.remove("active"); renderSieveLab();
-      });
-      document.getElementById("sb-pan").addEventListener("input", renderSieveLab);
-      document.getElementById("sb-xmax").addEventListener("input", renderSieveLab);
-      document.getElementById("sb-sieve-reset").addEventListener("click", function () {
-        document.getElementById("sb-pan").value = "5.8"; document.getElementById("sb-xmax").value = "2000";
-        document.getElementById("sb-mode-lin").click();
-      });
-      renderSieveLab();
-
-      /* ------------------------------------------------------------------
-       * 4. LAB 2: RULE 8 & FLOWABILITY RANKING SCALE
-       * ------------------------------------------------------------------ */
-      const CI_LIM = [10, 15, 20, 25, 31, 37];
-      const CI_EDG = [0, 10, 15, 20, 25, 31, 37, 50];
-      const CLS = ["Excellent", "Good", "Fair", "Passable", "Poor", "Very poor", "Very, very poor"];
-      const FL_PRE = {
-        n3:  [{ m:"100.4", v0:"143", vf:"121" }, { m:"102.5", v0:"142", vf:"116" }, { m:"99.8", v0:"140", vf:"122" }],
-        bad: [{ m:"100.4", v0:"143", vf:"121" }, { m:"102.5", v0:"142", vf:"116" }, { m:"99.8", v0:"120", vf:"135" }],
-        n1:  [{ m:"100.4", v0:"143", vf:"121" }, { m:"", v0:"", vf:"" }, { m:"", v0:"", vf:"" }],
-        b10: [{ m:"50.0", v0:"51.0", vf:"45.9" }, { m:"50.0", v0:"51.0", vf:"45.9" }, { m:"50.0", v0:"51.0", vf:"45.9" }]
-      };
-      let flRuns = FL_PRE.n3.map(function (r) { return Object.assign({}, r); });
-
-      function ciCls(v) {
-        const r = Math.round(v * 1e9) / 1e9;
-        for (let i = 0; i < CI_LIM.length; i++) if (r <= CI_LIM[i]) return i;
-        return CI_LIM.length;
-      }
-      function sPos(v) {
-        if (v <= CI_EDG[0]) return 0;
-        if (v >= CI_EDG[7]) return 100;
-        for (let i = 0; i < 7; i++) if (v <= CI_EDG[i + 1]) return (i + (v - CI_EDG[i]) / (CI_EDG[i + 1] - CI_EDG[i])) * (100 / 7);
-        return 100;
-      }
-
-      function renderFlowLab() {
-        const valid = [], errs = [], sts = [];
-        flRuns.forEach(function (r, idx) {
-          const n = idx + 1;
-          const m = r.m.trim() === "" ? null : Number(r.m.replace(",", "."));
-          const v0 = r.v0.trim() === "" ? null : Number(r.v0.replace(",", "."));
-          const vf = r.vf.trim() === "" ? null : Number(r.vf.replace(",", "."));
-          if (m === null && v0 === null && vf === null) { sts.push({ t:"Blank", c:"var(--ink-faint)" }); return; }
-          if (m === null || v0 === null || vf === null || !isFinite(m) || !isFinite(v0) || !isFinite(vf) || m <= 0 || v0 <= 0 || vf <= 0) {
-            errs.push("Run " + n + ": invalid or incomplete measurement."); sts.push({ t:"Invalid", c:"var(--bad)" }); return;
-          }
-          if (vf > v0) {
-            errs.push("Run " + n + ": V_f (" + vf + " mL) > V_0 (" + v0 + " mL). Excluded (Rule 8).");
-            sts.push({ t:"Rejected", c:"var(--bad)" }); return;
-          }
-          const ci = ((v0 - vf) / v0) * 100;
-          valid.push({ run: n, ci: ci });
-          sts.push({ t: ci.toFixed(1) + "%", c:"var(--good)" });
-        });
-
-        const tb = document.getElementById("fl-lab-rows");
-        tb.innerHTML = flRuns.map(function (r, i) {
-          return '<tr>' +
-            '<th class="py-1.5 px-2 font-mono-book">' + (i + 1) + '</th>' +
-            '<td class="py-1.5 px-1"><input data-i="' + i + '" data-k="m" value="' + r.m + '" class="fl-in w-14 px-1.5 py-1 rounded font-mono-book" style="background:var(--page-bg);border:1px solid var(--hairline);color:var(--ink);"></td>' +
-            '<td class="py-1.5 px-1"><input data-i="' + i + '" data-k="v0" value="' + r.v0 + '" class="fl-in w-14 px-1.5 py-1 rounded font-mono-book" style="background:var(--page-bg);border:1px solid var(--hairline);color:var(--ink);"></td>' +
-            '<td class="py-1.5 px-1"><input data-i="' + i + '" data-k="vf" value="' + r.vf + '" class="fl-in w-14 px-1.5 py-1 rounded font-mono-book" style="background:var(--page-bg);border:1px solid var(--hairline);color:var(--ink);"></td>' +
-            '<td class="py-1.5 px-2 font-mono-book font-semibold" style="color:' + sts[i].c + ';">' + sts[i].t + '</td>' +
-          '</tr>';
-        }).join("");
-        tb.querySelectorAll(".fl-in").forEach(function (el) {
-          el.addEventListener("change", function () {
-            flRuns[Number(el.getAttribute("data-i"))][el.getAttribute("data-k")] = el.value;
-            renderFlowLab();
-          });
-        });
-
-        const eEl = document.getElementById("fl-lab-err");
-        if (errs.length) { eEl.innerHTML = errs.join("<br>"); eEl.classList.remove("hidden"); }
-        else eEl.classList.add("hidden");
-
-        const marks = document.getElementById("fl-lab-marks");
-        const sum = document.getElementById("fl-lab-sum");
-        if (!valid.length) {
-          marks.innerHTML = "";
-          sum.innerHTML = '<div class="col-span-3 p-2.5 rounded" style="background:var(--surface-bg);color:var(--ink-soft);">No valid runs (N/A)</div>';
-          return;
-        }
-        const n = valid.length;
-        const mean = valid.reduce(function (a, b) { return a + b.ci; }, 0) / n;
-        const sd = n >= 3 ? Math.sqrt(valid.reduce(function (a, b) { return a + Math.pow(b.ci - mean, 2); }, 0) / (n - 1)) : null;
-        let mHtml = "";
-        if (sd !== null && sd > 0) {
-          const lo = sPos(mean - sd), hi = sPos(mean + sd);
-          mHtml += '<div style="position:absolute;top:50%;left:' + lo.toFixed(2) + '%;width:' + (hi - lo).toFixed(2) + '%;height:3px;margin-top:-1.5px;background:var(--ink);"></div>';
-        }
-        if (n >= 2) {
-          const mp = sPos(mean);
-          mHtml += '<div style="position:absolute;top:50%;left:' + mp.toFixed(2) + '%;width:12px;height:12px;margin:-6px 0 0 -6px;background:var(--ink);transform:rotate(45deg);border:1.5px solid var(--page-bg);"></div>';
-        }
-        valid.forEach(function (v) {
-          const p = sPos(v.ci);
-          mHtml += '<div style="position:absolute;top:50%;left:' + p.toFixed(2) + '%;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:99px;background:var(--accent);border:1.5px solid var(--page-bg);"></div>';
-        });
-        marks.innerHTML = mHtml;
-
-        const disp = n === 1 ? valid[0].ci.toFixed(1) + "%" : (sd !== null ? mean.toFixed(1) + " \u00b1 " + sd.toFixed(1) + "%" : mean.toFixed(1) + "%");
-        const note = n === 1 ? "n = 1, single run" : (n === 2 ? "n = 2, no SD" : "n = " + n + " (\u00b1 SD shown)");
-        sum.innerHTML =
-          '<div class="p-2 rounded" style="background:var(--surface-bg);"><div style="color:var(--ink-faint);">Carr Index</div><div class="font-mono-book font-bold num">' + disp + '</div></div>' +
-          '<div class="p-2 rounded" style="background:var(--surface-bg);"><div style="color:var(--ink-faint);">Class</div><div class="font-bold" style="color:var(--accent);">' + CLS[ciCls(mean)] + '</div></div>' +
-          '<div class="p-2 rounded" style="background:var(--surface-bg);"><div style="color:var(--ink-faint);">Rule 8</div><div class="font-mono-book">' + note + '</div></div>';
-      }
-
-      document.querySelectorAll(".flp-btn").forEach(function (b) {
-        b.addEventListener("click", function () {
-          document.querySelectorAll(".flp-btn").forEach(function (x) { x.classList.remove("active"); });
-          b.classList.add("active");
-          flRuns = FL_PRE[b.getAttribute("data-flp")].map(function (r) { return Object.assign({}, r); });
-          renderFlowLab();
-        });
-      });
-      renderFlowLab();
-
-      /* ------------------------------------------------------------------
-       * 5. LAB 3: LIVE 2^2 DoE MAIN EFFECTS & INTERACTION VISUALIZER
-       * Uses exact Montgomery Ch. 6 ex22 corner means from web/doe.js
-       * ------------------------------------------------------------------ */
-      function renderDoeLab() {
-        const ll = parseFloat(document.getElementById("ds-ll").value);
-        const hl = parseFloat(document.getElementById("ds-hl").value);
-        const lh = parseFloat(document.getElementById("ds-lh").value);
-        const hh = parseFloat(document.getElementById("ds-hh").value);
-
-        document.getElementById("dv-ll").textContent = ll.toFixed(1);
-        document.getElementById("dv-hl").textContent = hl.toFixed(1);
-        document.getElementById("dv-lh").textContent = lh.toFixed(1);
-        document.getElementById("dv-hh").textContent = hh.toFixed(1);
-
-        const b0 = (ll + hl + lh + hh) / 4;
-        const effA = ((hl + hh) / 2) - ((ll + lh) / 2);
-        const effB = ((lh + hh) / 2) - ((ll + hl) / 2);
-        const effAB = ((hh - lh) - (hl - ll)) / 2;
-
-        const interStatus = Math.abs(effAB) >= 4.0
-          ? "Strong interaction! The two lines clearly diverge or cross — Factor A's effect depends on Factor B."
-          : "Lines are nearly parallel — little to no interaction between A and B.";
-
-        document.getElementById("doe-lab-readout").innerHTML =
-          '<div class="font-mono-book font-semibold" style="color:var(--accent);">Coded Model: Yield = ' +
-            b0.toFixed(2) + (effA >= 0 ? ' + ' : ' \u2212 ') + (Math.abs(effA)/2).toFixed(2) + '\u00b7A' +
-            (effB >= 0 ? ' + ' : ' \u2212 ') + (Math.abs(effB)/2).toFixed(2) + '\u00b7B' +
-            (effAB >= 0 ? ' + ' : ' \u2212 ') + (Math.abs(effAB)/2).toFixed(2) + '\u00b7AB</div>' +
-          '<div class="num"><strong>Effect A:</strong> ' + (effA >= 0 ? '+' : '') + effA.toFixed(2) +
-            ' &middot; <strong>Effect B:</strong> ' + (effB >= 0 ? '+' : '') + effB.toFixed(2) +
-            ' &middot; <strong>Interaction AB:</strong> ' + (effAB >= 0 ? '+' : '') + effAB.toFixed(2) + '</div>' +
-          '<div style="color:var(--ink-soft);">' + interStatus + '</div>';
-
-        // Draw crisp Interaction Plot SVG
-        const W = 460, H = 225, pL = 48, pR = 24, pT = 28, pB = 40;
-        const xLow = pL + 65, xHigh = W - pR - 65;
-        function sy(v) { return pT + (1 - (v - 8) / 40) * (H - pT - pB); }
-
-        let svg = "";
-        [10, 20, 30, 40].forEach(function (v) {
-          const y = sy(v).toFixed(1);
-          svg += '<line x1="' + pL + '" y1="' + y + '" x2="' + (W - pR) + '" y2="' + y + '" stroke="var(--hairline)" stroke-dasharray="3 3"/>';
-          svg += '<text x="' + (pL - 8) + '" y="' + (parseFloat(y) + 4) + '" text-anchor="end" font-size="12" fill="var(--ink-faint)" font-family="ui-monospace, monospace">' + v + '</text>';
-        });
-        svg += '<line x1="' + pL + '" y1="' + (H - pB) + '" x2="' + (W - pR) + '" y2="' + (H - pB) + '" stroke="var(--hairline)" stroke-width="1.3"/>';
-        svg += '<text x="' + xLow + '" y="' + (H - 16) + '" text-anchor="middle" font-size="12" fill="var(--ink-soft)" font-family="-apple-system, sans-serif">Low A (15%)</text>';
-        svg += '<text x="' + xHigh + '" y="' + (H - 16) + '" text-anchor="middle" font-size="12" fill="var(--ink-soft)" font-family="-apple-system, sans-serif">High A (25%)</text>';
-
-        // Line B = Low (c1)
-        svg += '<line x1="' + xLow + '" y1="' + sy(ll).toFixed(1) + '" x2="' + xHigh + '" y2="' + sy(hl).toFixed(1) + '" stroke="var(--c1)" stroke-width="2.6"/>';
-        svg += '<circle cx="' + xLow + '" cy="' + sy(ll).toFixed(1) + '" r="5" fill="var(--c1)"/>';
-        svg += '<circle cx="' + xHigh + '" cy="' + sy(hl).toFixed(1) + '" r="5" fill="var(--c1)"/>';
-
-        // Line B = High (c2)
-        svg += '<line x1="' + xLow + '" y1="' + sy(lh).toFixed(1) + '" x2="' + xHigh + '" y2="' + sy(hh).toFixed(1) + '" stroke="var(--c2)" stroke-width="2.6" stroke-dasharray="6 3"/>';
-        svg += '<circle cx="' + xLow + '" cy="' + sy(lh).toFixed(1) + '" r="5" fill="var(--c2)"/>';
-        svg += '<circle cx="' + xHigh + '" cy="' + sy(hh).toFixed(1) + '" r="5" fill="var(--c2)"/>';
-
-        // Legend at top
-        svg += '<line x1="' + pL + '" y1="14" x2="' + (pL + 22) + '" y2="14" stroke="var(--c1)" stroke-width="2.6"/>';
-        svg += '<text x="' + (pL + 28) + '" y="18" font-size="12" fill="var(--ink)" font-family="-apple-system, sans-serif">Catalyst B = Low (1 lb)</text>';
-        svg += '<line x1="' + (pL + 195) + '" y1="14" x2="' + (pL + 217) + '" y2="14" stroke="var(--c2)" stroke-width="2.6" stroke-dasharray="6 3"/>';
-        svg += '<text x="' + (pL + 223) + '" y="18" font-size="12" fill="var(--ink)" font-family="-apple-system, sans-serif">Catalyst B = High (2 lb)</text>';
-        document.getElementById("doe-lab-svg").innerHTML = svg;
-      }
-
-      ["ds-ll", "ds-hl", "ds-lh", "ds-hh"].forEach(function (id) {
-        document.getElementById(id).addEventListener("input", renderDoeLab);
-      });
-      document.getElementById("doe-lab-reset").addEventListener("click", function () {
-        document.getElementById("ds-ll").value = "26.67";
-        document.getElementById("ds-hl").value = "33.33";
-        document.getElementById("ds-lh").value = "20.00";
-        document.getElementById("ds-hh").value = "30.00";
-        renderDoeLab();
-      });
-      renderDoeLab();
-
-      /* ------------------------------------------------------------------
-       * 6. 14 PROFESSOR Q&A DEFENSE CARDS (Leo-DOE COMPLETE)
-       * ------------------------------------------------------------------ */
-      const QAS = [
-        { id:"q1", c:"lab", tag:"Sieving", q:"Why does logarithmic sieve interpolation sometimes switch back to linear for D10?", a:"Log interpolation uses log10(x). If more than 10% of fine powder reaches the collecting pan (0 µm), log10(0) is mathematically undefined — so sieve.py automatically falls back to linear for that bracket and displays a clear info banner." },
-        { id:"q2", c:"lab", tag:"Sieving", q:"What does the Ph. Eur. 2.9.38 mass-loss check verify?", a:"When you enter the initial sample mass under Report Options, the tool compares total powder recovered on all sieves + pan against what you put in. If more than 5% was lost, it flags a Ph. Eur. 2.9.38 warning; if retained exceeds initial, it warns you to recheck your weights." },
-        { id:"q3", c:"lab", tag:"Comparison", q:"In Reference Batch comparison, why is a coarser batch positive for ΔD50 but negative for ΔQ3?", a:"D50 is a particle size (bigger number = coarser). Q3(x) is the percentage of powder finer than size x — so a coarser powder has LESS mass passing through the sieve, making ΔQ3 negative!" },
-        { id:"q4", c:"lab", tag:"Flowability", q:"Why do you hide Standard Deviation whenever a batch has only 1 or 2 valid runs?", a:"With n <= 2 valid runs, sample SD has at most 1 degree of freedom and gives a misleading estimate of spread. Following AGENTS.md Rule 8, we show only a single dot for n = 1 (no mean diamond), mean + 'no SD' for n = 2, and ± SD strictly from n >= 3 across screen and CSV exports." },
-        { id:"q5", c:"lab", tag:"Flowability", q:"What happens if someone types a tapped volume V_f larger than bulk volume V_0?", a:"Under Ph. Eur. 2.9.34, tapping can only consolidate powder (V_f <= V_0). Rather than silently swapping or clamping lab data, our tool rejects that exact run by number, excludes it from density/Carr/Hausner, and keeps valid angle or orifice readings on the same row intact." },
-        { id:"q6", c:"lab", tag:"Flowability", q:"Why does the Orifice test have 3 input modes and NO flowability classes?", a:"Ph. Eur. 2.9.36 describes measuring a fixed mass (100 g, read to 0.1 s), a fixed time (10 s, read to 0.1 g), or both freely — and explicitly defines no universal flow classes because efflux depends on funnel geometry. All 3 modes inject into one shared Ph. Eur. 2.9.16 formula (s per 100 g)." },
-        { id:"q7", c:"doe", tag:"DoE (Tab 4)", q:"Why did you add a 4-step DoE wizard instead of just letting users run one-factor-at-a-time tests?", a:"Changing one factor at a time misses interactions between formulation and process variables (like water amount × mixing time). Our 4-step wizard unlocks step by step so pharmacy students can safely design 2^k/3^k plans, import sieve data directly, and read plain-English conclusions." },
-        { id:"q8", c:"doe", tag:"DoE (Tab 4)", q:"Why recommend 3 center points in a 2^k DoE plan?", a:"Center points run in the middle of every numeric factor do two huge jobs at once: they measure true pure experimental error (scatter between identical runs) AND test whether the response curves between low and high levels (CtPt curvature test)." },
-        { id:"q9", c:"doe", tag:"DoE (Tab 4)", q:"How does Tab 4 compute exact ANOVA p-values and normality tests without scipy?", a:"To stay lightweight with only numpy, pandas, and matplotlib (Rule 6), powder_tool/doe/core.py implements the regularized incomplete beta function for exact F and t distributions plus Royston's Shapiro-Wilk algorithm — verified against scipy, statsmodels, Montgomery Ch. 6, and FDA (2012) QbD tables!" },
-        { id:"q10", c:"doe", tag:"DoE (Tab 4)", q:"What is the Overlay Plot in Step 4 of Tab 4?", a:"An ICH Q8 Quality-by-Design map! It layers multiple acceptance limits together (for example, good dissolution AND good flowability) over two factors and shades the green Design Space where every requirement is satisfied simultaneously — optionally with a prediction-interval safety margin." },
-        { id:"q11", c:"doe", tag:"DoE (Tab 4)", q:"What happens if an unreplicated 2^k plan has zero degrees of freedom for error?", a:"Normal F/t p-values cannot be calculated with 0 error df. Our DoE engine detects this automatically and applies Lenth's method (PSE, Margin of Error ME) to highlight which effects stand out above background scatter, while recommending model simplification." },
-        { id:"q12", c:"eng", tag:"Offline & Code", q:"Why run a local Python server + browser instead of pure JavaScript or a desktop Tkinter GUI?", a:"Python gives one authoritative, unit-tested scientific codebase (13 pytest suites + Blind QA + scipy/FDA validation) with zero duplicated math in JavaScript, while the browser gives clean Light/Dark UI, offline Plotly zoom/edit, and zero Windows/macOS Tkinter layout bugs." },
-        { id:"q13", c:"eng", tag:"Offline & Code", q:"How do you guarantee 100% offline operation on a fresh grading laptop?", a:"Zero external CDNs, fonts, or APIs exist anywhere. Plotly.js is bundled in vendor/, all paths resolve dynamically via paths.py (and sys._MEIPASS in packaged apps), runtime assets preload into RAM at startup, and GitHub Actions smoke-tests the compiled Windows .exe and macOS .app inside an empty offline folder." },
-        { id:"q14", c:"eng", tag:"Offline & Code", q:"How did you handle German Excel CSV files and floating-point boundary bugs?", a:"numeric.py strips UTF-8 BOMs, detects semicolon vs. comma headers, converts unambiguous decimal commas (ISO 80000-1), and rounds to 9 decimals solely during limit comparisons so binary artifacts like 10.000000000000004% still classify accurately as 'Excellent (<= 10%)'." }
-      ];
-
-      const Q_KEY = "g5_leo_qa_mastered_v1";
-      let qDone = {};
-      try { qDone = JSON.parse(localStorage.getItem(Q_KEY) || "{}") || {}; } catch (_e) { qDone = {}; }
-      let qCat = "all";
-
-      function renderQas() {
-        const doneCount = QAS.filter(function (x) { return !!qDone[x.id]; }).length;
-        document.getElementById("qa-count-rail").textContent = doneCount + " / " + QAS.length;
-        const items = QAS.filter(function (x) { return qCat === "all" || x.c === qCat; });
-        const grid = document.getElementById("qa-grid");
-        grid.innerHTML = items.map(function (item) {
-          const isM = !!qDone[item.id];
-          return (
-            '<details class="rounded-lg p-4" style="background: var(--card-bg); border: 1px solid var(--hairline);">' +
-              '<summary class="cursor-pointer list-none space-y-1.5">' +
-                '<div class="flex justify-between text-xs">' +
-                  '<span class="font-mono-book font-semibold" style="color: var(--accent);">' + item.tag + '</span>' +
-                  '<span class="font-mono-book" style="color: ' + (isM ? 'var(--good)' : 'var(--ink-faint)') + ';">' + (isM ? 'Mastered \u2713' : 'Tap to reveal') + '</span>' +
-                '</div>' +
-                '<div class="text-sm font-semibold leading-snug">' + item.q + '</div>' +
-              '</summary>' +
-              '<div class="mt-3 pt-3 soft-rule space-y-2.5">' +
-                '<p class="text-sm leading-relaxed" style="color: var(--ink-soft);">' + item.a + '</p>' +
-                '<label class="inline-flex items-center gap-2 text-xs cursor-pointer" style="color: var(--ink-faint);">' +
-                  '<input type="checkbox" class="qa-m" data-id="' + item.id + '" ' + (isM ? 'checked' : '') + ' style="accent-color: var(--good);">' +
-                  '<span>I can answer this calmly on stage</span>' +
-                '</label>' +
-              '</div>' +
-            '</details>'
-          );
-        }).join("");
-
-        grid.querySelectorAll(".qa-m").forEach(function (chk) {
-          chk.addEventListener("change", function () {
-            qDone[chk.getAttribute("data-id")] = chk.checked;
-            try { localStorage.setItem(Q_KEY, JSON.stringify(qDone)); } catch (_e) {}
-            const doneNow = QAS.filter(function (x) { return !!qDone[x.id]; }).length;
-            document.getElementById("qa-count-rail").textContent = doneNow + " / " + QAS.length;
-            const st = chk.closest("details").querySelector("summary span:last-child");
-            if (st) {
-              st.textContent = chk.checked ? "Mastered \u2713" : "Tap to reveal";
-              st.style.color = chk.checked ? "var(--good)" : "var(--ink-faint)";
-            }
-          });
-        });
-      }
-
-      document.getElementById("qa-cat-bar").addEventListener("click", function (e) {
-        const b = e.target.closest(".qa-cat");
-        if (!b) return;
-        qCat = b.getAttribute("data-qc");
-        document.querySelectorAll(".qa-cat").forEach(function (x) { x.classList.toggle("active", x === b); });
-        renderQas();
-      });
-      renderQas();
-
-      /* ------------------------------------------------------------------
-       * 7. SCROLLSPY, PROGRESS BAR & MOBILE DRAWER
-       * ------------------------------------------------------------------ */
+      /* Passive scroll progress hairline, TOC highlight & mobile jump menu */
       const mobBtn = document.getElementById("mob-toc-btn");
       const mobToc = document.getElementById("mob-toc");
       if (mobBtn && mobToc) {

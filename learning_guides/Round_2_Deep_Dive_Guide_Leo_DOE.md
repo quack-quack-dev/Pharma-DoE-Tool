@@ -2,9 +2,9 @@
 
 > **How to read this progressive guide:**
 > - **Round 2 (Main Text):** Pharmacy science, pharmacopeial formulas, worked `Leo-DOE` datasets, and visual intuition — everything you need to present confidently.
-> - **Round 3 (Expandable "Under the Hood" Drawers):** Click any **`Round 3 · Under the Hood`** toggle whenever you want exact file names, code architecture, edge cases, and technical depth.
+> - **Round 3 (Under the Hood):** Exact file names, code architecture, edge cases, and technical depth shown right below each section — nothing hidden behind clicks.
 >
-> *(Haven't read the gentle intro yet? Start with **[Round 1 · Zero-Coding Starter Guide](./Round_1_Starter_Guide_Leo_DOE.md)**. Want Warm Paper / Light / Black modes + **3 live interactive labs**? Download [`Round_2_Deep_Dive_Guide_Leo_DOE.html`](./Round_2_Deep_Dive_Guide_Leo_DOE.html) and double-click it offline!)*
+> *(Haven't read the gentle intro yet? Start with **[Round 1 · Zero-Coding Starter Guide](./Round_1_Starter_Guide_Leo_DOE.md)**. Want Warm Paper / Light / Black modes, `A− / A / A+` font sizing, and clean worked SVG figures? Download [`Round_2_Deep_Dive_Guide_Leo_DOE.html`](./Round_2_Deep_Dive_Guide_Leo_DOE.html) and double-click it offline!)*
 
 ---
 
@@ -18,7 +18,7 @@
 6. [Interactive Graph Studio & Report Exports](#6-interactive-graph-studio--report-exports)
 7. [Zero-Crash Protocol & German Excel CSV Handling](#7-zero-crash-protocol--german-excel-csv-handling)
 8. [Automated Testing, Snapshots & Blind QA](#8-automated-testing-snapshots--blind-qa)
-9. [14 Professor Q&A Defense Flashcards](#9-14-professor-qa-defense-flashcards)
+9. [14 Professor Q&As](#9-14-professor-qas)
 
 ---
 
@@ -33,15 +33,13 @@ When a student or grader double-clicks `Group_5_tool.py` (or the compiled Window
 3. **Header & Visual Polish (`Leo-DOE`):** Displays the custom sieve brand icon (`web/logo.svg`, `web/favicon.svg`), an animated sieve-and-granules loading overlay during calculations, a synced **Light / Dark theme toggle** (affecting both the page and Plotly charts), and a clean **Quit Server** button.
 4. **Strict Offline Guarantee:** Zero external CDNs, zero Google Fonts, zero telemetry — `vendor/plotly.min.js` is shipped locally inside the submission folder.
 
-<details>
-<summary><strong>Round 3 · Under the Hood (Startup, Packaging & API Routes)</strong></summary>
+### Round 3 · Under the Hood (Startup, Packaging & API Routes)
 
 - **Entry point:** `Group_5_tool.py` (84 lines) wraps `sys.stdout`/`sys.stderr` with `_SilentStream` when running in windowless PyInstaller GUI builds so `print()` calls never crash on Windows when no console is attached.
 - **Path resolution:** `powder_tool/paths.py` checks `getattr(sys, "_MEIPASS", None)` first (PyInstaller bundle), then `Path(sys.executable).resolve().parent`, falling back to `Path(__file__).resolve().parent.parent`.
 - **Server (`powder_tool/server.py`, 450 lines):** Uses Python's standard `ThreadingHTTPServer` bound to `127.0.0.1:0` (OS picks a free port). Supports `--url-file` so CI smoke tests (`.github/workflows/build-executables.yml`) can launch the compiled Windows `.exe` / macOS `.app` inside an empty directory, read the bound URL, verify `/api/capabilities` and offline assets, and cleanly invoke `/api/quit`.
 - **Theme persistence:** `#btn-theme-toggle` saves `"light"` or `"dark"` in `localStorage["g5.theme"]`, synced live with `web/graphs/style.js` so Plotly axes, paper background, and gridlines re-theme immediately.
 - **Complete `Leo-DOE` API surface (17 routes):** `/api/capabilities`, `/api/sieve`, `/api/read_sieve_csv`, `/api/sieve_report`, `/api/compare`, `/api/flowability`, `/api/flowability_import`, `/api/doe_design`, `/api/doe_analyze`, `/api/graph_query`, `/api/graph_reference`, `/api/sample`, `/api/template`, `/api/media`, `/api/export_pdf`, `/api/zip_bundle`, `/api/quit`.
-</details>
 
 ---
 
@@ -77,14 +75,12 @@ In analytical sieving (**Ph. Eur. 2.9.38**), a weighed powder sample is shaken t
 > [!TIP]
 > **Great live demo trick:** In `sieve_PD01.csv`, the pan mass is `5.8 g` (`9.98%` of `58.10 g`). Increasing the pan mass by just `+0.1 g` pushes cumulative undersize at `125 µm` past `10%`, placing `D10` inside `[0, 125 µm]` and triggering the **automatic log → linear fallback banner** right before the audience's eyes!
 
-<details>
-<summary><strong>Round 3 · Under the Hood (<code>powder_tool/sieve.py</code> & Batches Bridge)</strong></summary>
+### Round 3 · Under the Hood (`powder_tool/sieve.py` & Batches Bridge)
 
 - **Top-end closure (`x_max`):** Any mass retained on the coarsest sieve (`1600 µm` in PD01) must reach `Q₃ = 100%` at an assumed upper bound `x_max_um` (default `2000 µm`, editable under Report Options, validated strictly $> x_{\text{coarsest}}$). If `D90` exceeds the coarsest sieve, the UI explicitly warns that `D90` depends on the assumed `x_max`.
 - **Density distribution ($q_3$):** Computed as $q_{3,i} = \frac{\Delta Q_{3,i}}{\Delta x_i}$ (linear width) or $q_{3,\log,i} = \frac{\Delta Q_{3,i}}{\Delta \log_{10}(x_i)}$ on logarithmic plots so histogram areas remain visually proportional *(Source: ISO 9276-1)*.
 - **Impossible table rejection (`test_rules.py`):** Rejects fewer than 2 rows, duplicate mesh sizes, missing pan (`0 µm`), `full_g < empty_g` (negative retained mass), or zero total powder — with exact row-level error messages.
 - **Tab 1 → Tab 2 transfer (`web/app.js`):** `sieveBatchToCsvFile()` serializes any saved batch in `#sieve-batches` directly into the Tab 2 comparison queue without touching disk.
-</details>
 
 ---
 
@@ -105,12 +101,10 @@ Tab 2 lets you load 2 or more sieve batches (from CSV upload, the **Batches bar*
 > - **$\Delta D_{50}$ is POSITIVE** (larger median diameter in µm).
 > - **$\Delta Q_3(x)$ is NEGATIVE** (because $Q_3$ is the *percentage passing through* sieve $x$ — coarser granules pass less mass through the same mesh!).
 
-<details>
-<summary><strong>Round 3 · Under the Hood (<code>/api/compare</code> & Common Mesh Alignment)</strong></summary>
+### Round 3 · Under the Hood (`/api/compare` & Common Mesh Alignment)
 
 - When two batches use slightly different sieve stacks, `powder_tool/sieve.py` aligns ΔQ₃ comparisons cleanly across their shared mesh grid and validates each uploaded CSV independently so one bad file reports its exact filename without crashing the whole comparison view.
 - Snapshot tests `tests/snapshots/compare_three_batches.json` and `tests/snapshots/compare_two_batches_log.json` lock both linear and log multi-batch results.
-</details>
 
 ---
 
@@ -154,13 +148,11 @@ Tab 3 evaluates powder flow across **4 standardized Ph. Eur. measurements**:
 | **PD01-CON-S2 Granules (L/S = 0.3)** | `n = 2` | `13.3%` (*Good*) | `1.16` | **No SD** shown (`n = 2`, mean + 2 run dots only) |
 | **PD01-CAF-F2 Granules (PVP K90)** | `n = 1` | `19.5%` (*Fair*) | `1.24` | **Single run** (`n = 1`, single dot, no mean diamond) |
 
-<details>
-<summary><strong>Round 3 · Under the Hood (Floating-Point <code>10.0%</code> Boundary Bug & Visual Scale)</strong></summary>
+### Round 3 · Under the Hood (Floating-Point `10.0%` Boundary Bug & Visual Scale)
 
 - **The `51.0 / 45.9` floating-point trap:** In IEEE-754 binary floating point, `((51.0 - 45.9) / 51.0) * 100` evaluates to **`10.000000000000004`**, which naive code (`ci <= 10`) would wrongly classify as **Good (`11–15%`)** instead of **Excellent (`≤ 10%`)**!
 - **Our fix (`powder_tool/numeric.py`):** `LIMIT_COMPARE_DECIMALS = 9` rounds values to 9 decimal places **solely during pharmacopeial threshold comparisons**, keeping exact unrounded math for averages/SD while guaranteeing `10.0%` classifies cleanly as *Excellent*.
 - **Ranking Scale UI (`Leo-DOE` commit `871918d`):** Plots all 7 Ph. Eur. classes as equal-width piecewise-linear bands (`[0, 10, 15, 20, 25, 31, 37, 50]` for Carr Index) with a softer yellow *Passable* band without inset border, plus 3-item Load Example dropdown (`flowability_batch`, `flowability_reference`, `flowability_example`).
-</details>
 
 ---
 
@@ -214,8 +206,7 @@ flowchart LR
 - **Interaction AB:** $\frac{(30.00 - 20.00) - (33.33 - 26.67)}{2} = \mathbf{+1.67}$ ($F = 2.13$, $p = 0.1826$ → **Not significant**; lines are nearly parallel!)
 - **Coded Regression Model:** $\hat{y} = 27.50 + 4.17\,A - 2.50\,B + 0.83\,AB$ *(remember: coded regression coefficient $\beta = \text{Effect} / 2$ because coded levels run from `-1` to `+1`, a span of 2 units!)*.
 
-<details>
-<summary><strong>Round 3 · Under the Hood (Zero-<code>scipy</code> Math Engine & FDA 2012 QbD Verification)</strong></summary>
+### Round 3 · Under the Hood (Zero-`scipy` Math Engine & FDA 2012 QbD Verification)
 
 - **Why zero `scipy`?** `AGENTS.md` Rule 6 limits runtime dependencies strictly to `numpy`, `pandas`, and `matplotlib` so the standalone `.exe`/`.app` stays lightweight and offline-safe.
 - **Pure-NumPy exact distributions (`powder_tool/doe/core.py`, 898 lines):**
@@ -226,7 +217,6 @@ flowchart LR
   - `tests/test_doe.py` (77 lines) tests the DoE engine directly against **FDA (2012) *Quality by Design for ANDAs: An Example for Immediate-Release Dosage Forms*** (Tables 22 & 24, Figure 18).
   - `validate_doe.py` (284 lines) independently cross-checks ANOVA, $p$-values, Shapiro-Wilk, Box-Cox, curvature, and predictions against `scipy.stats` and `statsmodels`!
 - **Rule 6 plotting compliance (`powder_tool/doe/plots.py`, 402 lines):** Uses `matplotlib.figure.Figure` and `FigureCanvasAgg` directly — **never** imports `matplotlib.pyplot`, preserving the rule that only `powder_tool/plots.py` imports `pyplot`.
-</details>
 
 ---
 
@@ -241,12 +231,10 @@ flowchart LR
   - **ZIP Bundle (`/api/zip_bundle`):** Packages raw CSVs, summary tables, and figures into a single archive for lab notebooks.
   - **DoE JSON Project (Tab 4):** Exports/re-imports your complete DoE factors, run matrix, results, and settings.
 
-<details>
-<summary><strong>Round 3 · Under the Hood (<code>web/graphs/*</code> & Headless Matplotlib)</strong></summary>
+### Round 3 · Under the Hood (`web/graphs/*` & Headless Matplotlib)
 
 - `web/graphs/` splits interactive charting cleanly into 9 focused modules (`api.js`, `core.js`, `drawer.js`, `export.js`, `figures.js`, `graph.js`, `graph-inspector.js`, `graph-interaction.js`, `style.js`).
 - `powder_tool/plots.py` calls `matplotlib.use("Agg")` before importing `pyplot` so headless rendering works identically on macOS, Windows, and Linux CI servers without requiring a display server.
-</details>
 
 ---
 
@@ -260,12 +248,10 @@ Our **Zero-Crash Protocol (`AGENTS.md` Rule 3)** guarantees:
 - **German Excel works automatically:** UTF-8 BOMs are stripped, `;` vs `,` delimiters are auto-detected from headers, and decimal commas like `12,5` are parsed cleanly *(ISO 80000-1)*.
 - **Invalid cells produce clear human messages, never stack traces:** Missing columns, duplicate headers, non-numeric text, `NaN`/`Inf`, negative retained masses, or impossible `V_f > V_0` runs each return a polite, specific message pointing to the exact row or run number.
 
-<details>
-<summary><strong>Round 3 · Under the Hood (<code>powder_tool/numeric.py</code> & HTTP Guards)</strong></summary>
+### Round 3 · Under the Hood (`powder_tool/numeric.py` & HTTP Guards)
 
 - `parse_finite_float()` rejects `None`, `bool` (`True`/`False`, which Python normally treats as `1`/`0`!), `bytes`, `NaN`, `±Inf`, multi-comma strings (`"1,2,3"`), and Python numeric underscores (`"1_000"`).
 - `powder_tool/server.py` validates `Content-Length`, catches malformed UTF-8 and broken JSON cleanly, and serializes all responses with `json.dumps(..., allow_nan=False)` so JavaScript can never silently receive `NaN` or `Infinity`.
-</details>
 
 ---
 
@@ -279,107 +265,63 @@ Before any code is merged into `main`, our team runs three layers of quality ver
 2. **Regression Snapshots (`tests/snapshots/` — 16 golden JSON files):** Any accidental shift in a single calculated digit immediately fails `test_snapshots.py`.
 3. **Standalone Offline Build Smoke Tests (`.github/workflows/build-executables.yml`):** Automatically builds Windows `.exe` and macOS `.app` executables, copies them into an empty folder with no Python installed, boots the server, and checks live API responses offline.
 
-<details>
-<summary><strong>Round 3 · Under the Hood (Blind QA & External <code>scipy</code> Validation)</strong></summary>
+### Round 3 · Under the Hood (Blind QA & External `scipy` Validation)
 
 - **Blind QA Protocol (`AGENTS.md` Rule 5):** Before merging to `main`, the logic is additionally tested on a comment- and docstring-stripped copy with adversarial inputs to verify the code itself (not just documentation) handles every edge case safely.
 - **Independent DoE Cross-Check (`validate_doe.py`, 284 lines):** Runs `powder_tool/doe/core.py` side-by-side against `scipy.stats` and `statsmodels` across 2², 2³, 3², replicated, center-point, and categorical designs to prove our zero-`scipy` math matches industry-standard libraries.
-</details>
 
 ---
 
-## 9. 14 Professor Q&A Defense Flashcards
+## 9. 14 Professor Q&As
 
-Click any question below to rehearse a calm, crisp answer before going on stage:
+All 14 likely professor questions and calm 20-second answers are visible directly below:
 
 ### Sieving & Comparison (Tabs 1 & 2)
 
-<details>
-<summary><strong>Q1. Why does logarithmic sieve interpolation sometimes switch back to linear for D10?</strong></summary>
+**Q1. Why does logarithmic sieve interpolation sometimes switch back to linear for D10?**
+> Log interpolation computes $\log_{10}(x)$. If more than 10% of fine powder reaches the collecting pan (`0 µm`), $\log_{10}(0)$ is mathematically undefined — so `powder_tool/sieve.py` automatically falls back to linear interpolation for that pan bracket and shows a clear info banner.
 
-Log interpolation computes $\log_{10}(x)$. If more than 10% of fine powder reaches the collecting pan (`0 µm`), $\log_{10}(0)$ is mathematically undefined — so `powder_tool/sieve.py` automatically falls back to linear interpolation for that pan bracket and shows a clear info banner.
-</details>
+**Q2. What does the Ph. Eur. 2.9.38 mass-loss check verify?**
+> When you enter the initial sample mass under **Report Options**, the tool compares total recovered powder across all sieves + pan against the initial mass. If more than 5% was lost, it flags a Ph. Eur. 2.9.38 mass-loss warning; if recovered exceeds initial, it warns you to recheck your weights.
 
-<details>
-<summary><strong>Q2. What does the Ph. Eur. 2.9.38 mass-loss check verify?</strong></summary>
-
-When you enter the initial sample mass under **Report Options**, the tool compares total recovered powder across all sieves + pan against the initial mass. If more than 5% was lost, it flags a Ph. Eur. 2.9.38 mass-loss warning; if recovered exceeds initial, it warns you to recheck your weights.
-</details>
-
-<details>
-<summary><strong>Q3. In Reference Batch comparison, why is a coarser batch positive for ΔD50 but negative for ΔQ3?</strong></summary>
-
-`D50` is a particle diameter (bigger number = coarser). `Q3(x)` is the cumulative percentage of powder **finer** than mesh `x` — so a coarser granule batch has *less* mass passing through the mesh, making `ΔQ3` negative.
-</details>
+**Q3. In Reference Batch comparison, why is a coarser batch positive for ΔD50 but negative for ΔQ3?**
+> `D50` is a particle diameter (bigger number = coarser). `Q3(x)` is the cumulative percentage of powder **finer** than mesh `x` — so a coarser granule batch has *less* mass passing through the mesh, making `ΔQ3` negative.
 
 ### Flowability & Rule 8 (Tab 3)
 
-<details>
-<summary><strong>Q4. Why do you hide Standard Deviation whenever a batch has only 1 or 2 valid runs?</strong></summary>
+**Q4. Why do you hide Standard Deviation whenever a batch has only 1 or 2 valid runs?**
+> With $n \le 2$ valid runs, sample SD ($n - 1$ denominator) has at most 1 degree of freedom and produces a misleading spread estimate. Following `AGENTS.md` Rule 8, we show only a single dot for $n = 1$ (no mean diamond), mean + individual dots + `"no SD"` for $n = 2$, and `± SD` strictly from $n \ge 3$ across both the UI and CSV exports.
 
-With $n \le 2$ valid runs, sample SD ($n - 1$ denominator) has at most 1 degree of freedom and produces a misleading spread estimate. Following `AGENTS.md` Rule 8, we show only a single dot for $n = 1$ (no mean diamond), mean + individual dots + `"no SD"` for $n = 2$, and `± SD` strictly from $n \ge 3$ across both the UI and CSV exports.
-</details>
+**Q5. What happens if someone enters a tapped volume V_f larger than bulk volume V_0?**
+> Under **Ph. Eur. 2.9.34**, tapping can only consolidate powder ($V_f \le V_0$). Rather than silently swapping or clamping lab measurements, our tool rejects that exact run by number, excludes it from density/Carr/Hausner calculations, and preserves valid angle or orifice readings on the same row.
 
-<details>
-<summary><strong>Q5. What happens if someone enters a tapped volume V_f larger than bulk volume V_0?</strong></summary>
-
-Under **Ph. Eur. 2.9.34**, tapping can only consolidate powder ($V_f \le V_0$). Rather than silently swapping or clamping lab measurements, our tool rejects that exact run by number, excludes it from density/Carr/Hausner calculations, and preserves valid angle or orifice readings on the same row.
-</details>
-
-<details>
-<summary><strong>Q6. Why does the Orifice test have 3 input modes and NO flowability classes?</strong></summary>
-
-**Ph. Eur. 2.9.36** describes measuring a fixed mass (`100 g`, read to `0.1 s`), a fixed time (`10 s`, read to `0.1 g`), or both freely — and explicitly defines **no** universal flowability classes because efflux rate depends on nozzle geometry. All 3 modes feed into one unified **Ph. Eur. 2.9.16** formula (`s per 100 g`).
-</details>
+**Q6. Why does the Orifice test have 3 input modes and NO flowability classes?**
+> **Ph. Eur. 2.9.36** describes measuring a fixed mass (`100 g`, read to `0.1 s`), a fixed time (`10 s`, read to `0.1 g`), or both freely — and explicitly defines **no** universal flowability classes because efflux rate depends on nozzle geometry. All 3 modes feed into one unified **Ph. Eur. 2.9.16** formula (`s per 100 g`).
 
 ### Design of Experiments — Tab 4 (`Leo-DOE`)
 
-<details>
-<summary><strong>Q7. Why build a 4-step DoE wizard instead of one-factor-at-a-time testing?</strong></summary>
+**Q7. Why build a 4-step DoE wizard instead of one-factor-at-a-time testing?**
+> Changing one factor at a time misses **interactions** between formulation and process variables (like water amount × mixing time). Our locked 4-step wizard guides pharmacy students cleanly from factors → plan → data (including direct sieve-CSV import) → plain-English conclusions.
 
-Changing one factor at a time misses **interactions** between formulation and process variables (like water amount × mixing time). Our locked 4-step wizard guides pharmacy students cleanly from factors → plan → data (including direct sieve-CSV import) → plain-English conclusions.
-</details>
+**Q8. Why recommend 3 center points in a 2^k DoE plan?**
+> Center points run at the midpoint of every numeric factor accomplish two things simultaneously: they provide a pure estimate of experimental repeatability (error scatter) **and** test whether the response curves between low and high levels (`CtPt` curvature test).
 
-<details>
-<summary><strong>Q8. Why recommend 3 center points in a 2^k DoE plan?</strong></summary>
+**Q9. How does Tab 4 compute exact ANOVA p-values and normality tests without `scipy`?**
+> To keep the offline tool lightweight with only `numpy`, `pandas`, and `matplotlib` (Rule 6), `powder_tool/doe/core.py` implements the regularized incomplete beta function for exact $F$ and $t$ distributions plus Royston's Shapiro-Wilk algorithm — verified against `scipy`, `statsmodels`, Montgomery Ch. 6, and **FDA (2012) QbD** tables.
 
-Center points run at the midpoint of every numeric factor accomplish two things simultaneously: they provide a pure estimate of experimental repeatability (error scatter) **and** test whether the response curves between low and high levels (`CtPt` curvature test).
-</details>
+**Q10. What is the Overlay Plot in Step 4 of Tab 4?**
+> An **ICH Q8 Quality-by-Design** map: it layers multiple response acceptance limits together (e.g., acceptable particle size *and* good flowability) over two factors and shades the **green Design Space** where every requirement is satisfied simultaneously — optionally with prediction-interval safety margins.
 
-<details>
-<summary><strong>Q9. How does Tab 4 compute exact ANOVA p-values and normality tests without <code>scipy</code>?</strong></summary>
-
-To keep the offline tool lightweight with only `numpy`, `pandas`, and `matplotlib` (Rule 6), `powder_tool/doe/core.py` implements the regularized incomplete beta function for exact $F$ and $t$ distributions plus Royston's Shapiro-Wilk algorithm — verified against `scipy`, `statsmodels`, Montgomery Ch. 6, and **FDA (2012) QbD** tables.
-</details>
-
-<details>
-<summary><strong>Q10. What is the Overlay Plot in Step 4 of Tab 4?</strong></summary>
-
-An **ICH Q8 Quality-by-Design** map: it layers multiple response acceptance limits together (e.g., acceptable particle size *and* good flowability) over two factors and shades the **green Design Space** where every requirement is satisfied simultaneously — optionally with prediction-interval safety margins.
-</details>
-
-<details>
-<summary><strong>Q11. What happens if an unreplicated 2^k plan has zero degrees of freedom for error?</strong></summary>
-
-Standard $F$/$t$ $p$-values cannot be computed with 0 error degrees of freedom. Our DoE engine detects this automatically and applies **Lenth's method** (`PSE`, Margin of Error `ME`, `SME`) to highlight standout effects while recommending model simplification.
-</details>
+**Q11. What happens if an unreplicated 2^k plan has zero degrees of freedom for error?**
+> Standard $F$/$t$ $p$-values cannot be computed with 0 error degrees of freedom. Our DoE engine detects this automatically and applies **Lenth's method** (`PSE`, Margin of Error `ME`, `SME`) to highlight standout effects while recommending model simplification.
 
 ### Offline Architecture & Engineering
 
-<details>
-<summary><strong>Q12. Why run a local Python server + browser instead of pure JavaScript or a Tkinter GUI?</strong></summary>
+**Q12. Why run a local Python server + browser instead of pure JavaScript or a Tkinter GUI?**
+> Python provides one authoritative, unit-tested scientific engine (13 `pytest` suites + Blind QA + `scipy`/FDA validation) with zero duplicated math in JS, while the browser gives clean Light/Dark UI, offline Plotly zoom/edit, and zero Windows/macOS Tkinter layout glitches.
 
-Python provides one authoritative, unit-tested scientific engine (13 `pytest` suites + Blind QA + `scipy`/FDA validation) with zero duplicated math in JS, while the browser gives clean Light/Dark UI, offline Plotly zoom/edit, and zero Windows/macOS Tkinter layout glitches.
-</details>
+**Q13. How do you guarantee 100% offline execution on a fresh grading laptop?**
+> Zero external CDNs, fonts, or APIs exist anywhere. Plotly.js is bundled in `vendor/`, all paths resolve dynamically via `paths.py` (and `sys._MEIPASS` in packaged apps), and GitHub Actions smoke-tests the compiled Windows `.exe` and macOS `.app` inside an empty offline directory.
 
-<details>
-<summary><strong>Q13. How do you guarantee 100% offline execution on a fresh grading laptop?</strong></summary>
-
-Zero external CDNs, fonts, or APIs exist anywhere. Plotly.js is bundled in `vendor/`, all paths resolve dynamically via `paths.py` (and `sys._MEIPASS` in packaged apps), and GitHub Actions smoke-tests the compiled Windows `.exe` and macOS `.app` inside an empty offline directory.
-</details>
-
-<details>
-<summary><strong>Q14. How did you handle German Excel CSVs and floating-point boundary bugs?</strong></summary>
-
-`powder_tool/numeric.py` strips UTF-8 BOMs, auto-detects semicolon vs. comma delimiters, converts decimal commas (`ISO 80000-1`), and rounds to 9 decimals solely during pharmacopeial limit comparisons so binary floating-point artifacts like `10.000000000000004%` still classify accurately as **Excellent (`≤ 10%`)**.
-</details>
+**Q14. How did you handle German Excel CSVs and floating-point boundary bugs?**
+> `powder_tool/numeric.py` strips UTF-8 BOMs, auto-detects semicolon vs. comma delimiters, converts decimal commas (`ISO 80000-1`), and rounds to 9 decimals solely during pharmacopeial limit comparisons so binary floating-point artifacts like `10.000000000000004%` still classify accurately as **Excellent (`≤ 10%`)**.

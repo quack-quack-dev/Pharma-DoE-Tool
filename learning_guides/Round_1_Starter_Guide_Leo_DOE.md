@@ -4,7 +4,7 @@
 >
 > **How to use it:** Go slowly. Skip memorizing code names on your first read — focus on the **story** and the **pharmacy-lab analogies**. Once Round 1 feels natural, move on to **[Round 2 → 3 · Section-by-Section Deep Dive](./Round_2_Deep_Dive_Guide_Leo_DOE.md)**.
 >
-> *(Want Warm Paper / Light / Black reading modes, tap-to-decode glossary, and interactive cards? Download [`Round_1_Starter_Guide_Leo_DOE.html`](./Round_1_Starter_Guide_Leo_DOE.html) and double-click it offline!)*
+> *(Want Warm Paper / Light / Black reading modes and `A− / A / A+` font sizing with everything open on one calm page? Download [`Round_1_Starter_Guide_Leo_DOE.html`](./Round_1_Starter_Guide_Leo_DOE.html) and double-click it offline!)*
 
 ---
 
@@ -155,44 +155,26 @@ When you open the tool, you see **one calm top bar** and **4 main tabs** (matchi
 
 ## 5. Quick Self-Check Before Round 2
 
-Test your confidence — click each question to check your answer:
+Review these 6 everyday presentation questions and their answers directly below:
 
-<details>
-<summary><strong>1. A professor asks: "Does your app need campus Wi-Fi to run?" What do you say?</strong></summary>
+**1. A professor asks: "Does your app need campus Wi-Fi to run?" What do you say?**
+> No — it runs **100% offline**. Even though it opens in a web browser, the browser connects only to `localhost` (`127.0.0.1`) on the same computer, Plotly.js is bundled in `vendor/`, and zero external URLs or fonts are used.
 
-No — it runs **100% offline**. Even though it opens in a web browser, the browser connects only to `localhost` (`127.0.0.1`) on the same computer, Plotly.js is bundled in `vendor/`, and zero external URLs or fonts are used.
-</details>
+**2. Where does the actual pharmacy math happen — in JavaScript or Python?**
+> **All scientific math happens in Python (`powder_tool/` and `powder_tool/doe/`).** JavaScript (`web/`) only displays tables, controls, and interactive Plotly graphs — keeping one single, unit-tested source of truth.
 
-<details>
-<summary><strong>2. Where does the actual pharmacy math happen — in JavaScript or Python?</strong></summary>
+**3. What is the biggest brand-new feature on the `Leo-DOE` branch?**
+> **Tab 4 — Design of Experiments (DoE):** a locked 4-step wizard (`Factors → Plan → Results → Interpretation`) with a built-in zero-`scipy` statistical engine (`powder_tool/doe/`), direct sieve-CSV import, plain-English conclusions, and an ICH Q8 multi-response **Overlay Design Space** plot.
 
-**All scientific math happens in Python (`powder_tool/` and `powder_tool/doe/`).** JavaScript (`web/`) only displays tables, controls, and interactive Plotly graphs — keeping one single, unit-tested source of truth.
-</details>
+**4. Why does Tab 3 hide `± SD` on batches with only 1 or 2 runs?**
+> Following `AGENTS.md` **Rule 8**, sample standard deviation (`n − 1` denominator) is statistically unreliable with `n ≤ 2` valid runs. The tool shows the single point (`n = 1`) or mean + individual points (`n = 2`), and displays `± SD` strictly from `n ≥ 3` valid runs.
 
-<details>
-<summary><strong>3. What is the biggest brand-new feature on the <code>Leo-DOE</code> branch?</strong></summary>
+**5. How can you send a sieve batch from Tab 1 into Tab 2 without re-uploading the CSV?**
+> Use the new **Batches bar** at the top of Tab 1 (added in `Leo-DOE`) to store analyzed batches and export/send them straight into Tab 2 for comparison.
 
-**Tab 4 — Design of Experiments (DoE):** a locked 4-step wizard (`Factors → Plan → Results → Interpretation`) with a built-in zero-`scipy` statistical engine (`powder_tool/doe/`), direct sieve-CSV import, plain-English conclusions, and an ICH Q8 multi-response **Overlay Design Space** plot.
-</details>
-
-<details>
-<summary><strong>4. Why does Tab 3 hide <code>± SD</code> on batches with only 1 or 2 runs?</strong></summary>
-
-Following `AGENTS.md` **Rule 8**, sample standard deviation (`n − 1` denominator) is statistically unreliable with `n ≤ 2` valid runs. The tool shows the single point (`n = 1`) or mean + individual points (`n = 2`), and displays `± SD` strictly from `n ≥ 3` valid runs.
-</details>
-
-<details>
-<summary><strong>5. How can you send a sieve batch from Tab 1 into Tab 2 without re-uploading the CSV?</strong></summary>
-
-Use the new **Batches bar** at the top of Tab 1 (added in `Leo-DOE`) to store analyzed batches and export/send them straight into Tab 2 for comparison.
-</details>
-
-<details>
-<summary><strong>6. Which single Python file is allowed to import <code>matplotlib.pyplot</code>?</strong></summary>
-
-Only `powder_tool/plots.py` (calling `matplotlib.use("Agg")` first). Even the new `powder_tool/doe/plots.py` uses Matplotlib's object-oriented `Figure` API so it obeys Rule 6 cleanly.
-</details>
+**6. Which single Python file is allowed to import `matplotlib.pyplot`?**
+> Only `powder_tool/plots.py` (calling `matplotlib.use("Agg")` first). Even the new `powder_tool/doe/plots.py` uses Matplotlib's object-oriented `Figure` API so it obeys Rule 6 cleanly.
 
 ---
 
-**Ready to step up?** Continue to **[Round 2 → 3 · Section-by-Section Deep Dive](./Round_2_Deep_Dive_Guide_Leo_DOE.md)** for the pharmacy formulas, real PD01 & Montgomery numbers, expandable code internals, and 14 Professor Q&A defense cards.
+**Ready to step up?** Continue to **[Round 2 → 3 · Section-by-Section Deep Dive](./Round_2_Deep_Dive_Guide_Leo_DOE.md)** for the pharmacy formulas, real PD01 & Montgomery numbers, always-open code internals, and all 14 Professor Q&As.
