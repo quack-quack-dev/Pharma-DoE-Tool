@@ -14,7 +14,7 @@
     "sync": "cmp"
    },
    "png": "<png>",
-   "title": "Cumulative undersize Q3 - all batches",
+   "title": "Cumulative undersize Q₃ – all batches",
    "variant": null
   },
   {
@@ -31,7 +31,7 @@
     "sync": null
    },
    "png": "<png>",
-   "title": "Mass share per size class - all batches",
+   "title": "Mass share per size class – all batches",
    "variant": "grouped"
   },
   {
@@ -48,7 +48,7 @@
     "sync": "cmp"
    },
    "png": "<png>",
-   "title": "Density distribution q3 - one panel per batch",
+   "title": "Density distribution q₃ – one panel per batch",
    "variant": "panels"
   },
   {
@@ -77,8 +77,9 @@
    ],
    "color": "#2a78d6",
    "extra": [
-    "Initial 95.00 g | lost 4.00 g | recovery 95.8 %",
-    "Carr 16.0 % (Fair) | Hausner 1.190 (Fair)",
+    "Initial 95.00 g, lost 4.00 g, recovery 95.8 %",
+    "Carr 16.0 % (Fair)",
+    "Hausner 1.190 (Fair)",
     "Angle of repose 31.0° (Good)",
     "formulation: Dummy Effervescent A; binder: PVP K30; ls_ratio: 0.2"
    ],
@@ -89,7 +90,7 @@
      false
     ],
     [
-     "D50 (Median) [µm]",
+     "D50 (median) [µm]",
      "463.2",
      true
     ],
@@ -104,12 +105,12 @@
      false
     ],
     [
-     "Relative Span [−]",
+     "Relative span [−]",
      "2.277",
      false
     ],
     [
-     "Total Retained Mass [g]",
+     "Total retained mass [g]",
      "91.00",
      false
     ]
@@ -246,8 +247,9 @@
    ],
    "color": "#eb6834",
    "extra": [
-    "Initial 100.00 g | lost 5.00 g | recovery 95.0 %",
-    "Carr 26.0 % (Poor) | Hausner 1.351 (Poor)",
+    "Initial 100.00 g, lost 5.00 g, recovery 95.0 %",
+    "Carr 26.0 % (Poor)",
+    "Hausner 1.351 (Poor)",
     "Angle of repose 39.6° (Fair (aid not needed))"
    ],
    "kpis": [
@@ -257,7 +259,7 @@
      false
     ],
     [
-     "D50 (Median) [µm]",
+     "D50 (median) [µm]",
      "282.5",
      true
     ],
@@ -272,12 +274,12 @@
      false
     ],
     [
-     "Relative Span [−]",
+     "Relative span [−]",
      "2.805",
      false
     ],
     [
-     "Total Retained Mass [g]",
+     "Total retained mass [g]",
      "95.00",
      false
     ]
@@ -414,7 +416,7 @@
    ],
    "color": "#1baf7a",
    "extra": [
-    "Initial 100.00 g | lost 43.00 g | recovery 57.0 % [>5% Ph. Eur. 2.9.38 loss warning]"
+    "Initial 100.00 g, lost 43.00 g, recovery 57.0 % (>5% Ph. Eur. 2.9.38 loss warning)"
    ],
    "kpis": [
     [
@@ -423,7 +425,7 @@
      false
     ],
     [
-     "D50 (Median) [µm]",
+     "D50 (median) [µm]",
      "270.1",
      true
     ],
@@ -438,12 +440,12 @@
      false
     ],
     [
-     "Relative Span [−]",
+     "Relative span [−]",
      "2.670",
      false
     ],
     [
-     "Total Retained Mass [g]",
+     "Total retained mass [g]",
      "57.00",
      false
     ]
@@ -1466,7 +1468,7 @@
    },
    "idx": 0,
    "png": "<png>",
-   "title": "dummy_batch_A - Cumulative undersize Q3"
+   "title": "dummy_batch_A – Cumulative undersize Q₃"
   },
   {
    "batch": "dummy_batch_A",
@@ -1481,7 +1483,7 @@
    },
    "idx": 1,
    "png": "<png>",
-   "title": "dummy_batch_A - Density distribution q3"
+   "title": "dummy_batch_A – Density distribution q₃"
   },
   {
    "batch": "dummy_batch_B",
@@ -1496,7 +1498,7 @@
    },
    "idx": 2,
    "png": "<png>",
-   "title": "dummy_batch_B - Cumulative undersize Q3"
+   "title": "dummy_batch_B – Cumulative undersize Q₃"
   },
   {
    "batch": "dummy_batch_B",
@@ -1511,7 +1513,7 @@
    },
    "idx": 3,
    "png": "<png>",
-   "title": "dummy_batch_B - Density distribution q3"
+   "title": "dummy_batch_B – Density distribution q₃"
   },
   {
    "batch": "dummy_batch_C",
@@ -1526,7 +1528,7 @@
    },
    "idx": 4,
    "png": "<png>",
-   "title": "dummy_batch_C - Cumulative undersize Q3"
+   "title": "dummy_batch_C – Cumulative undersize Q₃"
   },
   {
    "batch": "dummy_batch_C",
@@ -1541,7 +1543,7 @@
    },
    "idx": 5,
    "png": "<png>",
-   "title": "dummy_batch_C - Density distribution q3"
+   "title": "dummy_batch_C – Density distribution q₃"
   }
  ],
  "ok": true,

@@ -198,15 +198,28 @@
     this.ensureCustomQuantiles();
   };
 
+  // Uniform inline SVG icons (1.75px stroke, inherits button text colour)
+  const ICO_EDIT = '<svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true">' +
+    '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
+  const ICO_READ = '<svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true">' +
+    '<circle cx="12" cy="12" r="8"/><line x1="12" y1="2" x2="12" y2="6"/><line x1="12" y1="18" x2="12" y2="22"/>' +
+    '<line x1="2" y1="12" x2="6" y2="12"/><line x1="18" y1="12" x2="22" y2="12"/></svg>';
+  const ICO_UNDO = '<svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true">' +
+    '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>';
+  const ICO_REDO = '<svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true">' +
+    '<path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg>';
+  const ICO_MORE = '<svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true">' +
+    '<circle cx="5" cy="12" r="1.25"/><circle cx="12" cy="12" r="1.25"/><circle cx="19" cy="12" r="1.25"/></svg>';
+
   // HTML of the toolbar above the plot (main buttons, view buttons and the "More" menu).
   function toolbarHtml() {
     return '<div class="g5g-toolbar" role="toolbar" aria-label="Graph tools">' +
       '<span class="g5g-grp" role="group" aria-label="Main actions">' +
       '<button type="button" class="g5g-btn g5g-btn-main" data-a="edit" ' +
-      'title="Change colours, titles, axes, legend … (E)">&#9998; Edit Graph</button>' +
+      'title="Change colours, titles, axes, legend … (E)">' + ICO_EDIT + "<span>Edit Graph</span></button>" +
       '<button type="button" class="g5g-btn g5g-read-btn hidden" data-a="read" aria-pressed="false" ' +
       'title="Move the mouse over the graph to see Q₃ at any particle size; click to keep the value">' +
-      "&#128205; Read values</button>" +
+      ICO_READ + "<span>Read values</span></button>" +
       '<button type="button" class="g5g-btn" data-a="inspect" aria-pressed="false" ' +
       'title="Show pinned points and read-outs below the graph">Inspect Data</button>' +
       '<button type="button" class="g5g-btn" data-a="export" ' +
@@ -214,9 +227,9 @@
       "</span>" +
       '<span class="g5g-grp" role="group" aria-label="View">' +
       '<button type="button" class="g5g-btn" data-a="undo" title="Undo (Ctrl+Z)" disabled>' +
-      "&#8630; Undo</button>" +
+      ICO_UNDO + "<span>Undo</span></button>" +
       '<button type="button" class="g5g-btn" data-a="redo" title="Redo (Ctrl+Y or Ctrl+Shift+Z)" disabled>' +
-      "&#8631; Redo</button>" +
+      ICO_REDO + "<span>Redo</span></button>" +
       '<span class="g5g-seg"><button type="button" class="g5g-btn" data-a="mode-zoom" aria-pressed="false" ' +
       'title="Drag a rectangle to zoom in">Zoom</button>' +
       '<button type="button" class="g5g-btn" data-a="mode-pan" aria-pressed="false" ' +
@@ -228,7 +241,7 @@
       "</span>" +
       '<span class="g5g-sep"></span>' +
       '<span class="g5g-more"><button type="button" class="g5g-btn" data-a="more" aria-haspopup="true" ' +
-      'aria-expanded="false" title="More view and style options">&#8943; More</button>' +
+      'aria-expanded="false" title="More view and style options">' + ICO_MORE + "<span>More</span></button>" +
       moreMenuHtml() +
       "</span>" +
       "</div>";
@@ -252,9 +265,9 @@
       '<span class="g5g-menu-hint">Can be undone</span></button>' +
       '<div class="g5g-menu-sep"></div>' +
       '<button type="button" class="g5g-btn g5g-static hidden" role="menuitem" data-a="static">' +
-      "&#11015; Original report image (PNG)</button>" +
+      "Original report image (PNG)</button>" +
       '<button type="button" class="g5g-btn" role="menuitem" data-a="help">' +
-      "&#9000; Keyboard shortcuts &amp; tips</button>" +
+      "Keyboard shortcuts &amp; tips</button>" +
       "</div>";
   }
 
@@ -264,7 +277,7 @@
       '<div class="g5g-plotwrap" tabindex="0" role="group" aria-roledescription="interactive graph">' +
       '<button type="button" class="g5g-close-max hidden" data-a="max">&times; Close full screen</button>' +
       '<div class="g5g-badge" title="Scroll = zoom, + / − = zoom, Ctrl+Z = undo, ? = all shortcuts">' +
-      "&#9679; Active &middot; Esc to leave</div>" +
+      "Active (Esc to leave)</div>" +
       '<div class="g5g-wheelhint">Click the graph first to zoom with the mouse wheel</div>' +
       '<div class="g5g-plot" aria-hidden="true"></div>' +
       '<div class="g5g-livelayer hidden" aria-hidden="true"></div></div>' +
@@ -274,7 +287,7 @@
       '<div class="g5g-sr g5g-live" role="status" aria-live="polite"></div>' +
       '<div class="g5g-key" aria-label="Value types in this graph"></div>' +
       '<div class="g5g-notes"></div>' +
-      '<details class="g5g-tableview"><summary>&#9638; Show data as table</summary>' +
+      '<details class="g5g-tableview"><summary>Show data as table</summary>' +
       '<div class="g5g-tv-body"></div></details>' +
       '<div class="g5g-inspector hidden"></div>';
   }
@@ -604,9 +617,8 @@
     }
     return list.map(function (typeName) {
       const info = G5.VALUE_TYPES[typeName];
-      const cssCode = typeName === "calcflow" || typeName === "difference" ? "calculated" : typeName;
-      return '<span class="g5g-key-item"><span class="g5g-type g5g-type-' + cssCode + '">' + info[0] +
-        "</span><span>" + info[1] + "</span></span>";
+      return '<span class="g5g-key-item"><span class="g5g-key-term">' + info[0] +
+        ":</span><span>" + info[1] + "</span></span>";
     }).join("") + '<span class="g5g-key-item">Click any point or bar to pin its exact values.</span>';
   }
 
@@ -617,14 +629,14 @@
       return "";
     }
     const label = "How to read this graph" +
-      (notes.length ? " · " + notes.length + " note" + (notes.length > 1 ? "s" : "") : "");
+      (notes.length ? " (" + notes.length + " note" + (notes.length > 1 ? "s" : "") + ")" : "");
     const itemsHtml = items.map(function (t) {
       return "<li>" + t + "</li>";
     }).join("");
     const notesHtml = notes.map(function (n) {
       return "<p>" + G5.esc(n) + "</p>";
     }).join("");
-    return '<details class="g5g-read"' + (open ? " open" : "") + "><summary>&#9432; " + label + "</summary>" +
+    return '<details class="g5g-read"' + (open ? " open" : "") + "><summary>" + label + "</summary>" +
       (items.length ? "<ul>" + itemsHtml + "</ul>" : "") +
       (notes.length ? '<div class="g5g-read-notes">' + notesHtml + "</div>" : "") +
       "</details>";
@@ -748,6 +760,23 @@
         return row[j] !== "" && row[j] != null;
       });
     });
+    const isNumCol = {};
+    columns.forEach(function (j) {
+      let seen = false;
+      let allNum = true;
+      for (let r = 0; r < body.length; r++) {
+        const v = body[r][j];
+        if (v === "" || v == null) {
+          continue;
+        }
+        seen = true;
+        if (typeof v !== "number") {
+          allNum = false;
+          break;
+        }
+      }
+      isNumCol[j] = seen && allNum;
+    });
     // One table cell; numbers are rounded and right-aligned.
     const cell = function (value, j) {
       if (typeof value === "number") {
@@ -761,7 +790,8 @@
       " decimals; CSV export keeps full precision)</caption>" +
       "<thead><tr>" +
       columns.map(function (j) {
-        return '<th scope="col">' + G5.esc(TABLE_HEAD[head[j]] || head[j]) + "</th>";
+        return '<th scope="col"' + (isNumCol[j] ? ' class="g5g-num"' : "") + ">" +
+          G5.esc(TABLE_HEAD[head[j]] || head[j]) + "</th>";
       }).join("") +
       "</tr></thead><tbody>" +
       body.map(function (row) {

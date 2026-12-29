@@ -465,7 +465,9 @@
       svg: both.svg, png: G5.b64FromBytes(both.png), dpi: both.dims.dpi, vector: true
     });
     G5.downloadBlob(new Blob([G5.bytesFromB64(res.pdf)], { type: "application/pdf" }), base + ".pdf");
-    G5.toast("PDF exported via " + res.method + ".", !res.vector);
+    if (!res.vector) {
+      G5.toast("PDF exported as raster image via " + res.method + ".", true);
+    }
   }
 
   // Exports the graph in one format ("png", "svg", "pdf", "html", "csv" or "json") as a download.
@@ -477,26 +479,20 @@
       if (format === "png") {
         const rendered = await renderImages(ctx, inst, true, false);
         G5.downloadBlob(new Blob([rendered.png], { type: "image/png" }), base + ".png");
-        G5.toast("PNG exported: " + rendered.dims.pxW + " × " + rendered.dims.pxH + " px at " +
-          rendered.dims.dpi + " dpi.");
       } else if (format === "svg") {
         const rendered = await renderImages(ctx, inst, false, true);
         G5.downloadBlob(new Blob([rendered.svg], { type: "image/svg+xml" }), base + ".svg");
-        G5.toast("SVG (editable vector graphic) exported.");
       } else if (format === "pdf") {
         await exportPdf(ctx, inst, base);
       } else if (format === "html") {
         const html = await standaloneHtml(inst);
         G5.downloadBlob(new Blob([html], { type: "text/html;charset=utf-8" }), base + ".html");
-        G5.toast("Standalone interactive HTML exported.");
       } else if (format === "csv") {
         // "\uFEFF" is the byte order mark: it makes Excel read the file as UTF-8
         G5.downloadBlob(new Blob(["\uFEFF" + dataCsv(ctx)], { type: "text/csv;charset=utf-8" }), base + "_data.csv");
-        G5.toast("Plotting data exported as CSV (full precision).");
       } else if (format === "json") {
         const json = JSON.stringify(settingsObject(ctx), null, 2);
         G5.downloadBlob(new Blob([json], { type: "application/json" }), base + "_settings.json");
-        G5.toast("Graph settings exported as JSON.");
       }
     } catch (err) {
       G5.toast("Export failed: " + (err && err.message ? err.message : err), true);

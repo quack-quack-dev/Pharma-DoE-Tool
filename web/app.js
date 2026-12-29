@@ -90,6 +90,38 @@
       headerText.includes("property") || headerText.includes("class");
   }
 
+  // True when a rendered cell text is a numeric value (or placeholder for a missing number).
+  function isNumericCellText(text) {
+    const trimmed = String(text == null ? "" : text).trim();
+    if (!trimmed) {
+      return false;
+    }
+    return /^[+-−±]?\d+(?:[.,]\d+)?(?:e[+-]?\d+)?(?:\s*\([^)]*\))?$/i.test(trimmed);
+  }
+
+  // Determines which table columns contain numeric values so headers and cells right-align cleanly.
+  function detectNumericColumns(headers, rows) {
+    return (headers || []).map(function (header, colIdx) {
+      const h = String(header || "");
+      let numericCount = 0;
+      let nonEmptyCount = 0;
+      (rows || []).forEach(function (row) {
+        const text = String(row && row[colIdx] != null ? row[colIdx] : "").trim();
+        if (!text || text === "N/A" || text === "-" || text === "–" || text === "—") {
+          return;
+        }
+        nonEmptyCount++;
+        if (isNumericCellText(text)) {
+          numericCount++;
+        }
+      });
+      if (nonEmptyCount > 0) {
+        return numericCount === nonEmptyCount;
+      }
+      return /\[(?:µm|g|%|%\/µm|mL|mm|s|°|−|-|g\/mL)\]/i.test(h);
+    });
+  }
+
   // Fills a table (head and body given by their ids) with header texts and rows of cells.
   function renderDataTable(headId, bodyId, headers, rows, badgeRatingCols) {
     const thead = $(headId);
@@ -98,8 +130,9 @@
       return;
     }
 
-    const headCells = headers.map(function (header) {
-      return "<th>" + escapeHtml(header) + "</th>";
+    const numericCols = detectNumericColumns(headers, rows);
+    const headCells = headers.map(function (header, colIdx) {
+      return "<th" + (numericCols[colIdx] ? ' class="num"' : "") + ">" + escapeHtml(header) + "</th>";
     }).join("");
     thead.innerHTML = "<tr>" + headCells + "</tr>";
 
@@ -109,7 +142,7 @@
         if (badgeRatingCols && isRatingHeader(headers[columnIndex]) && text && text !== "N/A") {
           return "<td>" + renderBadgeHtml(text) + "</td>";
         }
-        return "<td>" + escapeHtml(text) + "</td>";
+        return "<td" + (numericCols[columnIndex] ? ' class="num"' : "") + ">" + escapeHtml(text) + "</td>";
       }).join("");
       return "<tr>" + cells + "</tr>";
     }).join("");
@@ -401,24 +434,26 @@
     return limits;
   }
 
-  // Fills a table and shows "Within limits" / "Outside limits" cells as green / red badges.
+  // Fills a table with right-aligned numeric columns; badges exceptions ("Outside limits") while keeping pass quiet.
   function renderLimitStatusTable(headEl, bodyEl, header, rows) {
     if (!headEl || !bodyEl) {
       return;
     }
-    headEl.innerHTML = "<tr>" + header.map(function (headerText) {
-      return "<th>" + escapeHtml(headerText) + "</th>";
+    const numericCols = detectNumericColumns(header, rows);
+    headEl.innerHTML = "<tr>" + header.map(function (headerText, colIdx) {
+      return "<th" + (numericCols[colIdx] ? ' class="num"' : "") + ">" + escapeHtml(headerText) + "</th>";
     }).join("") + "</tr>";
     bodyEl.innerHTML = rows.map(function (row) {
-      return "<tr>" + row.map(function (cell) {
+      return "<tr>" + row.map(function (cell, colIdx) {
         const text = String(cell == null ? "" : cell);
+        const numCls = numericCols[colIdx] ? ' class="num"' : "";
         if (text === "Within limits") {
-          return '<td><span class="badge badge-good">' + escapeHtml(text) + "</span></td>";
+          return '<td><span class="status-ok-text">' + escapeHtml(text) + "</span></td>";
         }
         if (text.indexOf("Outside limits") === 0) {
           return '<td><span class="badge badge-poor">' + escapeHtml(text) + "</span></td>";
         }
-        return "<td>" + escapeHtml(text) + "</td>";
+        return "<td" + numCls + ">" + escapeHtml(text) + "</td>";
       }).join("") + "</tr>";
     }).join("");
   }
@@ -431,11 +466,11 @@
 
   // Acceptance limits of this tab: [key sent to the server, label shown to the user].
   const LIMIT_DEFS_SIEVE = [
-    ["d10", "D10 / µm"],
-    ["d50", "D50 / µm"],
-    ["d90", "D90 / µm"],
-    ["relative_span", "Relative span / –"],
-    ["recovery_pct", "Recovery / %"]
+    ["d10", "D10 [µm]"],
+    ["d50", "D50 [µm]"],
+    ["d90", "D90 [µm]"],
+    ["relative_span", "Relative span [−]"],
+    ["recovery_pct", "Recovery [%]"]
   ];
   // Formulation fields under "Report Options": [id of the input field, name sent to the server].
   const FORMULATION_FIELDS = [
@@ -448,7 +483,7 @@
   // Built-in examples shared by Sieve Analysis and Sieve Comparison.
   const SIEVE_SAMPLES = {
     sieve_pd01: { label: "Example 1 (PD01)", fileName: "Example_1_PD01.csv" },
-    sieve_reference: { label: "Example 2 (Reference)", fileName: "Example_2_Reference.csv" },
+    sieve_reference: { label: "Example 2 (Group 4)", fileName: "Example_2_Group_4.csv" },
     sieve_example: { label: "Example 3 (Synthetic)", fileName: "Example_3_Synthetic.csv" }
   };
   // Mesh sizes (µm) of the sieve stack shown at start, coarsest first; 0 is the pan.
@@ -761,7 +796,7 @@
       ? '<button type="button" class="btn btn-secondary fl-chip-new" id="sieve-btn-clear-all">Clear all</button>'
       : "";
     slot.innerHTML = chipsHtml +
-      '<button type="button" class="btn btn-secondary fl-chip-new" id="sieve-btn-new">+ New batch</button>' +
+      '<button type="button" class="btn btn-secondary fl-chip-new" id="sieve-btn-new">New batch</button>' +
       clearAllHtml;
   }
 
@@ -1067,12 +1102,10 @@
     clearError("sieve");
     saveCurrentSieveBatchFromDom();
     const calcButton = $("btn-calc-sieve");
-    const loadingEl = $("sieve-loading");
+    const defaultLabel = calcButton.textContent;
     calcButton.disabled = true;
     const loadingTimer = setTimeout(function () {
-      if (loadingEl) {
-        loadingEl.classList.remove("hidden");
-      }
+      calcButton.textContent = "Calculating\u2026";
     }, 300);
     try {
       const payload = {
@@ -1100,9 +1133,7 @@
       showError("sieve", err.message || "Sieve calculation failed.");
     } finally {
       clearTimeout(loadingTimer);
-      if (loadingEl) {
-        loadingEl.classList.add("hidden");
-      }
+      calcButton.textContent = defaultLabel;
       calcButton.disabled = false;
     }
   }
@@ -1154,7 +1185,7 @@
     }
     return (
       '<div class="download-bar">' +
-      '<div class="download-bar-controls"><span class="field-hint">Report archive includes both plots as PNG with metadata footers, plus metadata.txt.</span></div>' +
+      '<div class="download-bar-controls"><span class="field-hint">Includes PNG plots with metadata footers and metadata.txt.</span></div>' +
       '<div class="download-bar-actions">' +
       customZipButton +
       '<button type="button" class="btn btn-download" id="btn-sieve-zip">' +
@@ -1163,7 +1194,7 @@
     );
   }
 
-  // Builds the badge of the powder-loss check; the server decides which of the three cases applies.
+  // Badges exceptions only; normal pass stays quiet text.
   function lossCheckBadgeHtml(balance) {
     if (balance.exceeds_loss_limit) {
       return '<span class="badge badge-poor">Exceeds 5 % loss limit</span>';
@@ -1171,7 +1202,7 @@
     if (balance.retained_exceeds_initial) {
       return '<span class="badge badge-warn">Check weights (retained &gt; initial)</span>';
     }
-    return '<span class="badge badge-good">Within 5 % limit</span>';
+    return '<span class="status-ok-text">Within 5 % limit</span>';
   }
 
   // Builds the bar and the table that show how much powder was retained and how much was lost.
@@ -1189,13 +1220,13 @@
       lostBar +
       "</div>" +
       '<div class="table-scroll"><table class="data-table"><thead><tr>' +
-      "<th>Initial mass / g</th><th>Retained / g</th><th>Lost / g</th><th>Recovery / %</th>" +
+      '<th class="num">Initial mass [g]</th><th class="num">Retained [g]</th><th class="num">Lost [g]</th><th class="num">Recovery [%]</th>' +
       "<th>Ph. Eur. 2.9.38 loss check (&le; 5 %)</th>" +
       "</tr></thead><tbody><tr>" +
-      "<td>" + balance.initial.toFixed(2) + "</td>" +
-      "<td>" + balance.retained.toFixed(2) + "</td>" +
-      "<td>" + balance.lost.toFixed(2) + "</td>" +
-      "<td>" + balance.recovery_pct.toFixed(1) + "</td>" +
+      '<td class="num">' + balance.initial.toFixed(2) + "</td>" +
+      '<td class="num">' + balance.retained.toFixed(2) + "</td>" +
+      '<td class="num">' + balance.lost.toFixed(2) + "</td>" +
+      '<td class="num">' + balance.recovery_pct.toFixed(1) + "</td>" +
       "<td>" + lossCheckBadgeHtml(balance) +
       "</td></tr></tbody></table></div>";
     if (balance.retained_exceeds_initial) {
@@ -1226,15 +1257,11 @@
     if (!(data.limit_rows && data.limit_rows.length)) {
       return "";
     }
-    let badgeClass = "badge-neutral";
-    if (data.overall === "Within limits") {
-      badgeClass = "badge-good";
-    } else if (data.overall === "Outside limits") {
-      badgeClass = "badge-poor";
-    }
+    const statusHtml = data.overall === "Outside limits"
+      ? '<span class="badge badge-poor">' + escapeHtml(data.overall) + "</span>"
+      : '<span class="status-ok-text">' + escapeHtml(data.overall) + "</span>";
     return (
-      '<div class="card"><h3>Limit check <span class="badge ' + badgeClass + '">' + escapeHtml(data.overall) +
-      "</span></h3>" +
+      '<div class="card"><h3>Limit check ' + statusHtml + "</h3>" +
       '<div class="table-scroll"><table class="data-table"><thead id="sieve-lim-head"></thead>' +
       '<tbody id="sieve-lim-body"></tbody></table></div></div>'
     );
@@ -1370,9 +1397,9 @@
 
   // Acceptance limits of this tab: the sieve limits plus three flowability limits.
   const LIMIT_DEFS_COMPARE = LIMIT_DEFS_SIEVE.concat([
-    ["carr", "Carr index / %"],
-    ["hausner", "Hausner ratio / –"],
-    ["aor", "Angle of repose / °"]
+    ["carr", "Carr index [%]"],
+    ["hausner", "Hausner ratio [−]"],
+    ["aor", "Angle of repose [°]"]
   ]);
   const MAX_COMPARE_FILES = 10;   // same limit as MAX_BATCH_FILES on the server
   let compareFiles = [];          // uploaded files: { name, text }
@@ -1423,7 +1450,7 @@
       : "";
     slot.innerHTML = chipsHtml +
       '<button type="button" class="btn btn-secondary fl-chip-new" id="btn-cmp-from-sieve">' +
-      "+ Add from Sieve analysis</button>" +
+      "Add from Sieve analysis</button>" +
       clearHtml;
   }
 
@@ -1555,10 +1582,15 @@
     card.classList.toggle("hidden", datasets.length < 2);
   }
 
-  // Builds one table row from the HTML of its cells.
-  function tableRowHtml(cells) {
-    return "<tr><td>" + cells.join("</td><td>") + "</td></tr>";
+  // Builds one table row from the HTML of its cells, marking numeric columns for right alignment.
+  function tableRowHtml(cells, numericMask) {
+    return "<tr>" + cells.map(function (cellHtml, idx) {
+      const cls = numericMask && numericMask[idx] ? ' class="num"' : "";
+      return "<td" + cls + ">" + cellHtml + "</td>";
+    }).join("") + "</tr>";
   }
+
+  const REF_NUMERIC_MASK = [false, true, true, true, true, true, true, true, true, false, false];
 
   // Builds the table row of one batch in the reference comparison table.
   function referenceRowHtml(result, batchNames) {
@@ -1572,7 +1604,7 @@
     });
     if (result.is_reference) {
       return tableRowHtml([
-        "<strong>" + name + "</strong> (reference)",
+        "<strong>" + name + "</strong>",
         formatNumber(quantiles.D10.value, 1),
         "&ndash;",
         formatNumber(quantiles.D50.value, 1),
@@ -1583,16 +1615,16 @@
         "&ndash;",
         "&ndash;",
         "Reference"
-      ]);
+      ], REF_NUMERIC_MASK);
     }
     const d50Delta = quantiles.D50.delta_um;
     // D50 values closer than 0.5 % of the reference D50 are called "practically equal" (display wording only).
     const tolerance = 0.005 * Math.abs(quantiles.D50.ref_value || 0);
-    let interpretation = "finer than reference";
+    let interpretation = "Finer than reference";
     if (Math.abs(d50Delta) <= tolerance) {
       interpretation = "D50 practically equal";
     } else if (d50Delta > 0) {
-      interpretation = "coarser than reference";
+      interpretation = "Coarser than reference";
     }
     const largestDifference = result.max_abs
       ? formatSigned(result.max_abs.dq3, 1) + " pp at " + formatNumber(result.max_abs.x, 0) + " &micro;m"
@@ -1609,7 +1641,7 @@
       formatSigned(result.delta_span_um, 1),
       largestDifference,
       interpretation
-    ]);
+    ], REF_NUMERIC_MASK);
   }
 
   // Shows the table with the differences of every batch to the reference batch (hidden without a reference).
@@ -1630,19 +1662,22 @@
     (compareGraph ? compareGraph.datasets : []).forEach(function (dataset) {
       batchNames[dataset.key] = dataset.name;
     });
-    $("cmp-ref-head").innerHTML = "<tr><th>" + [
+    const refHeaders = [
       "Batch",
-      "D10 / &micro;m",
-      "&Delta;D10 / &micro;m",
-      "D50 / &micro;m",
-      "&Delta;D50 / &micro;m",
-      "&Delta;D50 / %",
-      "D90 / &micro;m",
-      "&Delta;D90 / &micro;m",
-      "&Delta;Span / &micro;m",
-      "Largest |&Delta;Q<sub>3</sub>| (measured range)",
+      "D10 [&micro;m]",
+      "&Delta;D10 [&micro;m]",
+      "D50 [&micro;m]",
+      "&Delta;D50 [&micro;m]",
+      "&Delta;D50 [%]",
+      "D90 [&micro;m]",
+      "&Delta;D90 [&micro;m]",
+      "&Delta;Span [&micro;m]",
+      "Max |&Delta;Q<sub>3</sub>|",
       "Interpretation"
-    ].join("</th><th>") + "</th></tr>";
+    ];
+    $("cmp-ref-head").innerHTML = "<tr>" + refHeaders.map(function (hdr, idx) {
+      return "<th" + (REF_NUMERIC_MASK[idx] ? ' class="num"' : "") + ">" + hdr + "</th>";
+    }).join("") + "</tr>";
     $("cmp-ref-body").innerHTML = reference.results.map(function (result) {
       return referenceRowHtml(result, batchNames);
     }).join("");
@@ -1777,7 +1812,7 @@
       '<div class="card chart-card"><h3>' + escapeHtml(chart.title) + "</h3>" +
       '<img class="chart-img" alt="' + escapeHtml(chart.title) + '" src="data:image/png;base64,' + chart.png + '">' +
       '<div class="chart-actions"><button type="button" class="btn btn-secondary btn-dl" data-grp="' + groupKey +
-      '" data-idx="' + chartIndex + '">&#11015; Download PNG</button></div></div>'
+      '" data-idx="' + chartIndex + '">Download PNG</button></div></div>'
     );
   }
 
@@ -1826,18 +1861,22 @@
     const charts = detail.charts.map(function (chartIndex) {
       return renderCompareChartCard(compareCharts.individual[chartIndex], "individual", chartIndex);
     }).join("");
-    const head = "<tr>" + detail.table_header.map(function (headerText) {
-      return "<th>" + escapeHtml(headerText) + "</th>";
+    const numericCols = detectNumericColumns(detail.table_header, detail.table_rows);
+    const head = "<tr>" + detail.table_header.map(function (headerText, colIdx) {
+      return "<th" + (numericCols[colIdx] ? ' class="num"' : "") + ">" + escapeHtml(headerText) + "</th>";
     }).join("") + "</tr>";
     const body = detail.table_rows.map(function (row) {
-      return "<tr>" + row.map(function (cell) {
-        return "<td>" + escapeHtml(cell) + "</td>";
+      return "<tr>" + row.map(function (cell, colIdx) {
+        return "<td" + (numericCols[colIdx] ? ' class="num"' : "") + ">" + escapeHtml(cell) + "</td>";
       }).join("") + "</tr>";
+    }).join("");
+    const extraItems = (detail.extra || []).map(function (item) {
+      return '<span class="batch-extra-item">' + escapeHtml(item) + "</span>";
     }).join("");
     return (
       '<div class="batch-head"><span class="batch-swatch" style="background:' + escapeHtml(detail.color) +
       '"></span>' + escapeHtml(detail.name) + "</div>" +
-      (detail.extra.length ? '<div class="batch-extra">' + escapeHtml(detail.extra.join("  |  ")) + "</div>" : "") +
+      (extraItems ? '<div class="batch-extra">' + extraItems + "</div>" : "") +
       (detail.note ? '<div class="alert alert-info">' + escapeHtml(detail.note) + "</div>" : "") +
       '<div class="kpi-grid kpi-grid-6">' + kpis + "</div>" +
       '<div class="charts-grid' + (interactive ? " g5-interactive" : "") + '">' + charts + "</div>" +
@@ -1896,12 +1935,10 @@
       return;
     }
     const runButton = $("btn-cmp-run");
-    const loadingEl = $("cmp-loading");
+    const defaultLabel = runButton.textContent;
     runButton.disabled = true;
     const loadingTimer = setTimeout(function () {
-      if (loadingEl) {
-        loadingEl.classList.remove("hidden");
-      }
+      runButton.textContent = "Comparing\u2026";
     }, 300);
     try {
       const data = await postJson("/api/compare", {
@@ -1948,9 +1985,7 @@
       showError("compare", err.message || "Comparison failed.");
     } finally {
       clearTimeout(loadingTimer);
-      if (loadingEl) {
-        loadingEl.classList.add("hidden");
-      }
+      runButton.textContent = defaultLabel;
       runButton.disabled = false;
     }
   }
@@ -2199,21 +2234,21 @@
   // Source: Ph. Eur. 2.9.36 (Flow through an orifice)
   const ORIFICE_CONSTANT_MODES = {
     mass: {
-      field: "orifice_mass_g", column: 1, label: "Mass m / g, the same for every run",
+      field: "orifice_mass_g", column: 1, label: "Mass m [g] (same for every run)",
       hint: "Enter the time of each run to one decimal (nearest tenth of a second)."
     },
     time: {
-      field: "orifice_time_s", column: 0, label: "Time t / s, the same for every run",
+      field: "orifice_time_s", column: 0, label: "Time t [s] (same for every run)",
       hint: "Enter the mass of each run to one decimal (nearest tenth of a gram)."
     }
   };
   // Orifice mode of a new, empty batch. A batch read from a CSV file has the mode of its file
   // ("free" for a file without a mode).
   const ORIFICE_MODE_OF_NEW_BATCH = "mass";
-  // The three results shown on the ranking scale: [key in the server answer, label as "quantity / unit",
-  // unit behind a value in a tooltip]. The Hausner ratio has no unit ("–").
+  // The three results shown on the ranking scale: [key in the server answer, label as "quantity [unit]",
+  // unit behind a value in a tooltip]. The Hausner ratio has no unit ("−").
   const FLOW_METRICS = [
-    ["ci", "Carr index / %", " %"], ["hr", "Hausner ratio / –", ""], ["aor", "Angle of repose / °", "°"]
+    ["ci", "Carr index [%]", " %"], ["hr", "Hausner ratio [−]", ""], ["aor", "Angle of repose [°]", "°"]
   ];
   // "Loading ..." is shown when an action of a button takes longer than this (milliseconds).
   const FLOW_LOADING_DELAY_MS = 300;
@@ -2324,10 +2359,10 @@
     return (value === null || value === undefined) ? "N/A" : Number(value).toFixed(decimals);
   }
 
-  // Builds the HTML of one column header from [quantity, subscript, unit]: "quantity / unit".
+  // Builds the HTML of one column header from [quantity, subscript, unit]: "quantity [unit]".
   function flowHeadHtml(head) {
-    return escapeHtml(head[0]) + (head[1] ? "<sub>" + escapeHtml(head[1]) + "</sub>" : "") + " / " +
-      escapeHtml(head[2]);
+    return escapeHtml(head[0]) + (head[1] ? "<sub>" + escapeHtml(head[1]) + "</sub>" : "") + " [" +
+      escapeHtml(head[2]) + "]";
   }
 
   // Shows one chip per batch (with its number of valid runs and × remove button) and "+ New batch".
@@ -2348,7 +2383,7 @@
       ? '<button type="button" class="btn btn-secondary fl-chip-new" id="fl-btn-clear-batches">Clear all</button>'
       : "";
     $("fl-batches").innerHTML = chipsHtml +
-      '<button type="button" class="btn btn-secondary fl-chip-new" id="fl-btn-new">+ New batch</button>' +
+      '<button type="button" class="btn btn-secondary fl-chip-new" id="fl-btn-new">New batch</button>' +
       clearAllHtml;
   }
 
@@ -2363,7 +2398,7 @@
     // The orifice test has a calculated column behind its input columns (flow time per 100 g).
     if (test.calcHead) {
       const flowTimePer100g = batchResult && batchResult.t100_per_run ? batchResult.t100_per_run[runIndex] : null;
-      cells += '<td class="fl-calc" data-t100="' + runIndex + '">' + formatFlowNumber(flowTimePer100g, 1) + "</td>";
+      cells += '<td class="fl-calc num" data-t100="' + runIndex + '">' + formatFlowNumber(flowTimePer100g, 1) + "</td>";
     }
     return '<tr><th scope="row">' + (runIndex + 1) + "</th>" + cells + "</tr>";
   }
@@ -2376,7 +2411,7 @@
     renderOrificeSetup(batch);
     $("fl-runs-head").innerHTML = "<tr><th>No.</th>" + test.heads.concat(test.calcHead ? [test.calcHead] : [])
       .map(function (head) {
-        return "<th>" + flowHeadHtml(head) + "</th>";
+        return '<th class="num">' + flowHeadHtml(head) + "</th>";
       }).join("") + "</tr>";
     const batchResult = flowState.result && flowState.result.batches[flowState.selectedIndex];
     $("fl-runs-body").innerHTML = batch.runs.map(function (run, runIndex) {
@@ -2552,7 +2587,7 @@
       [
         "Orifice flow time",
         formatFlowNumber(stats.t100, 1),
-        stats.t100_n ? "s per 100 g / n = " + stats.t100_n : "not measured"
+        stats.t100_n ? "s per 100 g (n = " + stats.t100_n + ")" : "not measured"
       ]
     ].map(function (stat) {
       return '<div class="fl-stat"><span class="fl-k2">' + stat[0] + '</span><span class="fl-sv">' + stat[1] +
@@ -2560,24 +2595,25 @@
     }).join("");
   }
 
-  // Builds one cell of the "all batches" table: colour mark, value and class name of one result.
+  // Builds one cell of the "all batches" table: right-aligned number with color mark and muted class below.
   // The value is the mean of the valid runs; with one valid run it is the value of that run.
-  // The unit stands in the table header.
   function flowSummaryCellHtml(batchResult, metricKey, classNames) {
     const metric = batchResult.metrics[metricKey];
     if (!metric) {
-      return "<td>N/A</td>";
+      return '<td class="num">N/A</td>';
     }
-    return '<td><span class="fl-sw fl-c' + metric.class_index + '" aria-hidden="true"></span>' +
-      formatFlowNumber(metric.mean, metricKey === "hr" ? 2 : 1) + " " +
-      escapeHtml(classNames[metric.class_index]) + "</td>";
+    return '<td class="num"><span class="fl-all-cell"><span class="fl-sw fl-c' + metric.class_index +
+      '" aria-hidden="true"></span><span>' + formatFlowNumber(metric.mean, metricKey === "hr" ? 2 : 1) +
+      '</span></span><span class="fl-all-cls">' + escapeHtml(classNames[metric.class_index]) + "</span></td>";
   }
 
-  // Shows the table that compares all batches; the row of the current batch is highlighted.
+  // Shows the table that compares all batches; clicking any row selects that batch.
   function renderFlowAllBatchesTable(result) {
     $("fl-all-body").innerHTML = result.batches.map(function (batchResult, batchIndex) {
-      return "<tr" + (batchIndex === flowState.selectedIndex ? ' class="fl-sel"' : "") + '><th scope="row">' +
-        escapeHtml(batchResult.name) + "</th><td>" + batchResult.n_valid + "</td>" +
+      const isSelected = batchIndex === flowState.selectedIndex;
+      return '<tr class="fl-all-row' + (isSelected ? " fl-sel" : "") + '" data-select-batch="' + batchIndex +
+        '" tabindex="0"' + (isSelected ? ' aria-current="true"' : "") + '><th scope="row">' +
+        escapeHtml(batchResult.name) + '</th><td class="num">' + batchResult.n_valid + "</td>" +
         flowSummaryCellHtml(batchResult, "ci", result.class_names) +
         flowSummaryCellHtml(batchResult, "hr", result.class_names) +
         flowSummaryCellHtml(batchResult, "aor", result.class_names) + "</tr>";
@@ -2605,6 +2641,13 @@
     renderFlowWarnings(batchResult);
     renderFlowStats(batchResult.stats);
     renderFlowAllBatchesTable(result);
+    const hasAnyValid = result.batches.some(function (b) {
+      return b && b.n_valid > 0;
+    });
+    const exportAllBtn = $("fl-btn-export-all");
+    if (exportAllBtn) {
+      exportAllBtn.disabled = !hasAnyValid;
+    }
     document.querySelectorAll("#fl-runs-body [data-t100]").forEach(function (cell) {
       cell.textContent = formatFlowNumber(batchResult.t100_per_run[Number(cell.getAttribute("data-t100"))], 1);
     });
@@ -2612,7 +2655,7 @@
   }
 
   // The two places for an error message of this tab, each next to what caused it:
-  // "flowability" below the three buttons at the top, "flowability-runs" below the run table.
+  // "flowability" below the buttons at the top, "flowability-runs" below the run table.
   function showFlowError(errorKey, message) {
     showError(errorKey, message);
     // The message is brought into view if it is outside the visible part of the page.
@@ -2620,26 +2663,29 @@
   }
 
   // Runs the action of one button that can take long (load example, CSV upload, export).
-  // control: the button, or the file field of an upload button. Until the action has ended
-  // the control cannot be used a second time; "Loading ..." appears next to it when the
-  // action takes longer than FLOW_LOADING_DELAY_MS.
+  // Disables the control consistently until the action finishes.
   async function runFlowAction(control, loadingId, action) {
     if (control.disabled) {
       return;
     }
-    const loadingText = $(loadingId);
-    // An upload button is a label around its file field: the label gets the look of a disabled button.
+    const loadingText = loadingId ? $(loadingId) : null;
     const shownButton = control.closest("label") || control;
     control.disabled = true;
     shownButton.classList.add("fl-busy");
-    const timer = setTimeout(function () {
+    shownButton.setAttribute("aria-busy", "true");
+    const timer = loadingText ? setTimeout(function () {
       loadingText.classList.remove("hidden");
-    }, FLOW_LOADING_DELAY_MS);
+    }, FLOW_LOADING_DELAY_MS) : null;
     try {
       await action();
     } finally {
-      clearTimeout(timer);
-      loadingText.classList.add("hidden");
+      if (timer) {
+        clearTimeout(timer);
+      }
+      if (loadingText) {
+        loadingText.classList.add("hidden");
+      }
+      shownButton.removeAttribute("aria-busy");
       shownButton.classList.remove("fl-busy");
       control.disabled = false;
     }
@@ -2941,6 +2987,32 @@
     });
     $("fl-runs-body").addEventListener("input", handleFlowRunInput);
     $("fl-batches").addEventListener("click", handleFlowBatchClick);
+    function selectFlowBatchFromRow(row) {
+      if (!row || !row.hasAttribute("data-select-batch")) {
+        return;
+      }
+      const idx = Number(row.getAttribute("data-select-batch"));
+      if (idx === flowState.selectedIndex || idx < 0 || idx >= flowState.batches.length) {
+        return;
+      }
+      flowState.selectedIndex = idx;
+      selectMeasuredFlowTest(currentFlowBatch());
+      renderFlowBatchChips();
+      renderFlowRuns();
+      recalculateFlow();
+    }
+    $("fl-all-body").addEventListener("click", function (event) {
+      selectFlowBatchFromRow(event.target.closest("tr[data-select-batch]"));
+    });
+    $("fl-all-body").addEventListener("keydown", function (event) {
+      if (event.key === "Enter" || event.key === " ") {
+        const row = event.target.closest("tr[data-select-batch]");
+        if (row) {
+          event.preventDefault();
+          selectFlowBatchFromRow(row);
+        }
+      }
+    });
     document.querySelectorAll("#fl-tests button").forEach(function (button) {
       button.addEventListener("click", function () {
         flowState.test = button.getAttribute("data-test");
@@ -3074,6 +3146,9 @@
     return "light";
   }
 
+  const THEME_ICON_SUN = '<svg class="icon-svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>';
+  const THEME_ICON_MOON = '<svg class="icon-svg" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+
   function applyTheme(theme) {
     const isDark = theme === "dark";
     document.documentElement.setAttribute("data-theme", isDark ? "dark" : "light");
@@ -3084,7 +3159,7 @@
       btn.setAttribute("aria-pressed", isDark ? "true" : "false");
     }
     if (icon) {
-      icon.innerHTML = isDark ? "&#9788;" : "&#9790;";
+      icon.innerHTML = isDark ? THEME_ICON_SUN : THEME_ICON_MOON;
     }
     if (label) {
       label.textContent = isDark ? "Light mode" : "Dark mode";
@@ -3110,8 +3185,45 @@
     }
   }
 
+  // Reads the active tab key from ?tab=... (or #tab) in the page URL.
+  function readTabFromUrl(validTabs) {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const fromQuery = params.get("tab");
+      if (fromQuery && validTabs.indexOf(fromQuery) >= 0) {
+        return fromQuery;
+      }
+      const fromHash = String(window.location.hash || "").replace(/^#/, "");
+      if (fromHash && validTabs.indexOf(fromHash) >= 0) {
+        return fromHash;
+      }
+    } catch (_err) {
+      // Ignore malformed URLs
+    }
+    return "";
+  }
+
+  // Writes the active tab key into ?tab=... so reload and browser Back/Forward keep the current view.
+  function syncTabToUrl(tabKey, pushHistory) {
+    try {
+      const url = new URL(window.location.href);
+      if (url.searchParams.get("tab") === tabKey) {
+        return;
+      }
+      url.searchParams.set("tab", tabKey);
+      url.hash = "";
+      if (pushHistory && window.history && typeof window.history.pushState === "function") {
+        window.history.pushState({ tab: tabKey }, "", url.toString());
+      } else if (window.history && typeof window.history.replaceState === "function") {
+        window.history.replaceState({ tab: tabKey }, "", url.toString());
+      }
+    } catch (_err) {
+      // History API unavailable
+    }
+  }
+
   // Shows the panel of the clicked tab button and marks that button as active.
-  function showTab(clickedButton, buttons, panels) {
+  function showTab(clickedButton, buttons, panels, pushHistory) {
     closeAllExampleDropdowns();
     const target = clickedButton.getAttribute("data-tab");
     buttons.forEach(function (button) {
@@ -3122,6 +3234,7 @@
     panels.forEach(function (panel) {
       panel.classList.toggle("active", panel.id === "panel-" + target);
     });
+    syncTabToUrl(target, pushHistory);
     // Interactive graphs measured while hidden need a resize / late mount once visible
     if (interactiveGraphs()) {
       const panel = $("panel-" + target);
@@ -3135,16 +3248,42 @@
     }
   }
 
-  // Connects the three tab buttons at the top of the page.
+  // Connects the four tab buttons at the top of the page and syncs active tab with URL/history.
   function initTabs() {
-    const buttons = document.querySelectorAll(".tab-btn");
-    const panels = document.querySelectorAll(".tab-panel");
+    const buttons = Array.prototype.slice.call(document.querySelectorAll(".tab-btn"));
+    const panels = Array.prototype.slice.call(document.querySelectorAll(".tab-panel"));
+    const validTabs = buttons.map(function (button) {
+      return button.getAttribute("data-tab");
+    });
+
+    function activateByKey(tabKey, pushHistory) {
+      const match = buttons.find(function (button) {
+        return button.getAttribute("data-tab") === tabKey;
+      });
+      if (match) {
+        showTab(match, buttons, panels, pushHistory);
+      }
+    }
 
     buttons.forEach(function (button) {
       button.addEventListener("click", function () {
-        showTab(button, buttons, panels);
+        showTab(button, buttons, panels, true);
       });
     });
+
+    window.addEventListener("popstate", function () {
+      const target = readTabFromUrl(validTabs) || validTabs[0];
+      if (target) {
+        activateByKey(target, false);
+      }
+    });
+
+    const initialTab = readTabFromUrl(validTabs);
+    if (initialTab) {
+      activateByKey(initialTab, false);
+    } else if (validTabs[0]) {
+      syncTabToUrl(validTabs[0], false);
+    }
   }
 
   // Tells the Python server to stop and shows the "you can close this tab" overlay.
@@ -3176,13 +3315,13 @@
       if (quitButton) {
         quitButton.remove();
       }
-      const footerLine = document.querySelector(".app-footer p");
-      if (footerLine && footerLine.textContent) {
-        footerLine.textContent = footerLine.textContent.replace(
-          "Offline local execution (127.0.0.1)",
-          "Web edition"
-        );
-      }
+      document.querySelectorAll(".app-footer-items li, .app-footer p").forEach(function (node) {
+        if (node.textContent) {
+          node.textContent = node.textContent
+            .replace("Runs offline on this computer", "Web edition")
+            .replace("Offline local execution (127.0.0.1)", "Web edition");
+        }
+      });
     } catch (_err) {
       // Keep default local UI when capabilities cannot be queried.
     }
@@ -3259,33 +3398,10 @@
       return;
     }
 
-    // Load external experiment diagrams/photos from media/ subdirectory
-    updateLoadingStatus("Loading experiment schematics\u2026");
-    const mediaReady = Promise.race([
-      loadExperimentMedia(),
-      new Promise(function (resolve) {
-        window.setTimeout(resolve, 600);
-      })
-    ]);
-
-    const elapsedMs = (window.performance && typeof window.performance.now === "function")
-      ? window.performance.now()
-      : 0;
-    const minVisualDwellMs = Math.max(0, 380 - elapsedMs);
-    const minDwellReady = new Promise(function (resolve) {
-      window.setTimeout(resolve, minVisualDwellMs);
-    });
-
-    Promise.all([mediaReady, minDwellReady]).then(function () {
-      updateLoadingStatus("Workspace ready");
-      const bar = $("app-loading-bar");
-      if (bar) {
-        bar.classList.add("is-complete");
-      }
-      window.setTimeout(function () {
-        dismissLoadingScreen(false);
-      }, 90);
-    });
+    // Load external experiment diagrams/photos from media/ subdirectory without blocking startup
+    loadExperimentMedia();
+    updateLoadingStatus("Workspace ready");
+    dismissLoadingScreen(true);
   });
 })();
 

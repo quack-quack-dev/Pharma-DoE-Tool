@@ -13,7 +13,7 @@
     "sync": "cmp"
    },
    "png": "<png>",
-   "title": "Cumulative undersize Q3 - all batches",
+   "title": "Cumulative undersize Q₃ – all batches",
    "variant": null
   },
   {
@@ -29,7 +29,7 @@
     "sync": null
    },
    "png": "<png>",
-   "title": "Mass share per size class - all batches",
+   "title": "Mass share per size class – all batches",
    "variant": "grouped"
   },
   {
@@ -45,7 +45,7 @@
     "sync": "cmp"
    },
    "png": "<png>",
-   "title": "Density distribution q3 - one panel per batch",
+   "title": "Density distribution q₃ – one panel per batch",
    "variant": "panels"
   }
  ],
@@ -64,7 +64,7 @@
      false
     ],
     [
-     "D50 (Median) [µm]",
+     "D50 (median) [µm]",
      "739.5",
      true
     ],
@@ -79,12 +79,12 @@
      false
     ],
     [
-     "Relative Span [−]",
+     "Relative span [−]",
      "1.678",
      false
     ],
     [
-     "Total Retained Mass [g]",
+     "Total retained mass [g]",
      "58.10",
      false
     ]
@@ -228,7 +228,7 @@
      false
     ],
     [
-     "D50 (Median) [µm]",
+     "D50 (median) [µm]",
      "929.9",
      true
     ],
@@ -243,12 +243,12 @@
      false
     ],
     [
-     "Relative Span [−]",
+     "Relative span [−]",
      "1.377",
      false
     ],
     [
-     "Total Retained Mass [g]",
+     "Total retained mass [g]",
      "49.70",
      false
     ]
@@ -970,7 +970,7 @@
    },
    "idx": 0,
    "png": "<png>",
-   "title": "sieve_PD01 - Cumulative undersize Q3"
+   "title": "sieve_PD01 – Cumulative undersize Q₃"
   },
   {
    "batch": "sieve_PD01",
@@ -985,7 +985,7 @@
    },
    "idx": 1,
    "png": "<png>",
-   "title": "sieve_PD01 - Density distribution q3"
+   "title": "sieve_PD01 – Density distribution q₃"
   },
   {
    "batch": "sieve_reference",
@@ -1000,7 +1000,7 @@
    },
    "idx": 2,
    "png": "<png>",
-   "title": "sieve_reference - Cumulative undersize Q3"
+   "title": "sieve_reference – Cumulative undersize Q₃"
   },
   {
    "batch": "sieve_reference",
@@ -1015,7 +1015,7 @@
    },
    "idx": 3,
    "png": "<png>",
-   "title": "sieve_reference - Density distribution q3"
+   "title": "sieve_reference – Density distribution q₃"
   }
  ],
  "ok": true,

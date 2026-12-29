@@ -304,6 +304,7 @@ class RequestHandler(BaseHTTPRequestHandler):
             text = data.decode("utf-8")
             text = re.sub(r'[ \t]*<button\b[^>]*\bid="btn-quit"[^>]*>.*?</button>\r?\n?', "", text, flags=re.DOTALL)
             text = re.sub(r'[ \t]*<div\b[^>]*\bid="quit-overlay"[^>]*>.*?</div>\s*</div>\r?\n?', "", text, flags=re.DOTALL)
+            text = text.replace("Runs offline on this computer", "Web edition")
             text = text.replace("Offline local execution (127.0.0.1)", "Web edition")
             data = text.encode("utf-8")
         self.send_answer(200, content_type, data)

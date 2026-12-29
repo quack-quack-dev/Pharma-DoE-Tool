@@ -387,16 +387,16 @@
       G5.esc(modeNames) + " (same method as D10/D50/D90, no extrapolation)</span></div>" +
       '<div class="g5g-query-row">' +
       '<label class="g5g-inl">x = <input type="text" inputmode="decimal" data-q="size" placeholder="e.g. 500">' +
-      ' µm</label><button type="button" class="g5g-btn" data-qa="size">→ Q₃</button>' +
+      ' µm</label><button type="button" class="g5g-btn" data-qa="size">Find Q₃</button>' +
       '<label class="g5g-inl">Q₃ = <input type="text" inputmode="decimal" data-q="percent" ' +
-      'placeholder="e.g. 25"> %</label><button type="button" class="g5g-btn" data-qa="percent">→ x</button>' +
+      'placeholder="e.g. 25"> %</label><button type="button" class="g5g-btn" data-qa="percent">Find x</button>' +
       '<button type="button" class="g5g-btn' + (state.queryClick ? " is-on" : "") + '" data-qa="click" ' +
       'aria-pressed="' + (state.queryClick ? "true" : "false") + '">' +
-      "&#128205; Read values by clicking the graph</button>" +
+      "Read values by clicking the graph</button>" +
       '<label class="g5g-inl"><input type="checkbox" data-i="guides"' + (style.inspector.guides ? " checked" : "") +
       "> Show read-outs in the graph</label>" +
       '<button type="button" class="g5g-btn" data-qa="undo-query"' + (state.queries.length ? "" : " disabled") +
-      ">&#8630; Remove last read-out</button>" +
+      ">Remove last read-out</button>" +
       '<button type="button" class="g5g-btn" data-qa="clear-queries"' + (state.queries.length ? "" : " disabled") +
       ">Clear all read-outs</button></div>" +
       (state.queries.length ? '<p class="g5g-hint">Remove single read-outs with &times;. Every read-out and ' +

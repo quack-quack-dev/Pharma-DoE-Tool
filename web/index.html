@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Offline powder characterization tool for analytical sieving, multi-batch sieve comparison, and pharmacopoeial flowability evaluation (HHU Düsseldorf).">
+  <meta name="description" content="Offline powder characterization tool for analytical sieving, multi-batch sieve comparison, pharmacopoeial flowability evaluation, and Design of Experiments (HHU Düsseldorf).">
   <title>Group 5 — Powder Characterization Tool</title>
   <!-- Bundled offline Group 5 vector favicon -->
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
@@ -23,57 +23,8 @@
 <body>
   <div id="app-loading-overlay" class="app-loading-overlay" role="status" aria-live="polite" aria-label="Loading Group 5 Powder Characterization Tool">
     <div class="app-loading-card">
-      <div class="app-loading-emblem" aria-hidden="true">
-        <svg class="app-loading-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 146 146" width="76" height="76">
-          <defs>
-            <clipPath id="g5-load-mesh-clip">
-              <path d="M 39.8 64.0 L 106.2 64.0 Q 114.0 64.5 114.4 70.2 L 114.4 74.6 L 31.6 74.6 L 31.6 70.2 Q 32.0 64.5 39.8 64.0 Z"/>
-            </clipPath>
-            <pattern id="g5-load-mesh" width="12.4" height="5.58" patternUnits="userSpaceOnUse">
-              <path d="M 0 0 L 12.4 5.58 M 12.4 0 L 0 5.58" class="g5-mesh-stroke" stroke-width="1.42" fill="none"/>
-            </pattern>
-          </defs>
-          <rect x="28" y="62" width="90" height="15" fill="url(#g5-load-mesh)" clip-path="url(#g5-load-mesh-clip)"/>
-          <path d="M 38.5 62.3 L 107.5 62.3 Q 116.1 62.8 116.5 70.0 L 116.5 77.6 L 29.5 77.6 L 29.5 70.0 Q 29.9 62.8 38.5 62.3 Z" fill="none" class="g5-mesh-stroke" stroke-width="2.0" stroke-linejoin="round"/>
-          <rect x="29.5" y="74.4" width="87.0" height="3.6" rx="1.4" class="g5-mesh-fill"/>
-          <polygon points="52.5,43.1 23.0,43.1 38.5,70.8 47.4,70.8 36.3,50.9 52.5,50.9" class="g5-ink"/>
-          <polygon points="93.5,43.1 123.0,43.1 107.5,70.8 98.6,70.8 109.7,50.9 93.5,50.9" class="g5-ink"/>
-          <polygon points="44.8,82.2 53.8,82.2 73.0,116.7 92.2,82.2 101.2,82.2 73.0,132.8" class="g5-ink"/>
-          <path d="M 126.99 26.89 A 71.0 71.0 0 1 0 143.90 69.20 L 120.20 69.20 L 120.20 77.00 L 136.07 77.00 A 63.2 63.2 0 1 1 121.06 31.95 Z" class="g5-ink"/>
-          <g class="g5-mesh-fill g5-load-fines">
-            <circle cx="71.4" cy="26.8" r="1.55"/>
-            <circle cx="62.6" cy="33.8" r="1.55"/>
-            <circle cx="79.5" cy="32.5" r="1.55"/>
-            <circle cx="71.8" cy="38.9" r="1.55"/>
-            <circle cx="85.3" cy="39.0" r="1.50"/>
-            <circle cx="64.0" cy="44.3" r="1.55"/>
-            <circle cx="77.9" cy="43.7" r="1.55"/>
-            <circle cx="58.7" cy="49.6" r="1.55"/>
-            <circle cx="71.0" cy="47.7" r="1.55"/>
-            <circle cx="85.4" cy="47.1" r="1.55"/>
-            <circle cx="65.5" cy="51.5" r="1.55"/>
-            <circle cx="73.9" cy="51.6" r="1.55"/>
-            <circle cx="80.6" cy="51.7" r="1.55"/>
-            <circle cx="55.2" cy="56.8" r="1.55"/>
-            <circle cx="62.2" cy="56.8" r="1.55"/>
-            <circle cx="69.2" cy="56.8" r="1.55"/>
-            <circle cx="76.5" cy="56.8" r="1.55"/>
-            <circle cx="83.3" cy="56.8" r="1.55"/>
-          </g>
-          <g class="g5-mesh-fill g5-load-granules">
-            <circle cx="64.0" cy="86.2" r="3.10"/>
-            <circle cx="72.6" cy="85.9" r="3.10"/>
-            <circle cx="81.4" cy="86.3" r="3.10"/>
-            <circle cx="71.6" cy="91.0" r="1.35"/>
-            <circle cx="68.7" cy="94.2" r="3.20"/>
-            <circle cx="76.9" cy="95.4" r="3.20"/>
-            <circle cx="72.7" cy="103.0" r="2.90"/>
-          </g>
-        </svg>
-      </div>
-      <p class="app-loading-eyebrow">Group 5 &middot; Powder &amp; Granulation</p>
       <p class="app-loading-title">Powder Characterization Tool</p>
-      <p class="app-loading-sub">Statistics &amp; DoE &middot; HHU D&uuml;sseldorf</p>
+      <p class="app-loading-sub">Group 5, Statistics &amp; DoE, HHU D&uuml;sseldorf</p>
       <div class="app-loading-track" aria-hidden="true">
         <div id="app-loading-bar" class="app-loading-bar"></div>
       </div>
@@ -133,12 +84,14 @@
         <span class="header-divider" aria-hidden="true"></span>
         <div class="header-title-group">
           <h1>Powder Characterization Tool</h1>
-          <p class="subtitle">Statistics &amp; DoE &middot; HHU D&uuml;sseldorf</p>
+          <p class="subtitle">Statistics &amp; DoE, HHU D&uuml;sseldorf</p>
         </div>
       </div>
       <div class="header-actions">
         <button type="button" id="btn-theme-toggle" class="btn btn-secondary btn-theme" aria-pressed="false" title="Switch between light and dark mode">
-          <span id="theme-icon" aria-hidden="true">&#9790;</span>
+          <span id="theme-icon" aria-hidden="true">
+            <svg class="icon-svg" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          </span>
           <span id="theme-label">Dark mode</span>
         </button>
         <button type="button" id="btn-quit" class="btn btn-danger-outline">Quit server</button>
@@ -170,7 +123,7 @@
         <div class="card-header">
           <div>
             <h2>Particle size distribution by sieving</h2>
-            <p class="card-desc">Enter sieve weights from coarsest mesh aperture (top sieve) down to the collection pan (0 &micro;m), load a built-in example, or upload a CSV file.</p>
+            <p class="card-desc">Enter sieve weights from coarsest top sieve down to the pan (0 &micro;m), load an example, or upload a CSV file.</p>
           </div>
         </div>
 
@@ -180,45 +133,44 @@
             <input type="file" id="sieve-csv-input" accept=".csv,text/csv" hidden>
           </label>
           <button type="button" id="btn-sieve-template" class="btn btn-secondary">Download CSV template</button>
-        </div>
-
-        <div class="toolbar fl-tools toolbar-examples">
           <div class="example-dropdown" data-example-dropdown="sieve">
             <button type="button" id="btn-sieve-example" class="btn btn-secondary example-dropdown-toggle" aria-haspopup="menu" aria-expanded="false" aria-controls="menu-sieve-example">
               <span>Load example</span>
-              <span class="example-caret" aria-hidden="true">&#9662;</span>
+              <svg class="icon-svg example-caret" viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
             </button>
             <div id="menu-sieve-example" class="example-dropdown-menu hidden" role="menu" aria-labelledby="btn-sieve-example">
               <button type="button" class="example-dropdown-item" role="menuitemradio" aria-checked="false" data-sample="sieve_pd01" title="Example 1: Group 5 PD01 batch">
                 <span class="example-item-label">Example 1</span>
-                <span class="example-check" aria-hidden="true">&#10003;</span>
+                <svg class="icon-svg example-check" viewBox="0 0 24 24" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
               </button>
               <button type="button" class="example-dropdown-item" role="menuitemradio" aria-checked="false" data-sample="sieve_reference" title="Example 2: Group 4 reference batch">
                 <span class="example-item-label">Example 2</span>
-                <span class="example-check" aria-hidden="true">&#10003;</span>
+                <svg class="icon-svg example-check" viewBox="0 0 24 24" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
               </button>
               <button type="button" class="example-dropdown-item" role="menuitemradio" aria-checked="false" data-sample="sieve_example" title="Example 3: Synthetic example batch">
                 <span class="example-item-label">Example 3</span>
-                <span class="example-check" aria-hidden="true">&#10003;</span>
+                <svg class="icon-svg example-check" viewBox="0 0 24 24" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
               </button>
             </div>
           </div>
         </div>
 
         <details class="csv-guide">
-          <summary>CSV template &amp; column requirements (<code>template_sieve.csv</code>)</summary>
+          <summary><span>CSV column requirements (<code style="white-space:nowrap">template_sieve.csv</code>)</span></summary>
           <div class="csv-guide-body">
-            <p class="csv-guide-note">Order rows strictly from coarsest top sieve down to the collection pan (<code>mesh_um = 0</code>). Both standard (<code>,</code> / <code>.</code>) and German Excel (<code>;</code> / <code>,</code>) CSV formats are accepted.</p>
-            <table class="csv-spec-table">
-              <thead>
-                <tr><th>Column header</th><th>Status</th><th>Description</th></tr>
-              </thead>
-              <tbody>
-                <tr><td><code>mesh_um</code>, <code>empty_g</code>, <code>full_g</code></td><td><span class="badge badge-good">Required</span></td><td>Sieve aperture (&micro;m, ending at <code>0</code> pan), empty sieve mass (g), and sieve + retained powder mass (g) on every row.</td></tr>
-                <tr><td><code>initial_mass_g</code></td><td><span class="badge badge-neutral">Optional (row 1)</span></td><td>Initial sample mass (g) in the first data row; enables Ph. Eur. 2.9.38 (&le; 5 % loss) recovery check.</td></tr>
-                <tr><td><code>formulation</code>, <code>batch_id</code>, <code>binder</code>, <code>ls_ratio</code>, <code>notes</code></td><td><span class="badge badge-neutral">Optional (row 1)</span></td><td>Metadata read from the first data row only and auto-filled into Report options.</td></tr>
-              </tbody>
-            </table>
+            <p class="csv-guide-note">Order rows from coarsest top sieve down to the collection pan (<code>mesh_um = 0</code>). Both standard (<code>,</code> / <code>.</code>) and German Excel (<code>;</code> / <code>,</code>) CSV formats are accepted.</p>
+            <div class="table-scroll">
+              <table class="csv-spec-table">
+                <thead>
+                  <tr><th>Column header</th><th>Requirement</th><th>Description</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td><code>mesh_um</code>, <code>empty_g</code>, <code>full_g</code></td><td class="csv-req">Required</td><td>Sieve aperture [&micro;m], ending at <code>0</code> pan, empty sieve mass [g], and sieve + retained powder mass [g] on every row.</td></tr>
+                  <tr><td><code>initial_mass_g</code></td><td class="csv-opt">Optional (row 1)</td><td>Initial sample mass [g] in row 1; enables Ph. Eur. 2.9.38 (&le; 5 % loss) recovery check.</td></tr>
+                  <tr><td><code>formulation</code>, <code>batch_id</code>, <code>binder</code>, <code>ls_ratio</code>, <code>notes</code></td><td class="csv-opt">Optional (row 1)</td><td>Metadata read from row 1 and filled into Report options.</td></tr>
+                </tbody>
+              </table>
+            </div>
           </div>
         </details>
       </div>
@@ -233,12 +185,11 @@
           <div class="form-field">
             <label for="sieve-batch-name">Batch name</label>
             <input type="text" id="sieve-batch-name" maxlength="120" value="Batch 1" placeholder="e.g. Batch 1">
-            <span class="field-hint">Saved in the Batches bar above and reusable in Sieve comparison.</span>
           </div>
           <div class="form-field">
-            <label for="sieve-xmax">Upper size limit x<sub>max</sub> / &micro;m</label>
+            <label for="sieve-xmax">Upper size limit x<sub>max</sub> [&micro;m]</label>
             <input type="text" id="sieve-xmax" inputmode="decimal" value="2000" placeholder="e.g. 2000">
-            <span class="field-hint">Assumed upper bound above top sieve (must exceed largest mesh size).</span>
+            <span class="field-hint">Must exceed the largest mesh size.</span>
             <span id="sieve-xmax-note" class="field-hint hidden"></span>
           </div>
           <div class="form-field">
@@ -247,7 +198,6 @@
               <option value="linear" selected>Linear (Ph. Eur. 2.9.38)</option>
               <option value="log">Logarithmic (ISO 9276-1)</option>
             </select>
-            <span class="field-hint">Interpolation applied on cumulative undersize curve Q<sub>3</sub>(x).</span>
           </div>
         </div>
 
@@ -256,9 +206,9 @@
             <thead>
               <tr>
                 <th>Sieve</th>
-                <th>Mesh size / &micro;m</th>
-                <th>Empty sieve / g</th>
-                <th>Sieve + residue / g</th>
+                <th class="num">Mesh size [&micro;m]</th>
+                <th class="num">Empty sieve [g]</th>
+                <th class="num">Sieve + residue [g]</th>
                 <th class="col-action">Action</th>
               </tr>
             </thead>
@@ -267,26 +217,26 @@
         </div>
 
         <div class="sieve-table-tools">
-          <button type="button" id="btn-add-sieve-row" class="btn btn-secondary">+ Add sieve row</button>
+          <button type="button" id="btn-add-sieve-row" class="btn btn-secondary">Add sieve row</button>
         </div>
 
         <!-- Report options placed directly BEFORE Calculate sieve analysis so 5 % loss check & limits are discoverable first -->
         <details class="report-options-box" id="sieve-report-details">
           <summary class="report-options-summary">
             <span class="report-options-label">Report options</span>
-            <span class="opt-tag">optional &middot; 5 % mass-loss check, formulation &amp; acceptance limits</span>
+            <span class="opt-tag">(optional: 5 % mass-loss check, formulation, acceptance limits)</span>
           </summary>
           <div class="report-options-body">
             <div class="form-grid form-grid-2">
               <div class="form-field">
-                <label for="sieve-initial">Initial sample mass / g</label>
+                <label for="sieve-initial">Initial sample mass [g]</label>
                 <input type="text" id="sieve-initial" inputmode="decimal" placeholder="e.g. 100.0">
                 <span class="field-hint">Enables powder retained vs. lost balance and Ph. Eur. 2.9.38 (&le; 5 % loss) check.</span>
               </div>
             </div>
             <details class="opt-details">
               <summary>Formulation details (only added to exports if filled in)</summary>
-              <div class="form-grid form-grid-3" style="margin-top:10px">
+              <div class="form-grid form-grid-3" style="margin-top:12px">
                 <div class="form-field">
                   <label for="sieve-f-name">Formulation</label>
                   <input type="text" id="sieve-f-name">
@@ -318,7 +268,6 @@
 
         <div class="action-bar">
           <button type="button" id="btn-calc-sieve" class="btn btn-primary">Calculate sieve analysis</button>
-          <span id="sieve-loading" class="field-hint hidden" role="status">Loading ...</span>
         </div>
       </div>
 
@@ -327,27 +276,27 @@
 
         <div class="kpi-grid kpi-grid-6">
           <div class="kpi-card">
-            <span class="kpi-label">D10 / &micro;m</span>
+            <span class="kpi-label">D10 [&micro;m]</span>
             <span class="kpi-value" id="sieve-ans-d10">N/A</span>
           </div>
           <div class="kpi-card kpi-highlight">
-            <span class="kpi-label">D50 (median) / &micro;m</span>
+            <span class="kpi-label">D50 (median) [&micro;m]</span>
             <span class="kpi-value" id="sieve-ans-d50">N/A</span>
           </div>
           <div class="kpi-card">
-            <span class="kpi-label">D90 / &micro;m</span>
+            <span class="kpi-label">D90 [&micro;m]</span>
             <span class="kpi-value" id="sieve-ans-d90">N/A</span>
           </div>
           <div class="kpi-card">
-            <span class="kpi-label">Span (D90 &minus; D10) / &micro;m</span>
+            <span class="kpi-label">Span (D90 &minus; D10) [&micro;m]</span>
             <span class="kpi-value" id="sieve-ans-span">N/A</span>
           </div>
           <div class="kpi-card">
-            <span class="kpi-label">Relative span / &ndash;</span>
+            <span class="kpi-label">Relative span [&minus;]</span>
             <span class="kpi-value" id="sieve-ans-relspan">N/A</span>
           </div>
           <div class="kpi-card">
-            <span class="kpi-label">Total retained mass / g</span>
+            <span class="kpi-label">Total retained mass [g]</span>
             <span class="kpi-value" id="sieve-ans-mass">N/A</span>
           </div>
         </div>
@@ -399,7 +348,7 @@
         <div class="card-header">
           <div>
             <h2>Multi-batch sieve comparison</h2>
-            <p class="card-desc">Compare 1 to 10 batches (built-in examples, batches entered in Sieve analysis, or uploaded CSV files) in one graph or individually.</p>
+            <p class="card-desc">Compare 1 to 10 batches from built-in examples, Sieve analysis, or uploaded CSV files.</p>
           </div>
         </div>
         <div class="toolbar fl-tools">
@@ -408,46 +357,45 @@
             <input type="file" id="cmp-file-input" accept=".csv,text/csv" multiple hidden>
           </label>
           <button type="button" id="btn-cmp-template" class="btn btn-secondary">Download CSV template</button>
-        </div>
-
-        <div class="toolbar fl-tools toolbar-examples">
           <div class="example-dropdown" data-example-dropdown="compare">
             <button type="button" id="btn-cmp-example" class="btn btn-secondary example-dropdown-toggle" aria-haspopup="menu" aria-expanded="false" aria-controls="menu-cmp-example">
               <span>Load example</span>
-              <span class="example-caret" aria-hidden="true">&#9662;</span>
+              <svg class="icon-svg example-caret" viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
             </button>
             <div id="menu-cmp-example" class="example-dropdown-menu hidden" role="menu" aria-labelledby="btn-cmp-example">
               <button type="button" class="example-dropdown-item" role="menuitemradio" aria-checked="false" data-sample="sieve_pd01" title="Example 1: Group 5 PD01 batch">
                 <span class="example-item-label">Example 1</span>
-                <span class="example-check" aria-hidden="true">&#10003;</span>
+                <svg class="icon-svg example-check" viewBox="0 0 24 24" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
               </button>
               <button type="button" class="example-dropdown-item" role="menuitemradio" aria-checked="false" data-sample="sieve_reference" title="Example 2: Group 4 reference batch">
                 <span class="example-item-label">Example 2</span>
-                <span class="example-check" aria-hidden="true">&#10003;</span>
+                <svg class="icon-svg example-check" viewBox="0 0 24 24" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
               </button>
               <button type="button" class="example-dropdown-item" role="menuitemradio" aria-checked="false" data-sample="sieve_example" title="Example 3: Synthetic example batch">
                 <span class="example-item-label">Example 3</span>
-                <span class="example-check" aria-hidden="true">&#10003;</span>
+                <svg class="icon-svg example-check" viewBox="0 0 24 24" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
               </button>
             </div>
           </div>
         </div>
 
         <details class="csv-guide">
-          <summary>CSV template &amp; column requirements (<code>template_sieve_comparison.csv</code>)</summary>
+          <summary><span>CSV column requirements (<code style="white-space:nowrap">template_sieve_comparison.csv</code>)</span></summary>
           <div class="csv-guide-body">
-            <p class="csv-guide-note">Upload one CSV file per batch (up to 10 files). Sieve rows go from coarsest mesh down to <code>0</code> (pan); all optional batch columns are read from the first data row only. Both standard (<code>,</code> / <code>.</code>) and German Excel (<code>;</code> / <code>,</code>) CSVs are accepted.</p>
-            <table class="csv-spec-table">
-              <thead>
-                <tr><th>Column header</th><th>Status</th><th>Description</th></tr>
-              </thead>
-              <tbody>
-                <tr><td><code>mesh_um</code>, <code>empty_g</code>, <code>full_g</code></td><td><span class="badge badge-good">Required</span></td><td>Sieve aperture (&micro;m, ending at <code>0</code> pan), empty sieve mass (g), and sieve + residue mass (g) on every row.</td></tr>
-                <tr><td><code>initial_mass_g</code>, <code>formulation</code>, <code>binder</code>, <code>ls_ratio</code></td><td><span class="badge badge-neutral">Optional (row 1)</span></td><td>Initial sample mass (g) and formulation metadata in the first data row.</td></tr>
-                <tr><td><code>powder_mass_g</code>, <code>v0_ml</code>, <code>vf_ml</code></td><td><span class="badge badge-neutral">Optional (row 1)</span></td><td>Bulk/tapped density inputs (g, mL, mL with <code>vf_ml &le; v0_ml</code>) for Carr index &amp; Hausner ratio comparison.</td></tr>
-                <tr><td><code>aor_height_mm</code>, <code>aor_base_height_mm</code>, <code>aor_diameter_mm</code></td><td><span class="badge badge-neutral">Optional (row 1)</span></td><td>Angle of repose cone height (mm), optional base height (mm, default <code>0</code>), and base diameter (mm).</td></tr>
-              </tbody>
-            </table>
+            <p class="csv-guide-note">Upload one CSV file per batch (up to 10 files). Order rows from coarsest mesh down to <code>0</code> (pan); optional batch columns are read from row 1 only. Standard (<code>,</code> / <code>.</code>) and German Excel (<code>;</code> / <code>,</code>) CSVs are accepted.</p>
+            <div class="table-scroll">
+              <table class="csv-spec-table">
+                <thead>
+                  <tr><th>Column header</th><th>Requirement</th><th>Description</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td><code>mesh_um</code>, <code>empty_g</code>, <code>full_g</code></td><td class="csv-req">Required</td><td>Sieve aperture [&micro;m], ending at <code>0</code> pan, empty sieve mass [g], and sieve + residue mass [g] on every row.</td></tr>
+                  <tr><td><code>initial_mass_g</code>, <code>formulation</code>, <code>binder</code>, <code>ls_ratio</code></td><td class="csv-opt">Optional (row 1)</td><td>Initial sample mass [g] and formulation metadata in row 1.</td></tr>
+                  <tr><td><code>powder_mass_g</code>, <code>v0_ml</code>, <code>vf_ml</code></td><td class="csv-opt">Optional (row 1)</td><td>Bulk/tapped density inputs [g, mL, mL] with <code>vf_ml &le; v0_ml</code> for Carr index &amp; Hausner ratio.</td></tr>
+                  <tr><td><code>aor_height_mm</code>, <code>aor_base_height_mm</code>, <code>aor_diameter_mm</code></td><td class="csv-opt">Optional (row 1)</td><td>Angle of repose cone height [mm], optional base height [mm] (default <code>0</code>), and base diameter [mm].</td></tr>
+                </tbody>
+              </table>
+            </div>
           </div>
         </details>
       </div>
@@ -460,9 +408,9 @@
       <div class="card">
         <div class="form-grid form-grid-2">
           <div class="form-field">
-            <label for="cmp-xmax">Upper size limit x<sub>max</sub> / &micro;m</label>
+            <label for="cmp-xmax">Upper size limit x<sub>max</sub> [&micro;m]</label>
             <input type="text" id="cmp-xmax" inputmode="decimal" value="2000" placeholder="e.g. 2000">
-            <span class="field-hint">Assumed upper bound above top sieve (must exceed largest mesh size).</span>
+            <span class="field-hint">Must exceed the largest mesh size.</span>
           </div>
           <div class="form-field">
             <label for="cmp-interp">Quantile interpolation mode</label>
@@ -470,7 +418,6 @@
               <option value="linear" selected>Linear (Ph. Eur. 2.9.38)</option>
               <option value="log">Logarithmic (ISO 9276-1)</option>
             </select>
-            <span class="field-hint">Interpolation applied on cumulative undersize curve Q<sub>3</sub>(x).</span>
           </div>
         </div>
         <div id="cmp-limits-slot"></div>
@@ -478,7 +425,6 @@
         <div id="status-compare" class="alert alert-info action-error hidden" role="status"></div>
         <div class="action-bar">
           <button type="button" id="btn-cmp-run" class="btn btn-primary">Compare batches</button>
-          <span id="cmp-loading" class="field-hint hidden" role="status">Loading ...</span>
         </div>
       </div>
 
@@ -500,7 +446,6 @@
             <button type="button" id="btn-cmp-zip-custom" class="btn btn-secondary hidden" title="Adds your customized interactive graphs (PNG + SVG) to the report ZIP">ZIP incl. customized graphs</button>
             <button type="button" id="btn-cmp-zip" class="btn btn-download">Download all graphs (ZIP)</button>
           </div>
-          <span class="field-hint">Batches are compared automatically when loaded. Use &ldquo;Edit Graph&rdquo; on any chart to customize styles and &ldquo;Export&rdquo; for single PNG, SVG, PDF, HTML, CSV, or JSON files.</span>
         </div>
 
         <div class="card hidden" id="cmp-ref-card">
@@ -511,12 +456,12 @@
               <select id="cmp-ref"><option value="">No reference batch</option></select>
             </div>
             <div class="form-field">
-              <p class="field-hint">Differences are calculated in Python with the same interpolation as D10 / D50 / D90 (no extrapolation). &Delta;D<sub>xx</sub> = D<sub>xx</sub>(batch) &minus; D<sub>xx</sub>(reference): positive = coarser. &Delta;Q<sub>3</sub>(x) in percentage points: positive = more mass below x = finer. With a reference, a &Delta;Q<sub>3</sub>(x) difference graph and &Delta;D50 labels in the quantile graph are shown.</p>
+              <p class="field-hint">&Delta;D<sub>xx</sub> = batch &minus; reference (positive = coarser). &Delta;Q<sub>3</sub>(x) in percentage points (positive = finer). Selecting a reference adds a &Delta;Q<sub>3</sub>(x) difference plot.</p>
             </div>
           </div>
           <div id="error-cmp-ref" class="alert alert-error hidden" role="alert"></div>
           <div id="cmp-ref-result" class="table-scroll hidden">
-            <table class="data-table">
+            <table class="data-table cmp-ref-table">
               <thead id="cmp-ref-head"></thead>
               <tbody id="cmp-ref-body"></tbody>
             </table>
@@ -555,7 +500,7 @@
         <div class="card-header">
           <div>
             <h2>Flowability calculations</h2>
-            <p class="card-desc">Enter the runs of each batch, load a built-in example, or upload a CSV file. The results are calculated while you type.</p>
+            <p class="card-desc">Enter runs per batch, load an example, or upload a CSV file. Results recalculate while you type.</p>
           </div>
         </div>
 
@@ -565,51 +510,49 @@
             <input type="file" id="fl-csv-input" accept=".csv,text/csv" hidden>
           </label>
           <button type="button" id="fl-btn-template" class="btn btn-secondary">Download CSV template</button>
-          <button type="button" id="fl-btn-export-all" class="btn btn-primary">Export all batches as CSV</button>
-          <span id="fl-loading-tools" class="field-hint hidden" role="status">Loading ...</span>
-        </div>
-
-        <div class="toolbar fl-tools toolbar-examples">
           <div class="example-dropdown" data-example-dropdown="flowability">
             <button type="button" id="fl-btn-example" class="btn btn-secondary example-dropdown-toggle" aria-haspopup="menu" aria-expanded="false" aria-controls="menu-fl-example">
               <span>Load example</span>
-              <span class="example-caret" aria-hidden="true">&#9662;</span>
+              <svg class="icon-svg example-caret" viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
             </button>
             <div id="menu-fl-example" class="example-dropdown-menu hidden" role="menu" aria-labelledby="fl-btn-example">
               <button type="button" class="example-dropdown-item" role="menuitemradio" aria-checked="false" data-sample="flowability_batch" title="Example 1: Group 5 PD01 complete lab dataset">
                 <span class="example-item-label">Example 1</span>
-                <span class="example-check" aria-hidden="true">&#10003;</span>
+                <svg class="icon-svg example-check" viewBox="0 0 24 24" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
               </button>
               <button type="button" class="example-dropdown-item" role="menuitemradio" aria-checked="false" data-sample="flowability_reference" title="Example 2: Group 4 reference batches">
                 <span class="example-item-label">Example 2</span>
-                <span class="example-check" aria-hidden="true">&#10003;</span>
+                <svg class="icon-svg example-check" viewBox="0 0 24 24" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
               </button>
               <button type="button" class="example-dropdown-item" role="menuitemradio" aria-checked="false" data-sample="flowability_example" title="Example 3: Synthetic 3-run example batches">
                 <span class="example-item-label">Example 3</span>
-                <span class="example-check" aria-hidden="true">&#10003;</span>
+                <svg class="icon-svg example-check" viewBox="0 0 24 24" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
               </button>
             </div>
           </div>
+          <button type="button" id="fl-btn-export-all" class="btn btn-secondary" disabled>Export all batches as CSV</button>
         </div>
 
         <!-- Errors of the toolbar buttons above appear here, directly below them -->
         <div id="error-flowability" class="alert alert-error fl-tools-error hidden" role="alert"></div>
 
         <details class="csv-guide">
-          <summary>CSV template &amp; column requirements (<code>template_flowability.csv</code>)</summary>
+          <summary><span>CSV column requirements (<code style="white-space:nowrap">template_flowability.csv</code>)</span></summary>
           <div class="csv-guide-body">
-            <p class="csv-guide-note">Rows sharing the same <code>sample_code</code> are grouped into one batch (up to 30 batches, 50 runs each). Leave unmeasured tests blank (e.g. density blank before granulation, angle blank after granulation). Single-batch <em>Export as CSV</em> files and German Excel (<code>;</code> / <code>,</code>) CSVs can also be uploaded directly.</p>
-            <table class="csv-spec-table">
-              <thead>
-                <tr><th>Column header</th><th>Status</th><th>Description</th></tr>
-              </thead>
-              <tbody>
-                <tr><td><code>sample_code</code>, <code>group_run</code></td><td><span class="badge badge-good">Required</span></td><td>Batch name (non-empty, groups runs together) and run label (e.g. <code>Run 1</code> or <code>G3 (n=1)</code>).</td></tr>
-                <tr><td><code>mass_g</code>, <code>v0_ml</code>, <code>vt_ml</code></td><td><span class="badge badge-good">Required header</span></td><td>Bulk &amp; tapped density run values (g, mL, mL with <code>vt_ml &le; v0_ml</code>); leave cells blank if not measured.</td></tr>
-                <tr><td><code>total_height_mm</code>, <code>h_base_mm</code>, <code>diameter_mm</code></td><td><span class="badge badge-good">Required header</span></td><td>Angle of repose total height, base height (use <code>0</code> if measured directly from table), and diameter (mm); leave blank if not measured.</td></tr>
-                <tr><td><code>orifice_mass_g</code>, <code>orifice_time_s</code>, <code>orifice_mode</code></td><td><span class="badge badge-neutral">Optional</span></td><td>Flow through an orifice mass (g), time (s), and batch mode (<code>free</code>, <code>mass</code>, or <code>time</code>).</td></tr>
-              </tbody>
-            </table>
+            <p class="csv-guide-note">Rows sharing the same <code>sample_code</code> are grouped into one batch (up to 30 batches, 50 runs each). Leave unmeasured tests blank. Single-batch exports and German Excel (<code>;</code> / <code>,</code>) CSVs are accepted directly.</p>
+            <div class="table-scroll">
+              <table class="csv-spec-table">
+                <thead>
+                  <tr><th>Column header</th><th>Requirement</th><th>Description</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td><code>sample_code</code>, <code>group_run</code></td><td class="csv-req">Required</td><td>Batch name (groups runs together) and run label (e.g. <code>Run 1</code>).</td></tr>
+                  <tr><td><code>mass_g</code>, <code>v0_ml</code>, <code>vt_ml</code></td><td class="csv-req">Required header</td><td>Bulk &amp; tapped density inputs [g, mL, mL] with <code>vt_ml &le; v0_ml</code>; leave blank if not measured.</td></tr>
+                  <tr><td><code>total_height_mm</code>, <code>h_base_mm</code>, <code>diameter_mm</code></td><td class="csv-req">Required header</td><td>Angle of repose total height, base height (<code>0</code> from table), and diameter [mm]; leave blank if not measured.</td></tr>
+                  <tr><td><code>orifice_mass_g</code>, <code>orifice_time_s</code>, <code>orifice_mode</code></td><td class="csv-opt">Optional</td><td>Flow through an orifice mass [g], time [s], and mode (<code>free</code>, <code>mass</code>, or <code>time</code>).</td></tr>
+                </tbody>
+              </table>
+            </div>
           </div>
         </details>
       </div>
@@ -656,15 +599,18 @@
           <div id="error-flowability-runs" class="alert alert-error hidden" role="alert"></div>
           <div class="action-bar">
             <button type="button" id="fl-btn-add" class="btn btn-secondary">Add run</button>
-            <button type="button" id="fl-btn-clear" class="btn btn-secondary">Clear</button>
-            <button type="button" id="fl-btn-export-batch" class="btn btn-secondary">Export as CSV</button>
-            <span id="fl-loading-batch" class="field-hint hidden" role="status">Loading ...</span>
+            <button type="button" id="fl-btn-clear" class="btn btn-secondary">Clear runs</button>
+            <button type="button" id="fl-btn-export-batch" class="btn btn-secondary">Export batch CSV</button>
           </div>
         </section>
 
         <section class="card fl-result" aria-label="Result">
           <h3 id="fl-result-title">Results</h3>
-          <span class="fl-k">Relative ranking. Diamond = mean (from 2 runs) / bar = &plusmn; SD (from 3 runs) / dots = runs</span>
+          <div class="fl-key-row" aria-label="Scale legend">
+            <span>Diamond: mean (from 2 runs)</span>
+            <span>Bar: &plusmn; SD (from 3 runs)</span>
+            <span>Dots: single runs</span>
+          </div>
           <div class="fl-row" aria-hidden="true">
             <span class="fl-lab"></span>
             <div class="fl-hdr"><span>Excellent</span><span>Good</span><span>Fair</span><span>Passable</span><span>Poor</span><span>Very poor</span><span>Very, very poor</span></div>
@@ -675,8 +621,8 @@
           <div id="fl-stats" class="fl-stats"></div>
           <h3>All batches</h3>
           <div class="table-scroll">
-            <table class="data-table">
-              <thead><tr><th>Batch</th><th>n</th><th>Carr index / %</th><th>Hausner ratio / &ndash;</th><th>Angle of repose / &deg;</th></tr></thead>
+            <table class="data-table fl-all-table">
+              <thead><tr><th>Batch</th><th class="num">n</th><th class="num">Carr index [%]</th><th class="num">Hausner ratio [&minus;]</th><th class="num">Angle of repose [&deg;]</th></tr></thead>
               <tbody id="fl-all-body"></tbody>
             </table>
           </div>
@@ -707,7 +653,7 @@
         <div class="card-header">
           <div>
             <h2>Design of experiments (DoE)</h2>
-            <p class="card-desc">Find out which formulation and process factors change the granule properties, how strongly, and whether they influence each other. The assistant guides you through four steps &ndash; each step opens when the previous one is complete.</p>
+            <p class="card-desc">Evaluate how formulation and process factors affect granule properties across four sequential steps.</p>
           </div>
         </div>
         <ol class="g5w-stepper" id="doe-stepper" aria-label="DoE steps">
@@ -720,7 +666,7 @@
           <button type="button" id="btn-doe-example" class="btn btn-secondary">Textbook example</button>
           <button type="button" id="btn-doe-project-save" class="btn btn-secondary">Save project</button>
           <label class="btn btn-secondary file-label">Open project<input type="file" id="doe-project-input" accept=".json,application/json" hidden></label>
-          <button type="button" id="btn-doe-reset" class="btn btn-accent-outline">Start over</button>
+          <button type="button" id="btn-doe-reset" class="btn btn-secondary">Start over</button>
         </div>
         <div id="doe-restore" class="alert alert-info hidden">
           <span id="doe-restore-text"></span>
@@ -735,22 +681,22 @@
       <div class="card g5w-step" id="doe-step-1" data-step="1">
         <div class="g5w-head"><span class="g5w-num">1</span><h3>Define the factors</h3><span class="g5w-state"></span></div>
         <div class="g5w-body">
-          <p class="g5w-explain">A <b>factor</b> is something you change on purpose between the runs (e.g. amount of water, mixing time, binder type). Enter <b>2 to 5 factors</b>. For a <b>numeric</b> factor give the lowest and the highest value you want to test; for a <b>categorical</b> factor give the two variants (e.g. PVP / HPMC).</p>
+          <p class="g5w-explain">Enter <b>2 to 5 factors</b> varied deliberately between runs. Numeric factors need a low and high value; categorical factors need two variants (e.g. PVP / HPMC).</p>
           <div class="table-scroll">
             <table class="data-table editable-table doe-factor-table">
               <thead>
-                <tr><th>Term</th><th>Name</th><th>Unit</th><th>Type</th><th>Low (&minus;1)</th><th>Middle (0)</th><th>High (+1)</th><th class="col-action">Action</th></tr>
+                <tr><th>Term</th><th>Name</th><th>Unit</th><th>Type</th><th class="num">Low (&minus;1)</th><th class="num">Middle (0)</th><th class="num">High (+1)</th><th class="col-action">Action</th></tr>
               </thead>
               <tbody id="doe-factor-body"></tbody>
             </table>
           </div>
-          <div class="action-bar" style="margin-top:10px">
-            <button type="button" id="btn-doe-add-factor" class="btn btn-accent-outline">+ Add factor</button>
-            <span class="field-hint">&quot;Middle&quot; is optional and only used for 3&#94;k plans (empty = halfway between low and high).</span>
-          </div>
-          <div class="alert alert-info doe-hint" style="margin-top:14px" id="doe-independence"></div>
           <div class="action-bar">
-            <button type="button" id="btn-doe-step1" class="btn btn-primary">Next: Choose the plan &rarr;</button>
+            <button type="button" id="btn-doe-add-factor" class="btn btn-secondary">Add factor</button>
+            <span class="field-hint">Middle is optional and only used for 3&#94;k plans (empty = halfway between low and high).</span>
+          </div>
+          <div class="alert alert-info doe-hint" style="margin-top:16px" id="doe-independence"></div>
+          <div class="action-bar">
+            <button type="button" id="btn-doe-step1" class="btn btn-primary">Continue to plan</button>
           </div>
         </div>
         <div class="g5w-lockmsg"></div>
@@ -760,24 +706,22 @@
       <div class="card g5w-step" id="doe-step-2" data-step="2">
         <div class="g5w-head"><span class="g5w-num">2</span><h3>Choose the plan</h3><span class="g5w-state"></span></div>
         <div class="g5w-body">
-          <p class="g5w-explain">The tool decides which combinations of the factor levels you have to run. The default settings (2&#94;k, 3 center points, 1 replicate) are a good start. <b>2&#94;k</b> tests every factor at low and high; <b>center points</b> are extra runs in the middle that show whether the response is curved and how much repeated runs scatter. Choose <b>3&#94;k</b> only if you expect a curved effect (more runs).</p>
+          <p class="g5w-explain"><b>2&#94;k</b> tests each factor at low and high; <b>center points</b> check curvature and scatter. Choose <b>3&#94;k</b> only when you expect curved effects.</p>
           <div class="form-grid form-grid-3">
             <div class="form-field">
               <label for="doe-type">Design type</label>
               <select id="doe-type">
-                <option value="2k" selected>2&#94;k full factorial (2 levels) &ndash; recommended</option>
+                <option value="2k" selected>2&#94;k full factorial (2 levels, recommended)</option>
                 <option value="3k">3&#94;k full factorial (3 levels, curved effects)</option>
               </select>
             </div>
             <div class="form-field">
               <label for="doe-center">Center points (0&ndash;5)</label>
               <input type="text" id="doe-center" inputmode="numeric" value="3">
-              <span class="field-hint">3 is recommended for 2&#94;k plans.</span>
             </div>
             <div class="form-field">
               <label for="doe-reps">Replicates (1&ndash;3)</label>
               <input type="text" id="doe-reps" inputmode="numeric" value="1">
-              <span class="field-hint">How often every corner run is repeated.</span>
             </div>
           </div>
           <p class="g5w-runcount" id="doe-run-count"></p>
@@ -791,11 +735,11 @@
               </div>
               <div class="form-field">
                 <label for="doe-constant">Conditions held constant</label>
-                <textarea id="doe-constant" rows="2" spellcheck="false" placeholder="e.g. impeller speed, batch size, drying, sieve stack ..."></textarea>
-                <span class="field-hint">Saved with the plan and written to metadata.txt of every export.</span>
+                <textarea id="doe-constant" rows="2" spellcheck="false" placeholder="e.g. impeller speed, batch size, drying, sieve stack"></textarea>
+                <span class="field-hint">Written to metadata.txt in exports.</span>
               </div>
             </div>
-            <div class="toolbar" style="margin-top:6px">
+            <div class="toolbar">
               <button type="button" id="btn-doe-save" class="btn btn-secondary">Save plan configuration (JSON)</button>
               <label class="btn btn-secondary file-label">
                 Load plan configuration (JSON)
@@ -804,19 +748,19 @@
             </div>
           </details>
           <div class="action-bar">
-            <button type="button" id="btn-doe-plan" class="btn btn-primary">Create plan</button>
+            <button type="button" id="btn-doe-plan" class="btn btn-secondary">Create plan</button>
           </div>
           <div id="doe-plan-block" class="hidden">
-            <div class="alert alert-info">Carry out the runs in the order of the column <b>Run order</b>. You can enter the results directly in the tool (step 3). If you prefer Excel, the ZIP contains <b>one table for all runs</b> with the factor settings already filled in.</div>
+            <div class="alert alert-info" style="margin-top:16px">Carry out runs in <b>Run order</b>. Enter results directly in step 3, or export the ZIP for an Excel table with factor settings pre-filled.</div>
             <div class="download-bar">
-              <button type="button" id="btn-doe-plan-zip" class="btn btn-download">&#11015; Download plan + tables (ZIP)</button>
+              <button type="button" id="btn-doe-plan-zip" class="btn btn-download">Download plan and tables (ZIP)</button>
             </div>
             <div id="doe-plan-notes"></div>
             <div class="table-scroll">
               <table class="data-table"><thead id="doe-plan-head"></thead><tbody id="doe-plan-body"></tbody></table>
             </div>
             <div class="action-bar">
-              <button type="button" id="btn-doe-step2" class="btn btn-primary">Next: Enter the results &rarr;</button>
+              <button type="button" id="btn-doe-step2" class="btn btn-secondary">Continue to results</button>
             </div>
           </div>
         </div>
@@ -827,11 +771,10 @@
       <div class="card g5w-step" id="doe-step-3" data-step="3">
         <div class="g5w-head"><span class="g5w-num">3</span><h3>Enter the results of the runs</h3><span class="g5w-state"></span></div>
         <div class="g5w-body">
-          <p class="g5w-explain">The factor settings are already filled in. If you repeat the runs (replicates), the repetitions stand side by side. <b>Type your values directly into the table</b>, or copy them in Excel and paste them into the first cell.</p>
-          <p style="margin:0 0 6px"><b>What do you want to enter?</b></p>
-          <div class="seg-toggle" role="group" aria-label="Data source" style="margin-bottom:14px">
+          <p class="g5w-explain">Type measured values directly into the table, or copy a block from Excel and paste into the first cell.</p>
+          <div class="seg-toggle" role="group" aria-label="Data source" style="margin-bottom:16px">
             <button type="button" id="doe-src-values" class="active">Finished results (e.g. D50, Carr index)</button>
-            <button type="button" id="doe-src-sieve">Sieve weights (the tool calculates D10, D50, D90)</button>
+            <button type="button" id="doe-src-sieve">Sieve weights (calculates D10, D50, D90)</button>
             <button type="button" id="doe-src-csv">Separate sieve files</button>
           </div>
           <div id="doe-grid-tools">
@@ -855,20 +798,22 @@
             <div id="doe-grid-values"></div>
             <datalist id="doe-result-names">
               <option value="D50 [µm]"></option><option value="D10 [µm]"></option><option value="D90 [µm]"></option><option value="Carr index [%]"></option>
-              <option value="Hausner ratio"></option><option value="Angle of repose [°]"></option><option value="Yield [%]"></option>
+              <option value="Hausner ratio [−]"></option><option value="Angle of repose [°]"></option><option value="Yield [%]"></option>
             </datalist>
             <div class="toolbar" style="margin-top:8px">
-              <button type="button" id="btn-doe-add-result" class="btn btn-accent-outline">+ Add result column</button>
-              <span class="field-hint">Click the column name to rename it. Tab jumps to the right, Enter or &darr; one row down. A second result column is for another measured quantity, not for a repetition.</span>
+              <button type="button" id="btn-doe-add-result" class="btn btn-secondary">Add result column</button>
+              <span class="field-hint">Click a column heading to rename it. Tab moves right, Enter moves down. Add a column only for a different measured quantity, not replicates.</span>
             </div>
             <details class="g5w-adv">
               <summary>Paste a complete table as text (optional)</summary>
               <div class="form-field">
                 <label for="doe-values">First row = column names, one column per factor and one per result</label>
-                <textarea id="doe-values" rows="7" spellcheck="false" placeholder="Water amount;Wet massing time;Carr index [%]&#10;90;1;19,92&#10;..."></textarea>
-                <span class="field-hint">The rows may be in any order: they are assigned to the runs by their factor settings.</span>
+                <textarea id="doe-values" rows="7" spellcheck="false" placeholder="Water amount;Wet massing time;Carr index [%]&#10;90;1;19,92"></textarea>
+                <span class="field-hint">Rows may be in any order and are matched by factor settings.</span>
               </div>
-              <button type="button" id="btn-doe-values-load" class="btn btn-secondary">Put into the table</button>
+              <div class="action-bar">
+                <button type="button" id="btn-doe-values-load" class="btn btn-secondary">Load text into table</button>
+              </div>
             </details>
           </div>
           <div id="doe-sieve-box" class="hidden">
@@ -878,20 +823,20 @@
               <label class="g5d-chk"><input type="checkbox" id="doe-flow-cols"> Also enter density and angle of repose data</label>
             </div>
             <div class="form-field">
-              <label for="doe-mesh-list">Sieves used [&micro;m], from coarse to fine (0 = pan)</label>
+              <label for="doe-mesh-list">Sieves used [&micro;m], coarse to fine (0 = pan)</label>
               <input type="text" id="doe-mesh-list" spellcheck="false">
-              <span class="field-hint">Change the list if your sieve stack is different; the table adapts when you leave the field.</span>
+              <span class="field-hint">Table updates when you leave the field.</span>
             </div>
           </div>
-          <label class="g5d-chk" id="doe-skip-field"><input type="checkbox" id="doe-skip-empty"> Leave out runs without values (e.g. a failed run; the analysis is less reliable)</label>
+          <label class="g5d-chk" id="doe-skip-field"><input type="checkbox" id="doe-skip-empty"> Leave out runs without values (e.g. a failed run; analysis is less reliable)</label>
           <div id="doe-csv-box" class="hidden">
-            <p class="field-hint">For existing files of the older version: one sieve CSV per run with <code>mesh_um, empty_g, full_g</code> and one <code>factor_&hellip;</code> column per factor.</p>
+            <p class="field-hint">One sieve CSV per run with <code>mesh_um, empty_g, full_g</code> and one <code>factor_&hellip;</code> column per factor.</p>
             <div class="toolbar">
               <label class="btn btn-secondary file-label" id="doe-upload-label">
                 Upload run CSV files
                 <input type="file" id="doe-file-input" accept=".csv,text/csv" multiple hidden>
               </label>
-              <button type="button" id="btn-doe-clear-files" class="btn btn-accent-outline">Clear list</button>
+              <button type="button" id="btn-doe-clear-files" class="btn btn-secondary">Clear file list</button>
               <span class="field-hint" id="doe-file-count"></span>
             </div>
             <ul id="doe-file-list" class="cmp-list"></ul>
@@ -900,7 +845,7 @@
             <div class="form-field" id="doe-responses-field">
               <label>Which results should be analysed?</label>
               <div class="doe-checks" id="doe-responses"></div>
-              <span class="field-hint">Carr / Hausner need powder mass, V0 and Vf; the angle of repose needs cone height and diameter for every run.</span>
+              <span class="field-hint">Carr / Hausner need powder mass, V<sub>0</sub>, and V<sub>f</sub>; angle of repose needs cone height and diameter for every run.</span>
             </div>
             <details class="g5w-adv">
               <summary>Advanced options (optional)</summary>
@@ -917,7 +862,7 @@
                   </select>
                 </div>
               </div>
-              <label class="g5d-chk" id="doe-allow-field"><input type="checkbox" id="doe-allow-incomplete"> Allow missing runs (the analysis is less reliable)</label>
+              <label class="g5d-chk" id="doe-allow-field"><input type="checkbox" id="doe-allow-incomplete"> Allow missing runs (analysis is less reliable)</label>
             </details>
           </div>
           <details class="g5w-adv">
@@ -926,7 +871,6 @@
               <div class="form-field">
                 <label for="doe-alpha">Significance level &alpha;</label>
                 <input type="text" id="doe-alpha" inputmode="decimal" value="0.05">
-                <span class="field-hint">0.05 is the usual value.</span>
               </div>
               <div class="form-field">
                 <label>Model terms of the start model</label>
@@ -940,7 +884,7 @@
             </div>
           </details>
           <div class="action-bar">
-            <button type="button" id="btn-doe-analyze" class="btn btn-primary">Analyze results &rarr;</button>
+            <button type="button" id="btn-doe-analyze" class="btn btn-secondary">Analyze results</button>
           </div>
         </div>
         <div class="g5w-lockmsg"></div>
@@ -958,12 +902,18 @@
   </main>
 
   <footer class="app-footer">
-    <p>Group 5 &mdash; Powder Characterization Tool &middot; Offline local execution (127.0.0.1) &middot; Ph. Eur. 2.9.16, 2.9.34, 2.9.36, 2.9.38 &amp; ISO 9276-1</p>
+    <ul class="app-footer-items">
+      <li>Group 5 Powder Characterization Tool</li>
+      <li>Runs offline on this computer</li>
+      <li>Ph. Eur. 2.9.16, 2.9.34, 2.9.36, 2.9.38 &amp; ISO 9276-1</li>
+    </ul>
   </footer>
 
   <div id="quit-overlay" class="quit-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="quit-title">
     <div class="quit-modal">
-      <div class="quit-icon" aria-hidden="true">&#10003;</div>
+      <div class="quit-icon" aria-hidden="true">
+        <svg class="icon-svg" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+      </div>
       <h2 id="quit-title">Local server stopped</h2>
       <p>The offline Powder Characterization Tool server has shut down cleanly.</p>
       <p class="quit-sub">You may now close this browser tab safely.</p>

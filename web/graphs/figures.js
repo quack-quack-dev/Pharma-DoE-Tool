@@ -427,7 +427,7 @@
       showlegend: false,
       legendgroup: dataset.key,
       hovertemplate: "<b>" + G5.hv(seriesName(ctx, dataset)) + "</b><br>%{text} = %{x:." + decimals +
-        "f} µm (at Q₃ = %{customdata[1]} %)<br><i>Interpolated · click for details</i><extra></extra>",
+        "f} µm (at Q₃ = %{customdata[1]} %)<br><i>Interpolated (click for details)</i><extra></extra>",
       meta: { key: dataset.key, role: "quant" }
     };
   }
@@ -506,8 +506,8 @@
       visible: series.visible ? true : "legendonly",
       legendgroup: dataset.key,
       legendrank: rank,
-      hovertemplate: "<b>" + G5.hv(name) + "</b><br>x = %{x:." + decimals + "f} µm · Q₃ = %{y:." + decimals +
-        "f} %<br><i>Measured · click to pin</i><extra></extra>",
+      hovertemplate: "<b>" + G5.hv(name) + "</b><br>x = %{x:." + decimals + "f} µm<br>Q₃ = %{y:." + decimals +
+        "f} %<br><i>Measured (click to pin)</i><extra></extra>",
       meta: {
         key: dataset.key, role: "measured",
         idx: measured.map(function (p) { return dataset.points.indexOf(p); })
@@ -538,7 +538,7 @@
         legendrank: rank + 1,
         visible: showExt ? true : (single ? "legendonly" : false),
         hovertemplate: "<b>" + G5.hv(name) + "</b><br>x<sub>max</sub> = %{x:." + decimals +
-          "f} µm · Q₃ = 100 %<br><i>Assumed – not measured</i><extra></extra>",
+          "f} µm<br>Q₃ = 100 %<br><i>Assumed (not measured)</i><extra></extra>",
         meta: { key: dataset.key, role: "upper" }
       });
     }
@@ -549,7 +549,7 @@
         marker: { symbol: ["square-open", "circle"], size: [series.markerSize + 2, 0], color: series.color },
         opacity: opacity * 0.8, showlegend: false, legendgroup: dataset.key, visible: series.visible,
         hovertemplate: "<b>" + G5.hv(name) +
-          "</b><br>Pan: x = 0 µm · Q₃ = 0 %<br><i>Definition – not measured</i><extra></extra>",
+          "</b><br>Pan: x = 0 µm<br>Q₃ = 0 %<br><i>Definition (not measured)</i><extra></extra>",
         meta: { key: dataset.key, role: "pan" }
       });
     }
@@ -635,8 +635,8 @@
       legendrank: legendRank(ctx, dataset.key, index),
       showlegend: opts.showlegend !== false,
       hovertemplate: "<b>" + G5.hv(name) + "</b><br>Class %{text}<br>q₃ = %{customdata[6]:." + (decimals + 3) +
-        "f} %/µm · ΔQ₃ = %{customdata[5]:." + decimals +
-        "f} %<br><i>Calculated · click for details</i>%{customdata[7]}<extra></extra>",
+        "f} %/µm<br>ΔQ₃ = %{customdata[5]:." + decimals +
+        "f} %<br><i>Calculated (click for details)</i>%{customdata[7]}<extra></extra>",
       meta: { key: dataset.key, role: "bar" }
     };
   }
@@ -663,7 +663,7 @@
       fig.anns.push({
         xref: "x domain", yref: yid + " domain", x: 0.01, y: 0.97, xanchor: "left", yanchor: "top", showarrow: false,
         text: "<b>" + G5.rich(seriesName(ctx, dataset)) + "</b>" +
-          (d50 ? "  |  D50 " + G5.fmt(d50.value, 0) + " µm" : ""),
+          (d50 ? ", D50 " + G5.fmt(d50.value, 0) + " µm" : ""),
         font: { size: style.text.labelSize - 1, color: style.text.labelColor, family: style.appearance.fontFamily },
         bgcolor: G5.hexToRgba(style.appearance.plotBg, 0.7)
       });
@@ -761,7 +761,7 @@
         legendgroup: dataset.key,
         legendrank: legendRank(ctx, dataset.key, index),
         hovertemplate: "<b>" + G5.hv(name) + "</b><br>Class %{x} µm<br>ΔQ₃ = %{y:." + decimals +
-          "f} % of the mass<br><i>Calculated · click for details</i><extra></extra>",
+          "f} % of the mass<br><i>Calculated (click for details)</i><extra></extra>",
         meta: { key: dataset.key, role: "bar" }
       });
     });
@@ -874,7 +874,7 @@
       legendgroup: dataset.key,
       legendrank: legendRank(ctx, dataset.key, index),
       hovertemplate: "<b>" + G5.hv(name) + "</b><br>%{text} = %{x:." + decimals +
-        "f} µm%{customdata[8]}<br><i>Interpolated · click for details</i><extra></extra>",
+        "f} µm%{customdata[8]}<br><i>Interpolated (click for details)</i><extra></extra>",
       meta: { key: dataset.key, role: "quant" }
     };
   }
@@ -1022,7 +1022,7 @@
       ext.unshift(main[main.length - 1]);
     }
     const hoverTemplate = "<b>" + G5.hv(name) + "</b> vs. " + G5.hv(refName) + "<br>x = %{x:." + decimals +
-      "f} µm · ΔQ₃ = %{y:+." + decimals + "f} pp" +
+      "f} µm<br>ΔQ₃ = %{y:+." + decimals + "f} pp" +
       "<br>Q₃ = %{customdata[0]:." + decimals + "f} % (batch) vs. %{customdata[1]:." + decimals +
       "f} % (reference)<br>%{customdata[3]}<br><i>%{customdata[2]}</i>%{customdata[4]}<extra></extra>";
     const opacity = seriesOpacity(ctx, dataset.key, series.opacity);
@@ -1156,7 +1156,7 @@
       visible: series.visible ? true : "legendonly",
       hovertemplate: "<b>" + G5.hv(seriesName(ctx, dataset)) + "</b><br>" + G5.esc(spec.title) +
         " = %{customdata[0]:." + Math.max(decimals, 2) + "f} " + G5.esc(spec.unit) +
-        "<br>Rating: %{customdata[1]}<br><i>Calculated · click for details</i><extra></extra>",
+        "<br>Rating: %{customdata[1]}<br><i>Calculated (click for details)</i><extra></extra>",
       meta: { key: dataset.key, role: "flow", metric: spec.key }
     };
   }
@@ -1424,8 +1424,8 @@
         type: "scatter", mode: "markers", x: markerX, y: markerY, text: markerText, customdata: markerDetails,
         marker: { symbol: "x", size: 11, color: "#c0392b", line: { width: 1, color: "#ffffff" } },
         showlegend: false, cliponaxis: false,
-        hovertemplate: "<b>%{text}</b><br>x = %{x:." + decimals + "f} µm · Q₃ = %{y:." + decimals +
-          "f} %<br><i>Read-out (interpolated) · details below the graph</i><extra></extra>",
+        hovertemplate: "<b>%{text}</b><br>x = %{x:." + decimals + "f} µm<br>Q₃ = %{y:." + decimals +
+          "f} %<br><i>Read-out (interpolated)</i><extra></extra>",
         meta: { role: "query" }
       });
     }

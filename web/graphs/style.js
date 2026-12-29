@@ -79,7 +79,7 @@
     return {
       title: "Difference to reference batch ΔQ₃(x)",
       subtitle: refDataset
-        ? "Reference: " + G5.seriesName(ctx, refDataset) + " · above 0 = finer, below 0 = coarser than the reference"
+        ? "Reference: " + G5.seriesName(ctx, refDataset) + " — above 0 = finer, below 0 = coarser"
         : "",
       x: "Sieve aperture x [µm]", y: "ΔQ₃ = Q₃(batch) − Q₃(ref.) [pp]"
     };

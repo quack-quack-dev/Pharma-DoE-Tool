@@ -943,7 +943,6 @@
         series[field] = source[field];
       });
     });
-    G5.toast("Line and marker formatting applied to all batches.");
     return true;
   }
 
@@ -1036,7 +1035,6 @@
       return false;
     }
     style.annotations.push(annotation);
-    G5.toast("Annotation added.");
     return true;
   }
 
@@ -1091,14 +1089,12 @@
   // "preset": apply one of the built-in presets
   function applyBuiltinPreset(style, ctx, presetKey) {
     G5.applyPreset(style, presetKey, ctx);
-    G5.toast("Preset “" + G5.PRESETS[presetKey].label + "” applied – all values remain editable.");
     return true;
   }
 
   // "upreset": apply a style the user saved earlier
   function applySavedStyle(style, ctx, name) {
     G5.applyFormat(style, G5.userPresets()[name], ctx);
-    G5.toast("Style “" + name + "” applied.");
     return true;
   }
 
@@ -1119,7 +1115,6 @@
       return false;
     }
     G5.savePreset(name, G5.extractFormat(style, ctx));
-    G5.toast("Style “" + name + "” saved.");
     drawer.render();
     return false;
   }
@@ -1139,7 +1134,6 @@
       return false;
     }
     G5.applyFormat(style, copied, ctx);
-    G5.toast("Formatting pasted.");
     return true;
   }
 
@@ -1357,7 +1351,7 @@
       }
       this.binds = [];
       const ctx = inst.ctx();
-      this.el.querySelector(".g5d-sub").textContent = G5.graphTitle(ctx) + " · " + G5.KIND_INFO[inst.kind].label;
+      this.el.querySelector(".g5d-sub").textContent = G5.graphTitle(ctx) + " — " + G5.KIND_INFO[inst.kind].label;
       this.el.querySelector('[data-role="adv"]').checked = !!G5.PREFS.drawerAdvanced;
       this.el.querySelector(".g5d-tabs").innerHTML = tabButtonsHtml(this);
       this.needsRefresh = false;
@@ -1670,11 +1664,10 @@
     const reader = new FileReader();
     reader.onload = function () {
       try {
-        const what = G5.importSettings(Drawer.inst, JSON.parse(String(reader.result || "")));
+        G5.importSettings(Drawer.inst, JSON.parse(String(reader.result || "")));
         Drawer.inst.styleChanged({ drawer: true });
         Drawer.inst.ensureCustomQuantiles();
         Drawer.render();
-        G5.toast("Imported " + what + ".");
       } catch (err) {
         G5.toast("Import failed: " + err.message, true);
       }

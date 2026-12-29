@@ -57,7 +57,7 @@
   }
   function isInt(v, lo, hi) { var n = num(v); return n !== null && !isNaN(n) && Math.floor(n) === n && n >= lo && n <= hi; }
   function setStatus(msg) { var el = $("status-doe"); el.textContent = msg; el.classList.toggle("hidden", !msg); }
-  function showError(msg) { if (msg) showProblems("Something is not right", "", [{ msg: msg }]); }
+  function showError(msg) { if (msg) showProblems("Could not complete request", "", [{ msg: msg }]); }
   async function postJson(url, payload) {
     var resp = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload || {}) });
     var data;
@@ -158,19 +158,32 @@
     }).join("") + "</ol>" + (first ? '<p class="field-hint">The fields are marked in red. They return to normal as soon as you change them.</p>' : "");
     modalFocus = first ? function () { goToField(first.el); } : null;
     var buttons = first ? [{ label: "Close", action: null }, { label: "Go to the field", primary: true, action: function () { goToField(first.el); } }]
-                        : [{ label: "OK", primary: true }];
+                        : [{ label: "Close", primary: true }];
     openModal(title, body, buttons, info);
   }
-  function showInfo(title, html) { modalFocus = null; openModal(title, html, [{ label: "OK", primary: true }], true); }
-  function confirmBox(title, html, yesLabel, onYes) {
-    modalFocus = null;
-    openModal(title, html, [{ label: "Cancel" }, { label: yesLabel, primary: true, action: onYes }], true);
+  function showInfo(title, html) { modalFocus = null; openModal(title, html, [{ label: "Close", primary: true }], true); }
+  function notifyUndo(msg, undoFn) {
+    if (window.G5Graphs && typeof window.G5Graphs.toast === "function") {
+      window.G5Graphs.toast(msg, false, { label: "Undo", fn: undoFn });
+      return;
+    }
+    var el = $("status-doe");
+    if (!el) return;
+    el.innerHTML = '<div class="doe-undo-bar"><span>' + esc(msg) + '</span><button type="button" class="btn btn-secondary">Undo</button></div>';
+    el.classList.remove("hidden");
+    var btn = el.querySelector("button");
+    if (btn) btn.addEventListener("click", function () { setStatus(""); undoFn(); });
   }
 
   /* ----------------------------------------------------------------------- *
    * Steps (wizard)
    * ----------------------------------------------------------------------- */
   function unlocked(n) { for (var i = 1; i < n; i++) { if (!S.done[i]) return false; } return true; }
+  function setPrimaryBtn(el, isPrimary) {
+    if (!el) return;
+    el.classList.toggle("btn-primary", !!isPrimary);
+    el.classList.toggle("btn-secondary", !isPrimary);
+  }
   function refreshSteps() {
     for (var n = 1; n <= 4; n++) {
       var card = $("doe-step-" + n), li = document.querySelector('#doe-stepper li[data-step="' + n + '"]');
@@ -184,6 +197,11 @@
       li.classList.toggle("is-done", !!S.done[n]);
       li.classList.toggle("is-active", S.active === n && !locked);
     }
+    setPrimaryBtn($("btn-doe-step1"), S.active === 1);
+    setPrimaryBtn($("btn-doe-plan"), S.active === 2 && !S.plan);
+    setPrimaryBtn($("btn-doe-step2"), S.active === 2 && !!S.plan);
+    setPrimaryBtn($("btn-doe-analyze"), S.active === 3);
+    setPrimaryBtn($("btn-doe-apply-red"), S.active === 4);
   }
   function firstOpen() { for (var i = 1; i <= 4; i++) { if (!S.done[i]) return i; } return 4; }
   function setActive(n, noScroll) {
@@ -211,7 +229,7 @@
     else problems = validateData();
     var intro = "Step " + target + " (" + STEP_NAMES[target] + ") opens after step " + k + " (" + STEP_NAMES[k] + ").";
     if (!problems.length) {
-      var btn = k === 1 ? "Next: Choose the plan" : k === 2 ? "Create plan" : "Analyze results";
+      var btn = k === 1 ? "Continue to plan" : k === 2 ? "Create plan" : "Analyze results";
       problems = [{ msg: "Step " + k + " is filled in but not confirmed yet.", where: "Step " + k + " (" + STEP_NAMES[k] + ")",
                     fix: "Click the button '" + btn + "' at the end of step " + k + ".", el: k === 1 ? $("btn-doe-step1") : k === 2 ? $("btn-doe-plan") : $("btn-doe-analyze") }];
     }
@@ -253,7 +271,7 @@
 
   function validateFactors() {
     var fs = readFactors(), P = [], seen = {};
-    if (fs.length < 2) P.push({ msg: "A DoE needs at least 2 factors (you have " + fs.length + ").", where: "Step 1 › factor table", fix: "Click '+ Add factor' and fill in the new row.", el: $("btn-doe-add-factor") });
+    if (fs.length < 2) P.push({ msg: "A DoE needs at least 2 factors (you have " + fs.length + ").", where: "Step 1 › factor table", fix: "Click 'Add factor' and fill in the new row.", el: $("btn-doe-add-factor") });
     if (fs.length > 5) P.push({ msg: "At most 5 factors are possible.", where: "Step 1 › factor table", fix: "Remove the factors you need least." });
     fs.forEach(function (f, i) {
       var L = LETTERS[i], row = "Step 1 › factor table › row " + L;
@@ -368,7 +386,10 @@
     if (P.length) { showProblems("The plan cannot be created yet", "Please correct the following:", P); return false; }
     clearMarks($("doe-step-2"));
     var btn = $("btn-doe-plan");
+    var origLabel = btn.textContent;
     btn.disabled = true;
+    btn.setAttribute("aria-busy", "true");
+    btn.textContent = "Creating plan…";
     try {
       var desc = readDesc();
       var data = await postJson("/api/doe_design", desc);
@@ -378,9 +399,19 @@
       S.plan = data;
       var dropped = buildGrid();
       S.planZip = { b64: data.zip, name: data.zip_name };
-      $("doe-plan-head").innerHTML = "<tr>" + data.table_header.map(function (h) { return "<th>" + esc(h) + "</th>"; }).join("") + "</tr>";
+      var planNumCols = data.table_header.map(function (_h, ci) {
+        var seen = false;
+        for (var ri = 0; ri < data.table_rows.length; ri++) {
+          var v = data.table_rows[ri][ci];
+          if (v == null || v === "") continue;
+          seen = true;
+          if (typeof v !== "number") return false;
+        }
+        return seen;
+      });
+      $("doe-plan-head").innerHTML = "<tr>" + data.table_header.map(function (h, ci) { return "<th" + (planNumCols[ci] ? ' class="num"' : "") + ">" + esc(h) + "</th>"; }).join("") + "</tr>";
       $("doe-plan-body").innerHTML = data.table_rows.map(function (r) {
-        return "<tr" + (r[2] === "center" ? ' class="doe-center-row"' : "") + ">" + r.map(function (c) { return "<td>" + esc(typeof c === "number" ? fmt(c, 8) : c) + "</td>"; }).join("") + "</tr>";
+        return "<tr" + (r[2] === "center" ? ' class="doe-center-row"' : "") + ">" + r.map(function (c, ci) { return "<td" + (planNumCols[ci] ? ' class="num"' : "") + ">" + esc(typeof c === "number" ? fmt(c, 8) : c) + "</td>"; }).join("") + "</tr>";
       }).join("");
       $("doe-plan-notes").innerHTML = (data.notes || []).map(function (n) { return '<div class="alert alert-info">' + esc(n) + "</div>"; }).join("");
       $("doe-plan-block").classList.remove("hidden");
@@ -395,6 +426,8 @@
       return false;
     } finally {
       btn.disabled = false;
+      btn.removeAttribute("aria-busy");
+      btn.textContent = origLabel;
     }
   }
   function step2Next() {
@@ -419,7 +452,7 @@
         resetAll(true);
         writeDesc(d);
         setActive(1);
-        setStatus("Plan configuration loaded. Check step 1, click 'Next', then 'Create plan' – the same seed gives the identical plan.");
+        setStatus("Plan configuration loaded. Check step 1, click 'Continue to plan', then 'Create plan' – the same seed gives the identical plan.");
       } catch (err) {
         showProblems("The file could not be loaded", "", [{ msg: err.message, where: "Step 2 › Advanced options › Load plan configuration", fix: "Choose a doe_plan_config.json file that was saved with this tool." }]);
       }
@@ -524,10 +557,10 @@
     $("doe-flow-cols").checked = g.flow;
     $("doe-mesh-list").value = g.mesh.join("; ");
     if (isWide()) { renderWide(); return; }
-    html += '<thead><tr><th class="doe-g-run">Run</th><th title="Which repetition of the same settings this run is">Replicate</th>' + fs.map(function (f) { return "<th>" + esc(f.name + (f.unit ? " [" + f.unit + "]" : "")) + "</th>"; }).join("");
+    html += '<thead><tr><th class="doe-g-run">Run</th><th title="Which repetition of the same settings this run is">Replicate</th>' + fs.map(function (f) { return "<th" + (f.type === "categorical" ? "" : ' class="num"') + ">" + esc(f.name + (f.unit ? " [" + f.unit + "]" : "")) + "</th>"; }).join("");
     if (sieve) {
       html += g.mesh.map(function (m) { return '<th class="doe-g-in">' + esc(sieveName(m)) + "</th>"; }).join("") +
-        '<th title="Sum of the powder on all sieves – should be close to the mass you started with">Powder total [g]</th>' +
+        '<th class="num" title="Sum of the powder on all sieves – should be close to the mass you started with">Powder total [g]</th>' +
         (g.flow ? FLOW_NAMES.map(function (n) { return '<th class="doe-g-in">' + esc(n) + "</th>"; }).join("") : "");
     } else {
       html += g.results.map(function (_n, c) { return resultHead(c, ""); }).join("");
@@ -816,8 +849,16 @@
         (free ? " " + free + " planned run(s) have no values yet." : "") + (sieve && !emptyRow ? " No row 'Empty sieve' was found, so the numbers are read as powder only." : ""));
     };
     var has = g.rows.some(function (r) { return (sieve ? r.full : r.vals).some(Boolean); });
-    if (has) confirmBox("Replace the values?", "<p>The table already contains values. Do you want to replace them with the loaded table?</p>", "Replace", apply);
-    else apply();
+    var prevSnap = has ? { grid: JSON.parse(JSON.stringify(S.grid)), source: S.source } : null;
+    apply();
+    if (prevSnap) {
+      notifyUndo("Replaced table values from " + what + ".", function () {
+        S.grid = prevSnap.grid;
+        setSource(prevSnap.source);
+        dataChanged();
+        autosave();
+      });
+    }
     return true;
   }
   function csvCell(v) { v = String(v == null ? "" : v); return /[;"\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
@@ -1050,8 +1091,10 @@
       S.terms = {}; S.ct = {}; S.predict = null; S.contour = null; S.optimize = null;
     }
     var btn = $("btn-doe-analyze");
+    var origLabel = btn.textContent;
     btn.disabled = true; S.busy = true;
-    setStatus("Analyzing ...");
+    btn.setAttribute("aria-busy", "true");
+    if (!keepModel) btn.textContent = "Analyzing…";
     try {
       var data = await postJson("/api/doe_analyze", analysisPayload());
       S.analysis = data;
@@ -1066,9 +1109,9 @@
       setStatus("");
       if (/transformation/i.test(err.message || "")) S.transform = {};
       if (/^Best setting/.test(err.message || "")) S.optimize = null;
-      showProblems("The analysis did not work", "", [explainServerError(err.message || "Analysis failed.", keepModel ? 4 : 3)]);
+      showProblems("Could not run DoE analysis", "", [explainServerError(err.message || "Analysis failed.", keepModel ? 4 : 3)]);
     } finally {
-      btn.disabled = false; S.busy = false;
+      btn.disabled = false; btn.removeAttribute("aria-busy"); btn.textContent = origLabel; S.busy = false;
     }
   }
 
@@ -1227,7 +1270,7 @@
       if (ref === null) return "–";
       var good = fin(tool) && Math.abs(tool - ref) <= Math.max(1.01 * Math.pow(10, -dig), 0.0015 * Math.abs(ref));
       if (!good) ok = false;
-      return (fin(tool) ? tool.toFixed(dig) : "—") + ' <span class="field-hint">/ ' + ref.toFixed(dig) + "</span> " + (good ? '<b class="doe-dg-good">✓</b>' : '<b class="doe-dg-warn">✗</b>');
+      return (fin(tool) ? tool.toFixed(dig) : "—") + ' <span class="field-hint">/ ' + ref.toFixed(dig) + "</span>" + (good ? "" : ' <span class="badge badge-danger">Differs</span>');
     };
     var dig = function (v) { return Math.abs(v) < 10 && x.center ? 4 : 2; };
     var rows = x.ref.map(function (r) {
@@ -1235,7 +1278,7 @@
       return [r[0] === "CtPt" ? "Curvature" : r[0], cmp(c.effect, r[1], 2), cmp(a.ss, r[2], dig(r[2])), cmp(a.F, r[3], 2), cmp(a.p, r[4], 4)];
     });
     rows.push(["Error", "–", cmp(res.fit.anova.error.ss, x.sse, dig(x.sse)), "–", "–"], ["Total", "–", cmp(res.fit.anova.total.ss, x.sst, dig(x.sst)), "–", "–"]);
-    var t = table(["Term", "Effect", "SS", "F", "p"], rows, "doe-dg");
+    var t = table(["Term", "Effect", "SS", "F", "p"], rows, "doe-dg", [1, 2, 3, 4]);
     return head + '<div class="alert ' + (ok ? "alert-info" : "alert-error") + '">' + (ok ? "All values agree with the textbook (apart from rounding)." : "Some values differ from the textbook.") + "</div>" +
       '<p class="field-hint">Each cell: tool / textbook.</p>' + t + "</div>";
   }
@@ -1253,7 +1296,7 @@
     var h = '<div class="card" id="doe-opt-card"><h3>Best setting: which levels should I choose?</h3><div class="toolbar"><label class="doe-g-sort">Goal <select id="doe-opt-goal">' +
       [["max", "largest"], ["min", "smallest"], ["target", "exactly this"]].map(function (g) { return '<option value="' + g[0] + '"' + (w.goal === g[0] ? " selected" : "") + ">" + g[1] + " " + esc(raw) + "</option>"; }).join("") +
       '</select></label><input type="text" inputmode="decimal" id="doe-opt-target" class="' + (w.goal === "target" ? "" : "hidden") + '" value="' + esc(w.target) + '" placeholder="target value" aria-label="Target value" style="width:130px">' +
-      '<button type="button" class="btn btn-primary" id="btn-doe-optimum">Find best setting</button></div>';
+      '<button type="button" class="btn btn-secondary" id="btn-doe-optimum">Find best setting</button></div>';
     if (o) {
       var p = o.original || o.prediction;
       h += table(["Factor", "Recommended level", ""], o.settings.map(function (s) {
@@ -1288,7 +1331,7 @@
         return '<input type="text" inputmode="decimal" data-ov="' + side + '" data-key="' + esc(r.key) + '" value="' + esc(l[side] || "") + '" placeholder="no limit" aria-label="' + esc(label + " " + r.lhs_original) + '" style="width:110px">';
       };
       return ["<b>" + esc(r.lhs_original) + "</b>", rangeText(r.measured_range), box("min", "Minimum"), box("max", "Maximum")];
-    }), "doe-dg") + '<div class="toolbar" style="margin-top:12px">' + pick("doe-ov-x", "x-axis", x) + pick("doe-ov-y", "y-axis", y) +
+    }), "doe-dg", [1]) + '<div class="toolbar" style="margin-top:12px">' + pick("doe-ov-x", "x-axis", x) + pick("doe-ov-y", "y-axis", y) +
       facs.map(function (f, i) {
         var v = hold[i] != null && hold[i] !== "" ? hold[i] : f.type === "numeric" ? String(+f.center.toPrecision(10)) : f.levels[0];
         return '<label class="doe-g-sort' + (f.index === x || f.index === y ? " hidden" : "") + '" data-ovhold="' + i + '">' + esc(f.name + (f.unit ? " [" + f.unit + "]" : "")) + " fixed at " + (f.type === "numeric"
@@ -1296,20 +1339,20 @@
           : '<select data-ovh="' + i + '">' + f.levels.map(function (l) { return "<option" + (l === v ? " selected" : "") + ">" + esc(l) + "</option>"; }).join("") + "</select>") + "</label>";
       }).join("") + "</div>" +
       '<label class="checkbox-label" style="display:block;margin:10px 0"><input type="checkbox" id="doe-ov-safe"' + (w.safe ? " checked" : "") + '> With safety margin: also a single new run should meet the limits, not only the average</label>' +
-      '<div class="action-bar" style="margin:0 0 14px"><button type="button" class="btn btn-primary" id="btn-doe-overlay">Show overlay plot</button></div>';
+      '<div class="action-bar" style="margin:0 0 14px"><button type="button" class="btn btn-secondary" id="btn-doe-overlay">Show overlay plot</button></div>';
     if (d && d.error) h += '<div class="alert alert-error">' + esc(d.error) + "</div>";
     if (d && !d.error) {
       var pct = d.share <= 0 ? "0" : d.share >= 1 ? "100" : d.share < 0.01 ? "less than 1" : d.share > 0.99 ? "more than 99" : String(Math.round(d.share * 100));
       h += '<div class="alert ' + (d.share > 0 ? "alert-info" : "alert-error") + '">' + (d.share > 0 ? "<b>" + pct + " % of this map fulfils all limits.</b>" : "<b>No setting in this map fulfils all limits.</b> " +
         (d.possible ? "It is possible with other fixed values: see the setting below." : "It is not possible anywhere in the studied range: relax a limit" + (d.safe ? ", switch off the safety margin" : "") + " or study other levels.")) +
         (d.held.length ? " Fixed: " + esc(d.held.join(", ")) + "." : "") + "</div>" +
-        '<div class="doe-plot" data-plot="overlay"></div><div class="chart-actions"><button type="button" class="btn btn-secondary btn-doe-png" data-png="overlay">&#11015; PNG (report)</button>' +
-        (plotly() ? ' <button type="button" class="btn btn-secondary btn-doe-svg" data-svg="overlay">&#11015; SVG</button>' : "") + "</div>";
-      h += "<h4>" + (d.possible ? "Setting with the largest distance to the limits" : "Setting that comes closest to the limits") + " (whole studied range)</h4><p>" + d.best.settings.map(function (s) {
-        return esc(s.name) + ": " + (s.free ? "free to choose" : "<b>" + esc(typeof s.value === "number" ? fmt(s.value, 4) : s.value) + (s.unit ? " " + esc(s.unit) : "") + "</b>");
-      }).join(" &nbsp;·&nbsp; ") + "</p>" + table(["Result", "Limit", "Expected average", "A single new run"], d.best.predictions.map(function (p) {
+        '<div class="doe-plot" data-plot="overlay"></div><div class="chart-actions"><button type="button" class="btn btn-secondary btn-doe-png" data-png="overlay">PNG (report)</button>' +
+        (plotly() ? ' <button type="button" class="btn btn-secondary btn-doe-svg" data-svg="overlay">SVG</button>' : "") + "</div>";
+      h += "<h4>" + (d.possible ? "Setting with the largest distance to the limits" : "Setting that comes closest to the limits") + ' (whole studied range)</h4><div class="doe-setting-list">' + d.best.settings.map(function (s) {
+        return "<span>" + esc(s.name) + ": " + (s.free ? "free to choose" : "<b>" + esc(typeof s.value === "number" ? fmt(s.value, 4) : s.value) + (s.unit ? " " + esc(s.unit) : "") + "</b>") + "</span>";
+      }).join("") + "</div>" + table(["Result", "Limit", "Expected average", "A single new run"], d.best.predictions.map(function (p) {
         return [esc(p.label), esc(p.limits.join(" and ") || "–"), "<b>" + fmt(p.fit, 4) + "</b>", rangeText(p.pi) || "–"];
-      }), "doe-dg");
+      }), "doe-dg", [2, 3]);
       d.notes.forEach(function (n) { h += '<div class="alert alert-error">' + esc(n) + "</div>"; });
       h += '<p class="field-hint">' + (d.safe ? "With safety margin: the whole range expected for a single new run lies inside the limits." : "Without safety margin the green area refers to the average. Directly on a boundary line about half of the single runs would miss that limit, so stay away from the lines or tick the safety margin.") +
         " The area is calculated from the models: confirm the chosen setting with a new experiment.</p>";
@@ -1343,7 +1386,7 @@
     analyze(true);
   }
   function overlayPlot(el, d) {
-    var L = baseLayout("Overlay plot – all limits together<br><span style='font-size:11px;color:#53645f'>Green = all limits fulfilled, grey = at least one is not" + (d.held.length ? " · fixed: " + esc(d.held.join(", ")) : "") + (d.safe ? " · with safety margin" : "") + "</span>");
+    var L = baseLayout("Overlay plot – all limits together<br><span style='font-size:11px;color:#53645f'>Green: all limits fulfilled; grey: at least one missed" + (d.held.length ? " (fixed: " + esc(d.held.join(", ")) + ")" : "") + (d.safe ? ", with safety margin" : "") + "</span>");
     var colors = ["#2a78d6", "#eb6834", "#6250d6", "#008300", "#e34948", "#eda100", "#e87ba4", "#52514e"], dash = ["solid", "dash", "dashdot", "dot"];
     var GREEN = "#9fd8a8", GREY = "#d5d9d7", span = function (a) { return [a[0], a[a.length - 1]]; };
     L.margin.t = 80; L.margin.b = 120; L.height = 500; L.plot_bgcolor = d.share >= 1 ? GREEN : GREY;
@@ -1380,9 +1423,15 @@
     return out.join(" × ");
   }
 
-  function table(head, rows, cls) {
-    return '<div class="table-scroll"><table class="data-table ' + (cls || "") + '"><thead><tr>' + head.map(function (h) { return "<th>" + h + "</th>"; }).join("") +
-      "</tr></thead><tbody>" + rows.map(function (r) { return "<tr>" + r.map(function (c) { return "<td>" + c + "</td>"; }).join("") + "</tr>"; }).join("") + "</tbody></table></div>";
+  function table(head, rows, cls, numCols) {
+    var nums = {};
+    (numCols || []).forEach(function (i) { nums[i] = true; });
+    return '<div class="table-scroll"><table class="data-table ' + (cls || "") + '"><thead><tr>' +
+      head.map(function (h, i) { return "<th" + (nums[i] ? ' class="num"' : "") + ">" + h + "</th>"; }).join("") +
+      "</tr></thead><tbody>" +
+      rows.map(function (r) {
+        return "<tr>" + r.map(function (c, i) { return "<td" + (nums[i] ? ' class="num"' : "") + ">" + c + "</td>"; }).join("") + "</tr>";
+      }).join("") + "</tbody></table></div>";
   }
 
   function renderResults() {
@@ -1405,8 +1454,8 @@
       (it.headline ? '<p class="g5w-headline">Most important finding: ' + esc(it.headline) + "</p>" : "") +
       "<ul>" + it.points.filter(function (p) { return p.text !== it.headline; }).map(function (p) { return '<li class="lv-' + esc(p.level) + '">' + esc(p.text) + "</li>"; }).join("") + "</ul>" +
       '<div class="action-bar">' +
-      (red.available && red.removed.length ? '<button type="button" class="btn btn-primary" id="btn-doe-apply-red">Simplify model (recommended)</button>' : "") +
-      '<button type="button" class="btn btn-download" id="btn-doe-zip">&#11015; Download results (ZIP)</button></div>' +
+      (red.available && red.removed.length ? '<button type="button" class="btn ' + (S.active === 4 ? "btn-primary" : "btn-secondary") + '" id="btn-doe-apply-red">Simplify model (recommended)</button>' : "") +
+      '<button type="button" class="btn btn-download" id="btn-doe-zip">Download results (ZIP)</button></div>' +
       '<p class="field-hint">"Significant" means: the effect is larger than what the normal scatter of the measurements would produce by chance (p &lt; ' + alpha + '). Simplifying removes terms without a real effect, which makes the remaining conclusions more reliable.</p></div>';
 
     html += exampleHtml(res);
@@ -1418,13 +1467,13 @@
     // Plots
     var facs = A.factors, P = res.plots, numIdx = facs.filter(function (f) { return f.type === "numeric"; }).map(function (f) { return f.index; });
     html += '<div class="doe-plots">';
-    var cards = [["pareto", "Which terms matter most? (Pareto chart of effects)", "Bars that cross the red line are significant."],
-                 ["main_effects", "Main effects", "A steep line = strong effect of this factor; a flat line = little effect."],
-                 ["interactions", "Interactions", "Parallel lines = no interaction; crossing or diverging lines = the factors influence each other."],
-                 ["contour", "Contour plot (predicted response)", "Shows the predicted result for every combination of two factors."],
-                 ["residuals", "Residuals vs. fitted values", "Points should scatter randomly around zero without a pattern."],
-                 ["normal_plot", "Normal probability plot of the residuals", "Checks the normal distribution: the points should lie roughly on the dashed line."],
-                 ["residuals_run_order", "Residuals vs. run order", "Checks whether something changed during the experiment. Only meaningful if the runs were carried out in this order (not for textbook data)."]];
+    var cards = [["pareto", "Which terms matter most? (Pareto chart of effects)", ""],
+                 ["main_effects", "Main effects", ""],
+                 ["interactions", "Interactions", ""],
+                 ["contour", "Contour plot (predicted response)", ""],
+                 ["residuals", "Residuals vs. fitted values", ""],
+                 ["normal_plot", "Normal probability plot of the residuals", ""],
+                 ["residuals_run_order", "Residuals vs. run order", "Only meaningful when runs were carried out in this order (not for textbook data)."]];
     var dg = res.diagnostics || { points: [] };
     cards.forEach(function (c) {
       if (c[0] === "interactions" && !(P.interaction && P.interaction.panels.length)) return;
@@ -1432,15 +1481,15 @@
       if ((c[0] === "normal_plot" || c[0] === "residuals_run_order") && !dg.points.length) return;
       if (c[0] === "residuals_run_order" && !dg.run_order_known) return;
       if (c[0] === "residuals") html += diagnosticsHtml(res.diagnostics);
-      html += '<div class="card chart-card"><h3>' + c[1] + '</h3><p class="field-hint" style="margin-top:0">' + c[2] + "</p>";
+      html += '<div class="card chart-card"><h3>' + c[1] + "</h3>" + (c[2] ? '<p class="field-hint" style="margin-top:0">' + c[2] + "</p>" : "");
       if (c[0] === "contour") {
         var sel = function (id, v) { return '<select id="' + id + '">' + numIdx.map(function (i) { return '<option value="' + i + '"' + (i === v ? " selected" : "") + ">" + esc(facs[i].name) + "</option>"; }).join("") + "</select>"; };
         html += '<div class="toolbar" style="margin-bottom:8px"><label class="g5g-inl">x-axis ' + sel("doe-cx", P.contour.x_index) + '</label><label class="g5g-inl">y-axis ' + sel("doe-cy", P.contour.y_index) + "</label>" +
           '<span class="field-hint">Other factors held at the prediction settings.</span></div>';
       }
       html += '<div class="doe-plot" data-plot="' + c[0] + '"></div>' +
-        '<div class="chart-actions"><button type="button" class="btn btn-secondary btn-doe-png" data-png="' + c[0] + '">&#11015; PNG (report)</button>' +
-        (plotly() ? ' <button type="button" class="btn btn-secondary btn-doe-svg" data-svg="' + c[0] + '">&#11015; SVG</button>' : "") + "</div></div>";
+        '<div class="chart-actions"><button type="button" class="btn btn-secondary btn-doe-png" data-png="' + c[0] + '">PNG (report)</button>' +
+        (plotly() ? ' <button type="button" class="btn btn-secondary btn-doe-svg" data-svg="' + c[0] + '">SVG</button>' : "") + "</div></div>";
     });
     html += "</div>" + transformHtml(res) + optimumHtml(res) + overlayHtml();
 
@@ -1452,7 +1501,7 @@
         : '<select data-pred="' + i + '">' + f.levels.map(function (l) { return "<option" + (l === pv[i] ? " selected" : "") + ">" + esc(l) + "</option>"; }).join("") + "</select>";
       return '<div class="form-field"><label>' + esc(f.letter + ": " + f.name + (f.unit ? " [" + f.unit + "]" : "")) + "</label>" + ctl +
         (f.type === "numeric" ? '<span class="field-hint">studied: ' + esc(fmt(f.low, 6)) + " – " + esc(fmt(f.high, 6)) + "</span>" : "") + "</div>";
-    }).join("") + '</div><div class="action-bar" style="margin-top:0"><button type="button" class="btn btn-primary" id="btn-doe-predict">Predict</button>';
+    }).join("") + '</div><div class="action-bar" style="margin-top:0"><button type="button" class="btn btn-secondary" id="btn-doe-predict">Predict</button>';
     if (res.prediction) {
       var pr = res.prediction;
       html += '<span class="doe-pred"><b>' + esc(pr.original ? res.lhs_original : res.lhs) + " = " + fmt((pr.original || pr).fit, 6) + "</b>" +
@@ -1480,7 +1529,7 @@
     } else if (red.note) {
       html += '<p class="field-hint">' + esc(red.note) + "</p>";
     }
-    html += '<div class="action-bar"><button type="button" class="btn btn-primary" id="btn-doe-refit">Update model</button>' +
+    html += '<div class="action-bar"><button type="button" class="btn btn-secondary" id="btn-doe-refit">Update model</button>' +
       '<button type="button" class="btn btn-accent-outline" id="btn-doe-reset-model">Back to start model</button></div></div>';
 
     var crit = fit.pvalues_available;
@@ -1489,7 +1538,7 @@
       fit.coefficients.map(function (c) {
         var sig = crit && fin(c.p) && c.p < alpha && c.term !== "Intercept";
         return [esc(c.term), esc(c.name), fmt(c.effect, 5), fmt(c.coef, 6), fmt(c.se_coef, 4), fmt(c.t, 4), (sig ? "<b>" : "") + fmtP(c.p) + (sig ? "</b>" : "")];
-      })) + '<p class="field-hint">Effect = change of the response when the term goes from −1 to +1 = 2 × coefficient (two-level terms). Coded: x<sub>coded</sub> = (x − (low + high)/2) / ((high − low)/2). Bold p &lt; α.</p></div>';
+      }), "", [2, 3, 4, 5, 6]) + '<p class="field-hint">Effect = change of the response when the term goes from −1 to +1 = 2 × coefficient (two-level terms). Coded: x<sub>coded</sub> = (x − (low + high)/2) / ((high − low)/2). Bold p &lt; α.</p></div>';
 
     var an = fit.anova, rows = [];
     var row = function (r, indent, name) { return [(indent ? "&nbsp;&nbsp;&nbsp;" : "") + esc(r.source), esc(name || ""), fmt(r.ss, 6), String(r.df), fmt(r.ms, 6), fmt(r.F, 5), fmtP(r.p)]; };
@@ -1499,10 +1548,10 @@
     if (an.lack_of_fit) rows.push(row(an.lack_of_fit, true));
     if (an.pure_error) rows.push(row(an.pure_error, true));
     rows.push(row(an.total));
-    html += '<div class="card"><h3>ANOVA (adjusted sums of squares)</h3>' + table(["Source", "Factor(s)", "SS", "df", "MS", "F", "p"], rows) +
+    html += '<div class="card"><h3>ANOVA (adjusted sums of squares)</h3>' + table(["Source", "Factor(s)", "SS", "df", "MS", "F", "p"], rows, "", [2, 3, 4, 5, 6]) +
       (fit.curvature ? '<p class="doe-suggest">Curvature test (center points vs. factorial points): ȳ<sub>factorial</sub> = ' + fmt(fit.curvature.mean_factorial, 6) + ", ȳ<sub>center</sub> = " + fmt(fit.curvature.mean_center, 6) +
         ", SS = " + fmt(fit.curvature.ss, 5) + ", F = " + fmt(fit.curvature.F, 4) + " (vs. " + esc(fit.curvature.tested_against) + ", df = " + fit.curvature.df_test + "), p = " + fmtP(fit.curvature.p) +
-        (fit.curvature.significant ? " → <b>curvature significant – extend the plan to 3 levels.</b>" : (fin(fit.curvature.p) ? " → no significant curvature." : "")) + "</p>" : "") +
+        (fit.curvature.significant ? ": <b>curvature significant – extend the plan to 3 levels.</b>" : (fin(fit.curvature.p) ? ": no significant curvature." : "")) + "</p>" : "") +
       (fit.lenth ? '<p class="field-hint">No error df: Lenth PSE = ' + fmt(fit.lenth.pse, 4) + (fin(fit.lenth.me) ? ", margin of error ME = " + fmt(fit.lenth.me, 4) + ", SME = " + fmt(fit.lenth.sme, 4) : "") + " (orientation only).</p>" : "") + "</div>";
 
     html += '<div class="card"><h3>Model equation</h3><p><b>Coded units:</b></p><pre class="meta-pre">' + esc(res.equations.coded) + "\n" + esc(res.equations.coded_legend) +
@@ -1510,13 +1559,15 @@
       '</pre><p class="field-hint">Real-unit coefficients depend on the units and the centre of the coding: use the coded coefficients to compare the importance of factors.</p></div>';
 
     var keyCols = Object.keys(A.assignment.reduce(function (o, a) { Object.keys(a.responses).forEach(function (k) { o[k] = 1; }); return o; }, {}));
+    var runNumCols = [1, 2];
+    for (var rk = 0; rk < keyCols.length + 2; rk++) runNumCols.push(4 + rk);
     html += '<div class="card"><h3>Runs used in the analysis</h3>' + table(
       ["File / row", "Run order", "Std order", "Point type"].concat(keyCols.map(esc)).concat(["Fitted (" + esc(res.key) + ")", "Residual"]),
       A.assignment.map(function (a, i) {
         var rr = res.runs[i] || {};
         return [esc(a.file), a.run_order == null ? "–" : a.run_order, a.std_order == null ? "–" : a.std_order, esc(a.point_type || "–")]
           .concat(keyCols.map(function (k) { return fmt(a.responses[k], 6); })).concat([fmt(rr.fitted, 6), fmt(rr.residual, 4)]);
-      })) + "</div>";
+      }), "", runNumCols) + "</div>";
     html += '<div class="card"><h3>Metadata</h3><pre class="meta-pre">' + esc((A.meta_lines || []).join("\n")) + "</pre></div>";
     html += "</details>";
 
@@ -1583,8 +1634,8 @@
     var n = d.values.length, rev = function (a) { return (a || []).slice().reverse(); };
     var vals = rev(d.values), names = rev(d.names || d.labels), eff = rev(d.effects), sig = rev(d.sig), pv = rev(d.pvals), terms = rev(d.terms);
     var vmax = Math.max.apply(null, vals.concat(fin(d.line) ? [d.line] : [0])) || 1;
-    var L = baseLayout("Which terms matter most? – " + lhs + "<br><span style='font-size:11px;color:#53645f'>Longer bar = stronger effect · ▲ raises, ▼ lowers the response when the term goes from low to high" +
-      (d.note ? " · " + esc(d.note) : "") + "</span>", Math.max(300, 40 * n + 170));
+    var L = baseLayout("Which terms matter most? – " + lhs + "<br><span style='font-size:11px;color:#53645f'>Longer bar = stronger effect; ▲ raises, ▼ lowers response from low to high" +
+      (d.note ? " (" + esc(d.note) + ")" : "") + "</span>", Math.max(300, 40 * n + 170));
     L.xaxis = axis(d.xlabel, { range: [0, vmax * 1.08] });
     L.yaxis = axis("", { automargin: true, showline: false, tickfont: { size: 13 }, categoryorder: "array", categoryarray: names });
     L.margin.l = 20; L.margin.t = 90;
@@ -1631,7 +1682,7 @@
   }
 
   function mainEffects(el, d) {
-    var n = d.panels.length, L = baseLayout("Main effects – " + d.ylabel + "<br><span style='font-size:11px;color:#53645f'>Steep line = strong effect · flat line = little effect · green = significant</span>", 420), traces = [];
+    var n = d.panels.length, L = baseLayout("Main effects – " + d.ylabel + "<br><span style='font-size:11px;color:#53645f'>Steep line = strong effect; flat line = little effect; green = significant</span>", 420), traces = [];
     gridAxes(L, n, n, "Mean " + d.ylabel, true);
     L.margin.t = 135; L.height = 450;
     L.shapes = []; L.annotations = []; L.showlegend = d.center_mean != null;
@@ -1662,7 +1713,7 @@
 
   function interactions(el, d) {
     var n = d.panels.length, cols = Math.min(3, n), rows = Math.ceil(n / cols);
-    var L = baseLayout("Interactions – " + d.ylabel + "<br><span style='font-size:11px;color:#53645f'>Parallel lines = no interaction · crossing or diverging lines = the factors influence each other</span>", 380 * rows + 140), traces = [];
+    var L = baseLayout("Interactions – " + d.ylabel + "<br><span style='font-size:11px;color:#53645f'>Parallel lines = no interaction; crossing or diverging lines = factors influence each other</span>", 380 * rows + 140), traces = [];
     gridAxes(L, n, cols, "Mean " + d.ylabel, false);
     L.margin.t = 150; L.margin.r = 40;
     L.showlegend = false; L.annotations = [];
@@ -1689,7 +1740,7 @@
   }
 
   function residuals(el, d) {
-    var L = baseLayout("Residuals versus fitted values<br><span style='font-size:11px;color:#53645f'>Points should scatter randomly around 0 · orange points (outside ±2 S) are worth checking</span>", 420);
+    var L = baseLayout("Residuals versus fitted values<br><span style='font-size:11px;color:#53645f'>Points should scatter randomly around 0; orange points (outside ±2 S) warrant checking</span>", 420);
     L.margin.t = 80;
     L.xaxis = axis(d.xlabel); L.yaxis = axis("Residual (observed − fitted)");
     L.shapes = [{ type: "line", xref: "paper", yref: "y", x0: 0, x1: 1, y0: 0, y1: 0, line: { color: LIMIT_COLOR, width: 1.2, dash: "dash" } }];
@@ -1729,7 +1780,7 @@
   }
   function diagnosticsHtml(d) {
     if (!d) return "";
-    var sign = { good: "&#10003; OK", warn: "! please check", na: "– not possible" };
+    var sign = { good: "OK", warn: "Check", na: "Not possible" };
     return '<div class="card"><h3>Are the assumptions fulfilled? (diagnostic checking)</h3><div class="alert ' + (d.status === "warn" ? "alert-error" : "alert-info") + '">' + esc(d.summary) + "</div>" +
       (d.checks.length ? table(["Check", "Result", "Meaning"], d.checks.map(function (c) { return [esc(c.name), '<b class="doe-dg-' + c.status + '">' + sign[c.status] + "</b>", esc(c.text)]; }), "doe-dg") : "") +
       (d.excluded ? '<p class="field-hint">' + d.excluded + " run(s) are not used here: the model reproduces them exactly, so their residual is always 0.</p>" : "") +
@@ -1737,7 +1788,7 @@
   }
 
   function contour(el, d) {
-    var L = baseLayout("Contour plot – " + d.zlabel + "<br><span style='font-size:11px;color:#53645f'>Colour = predicted result (yellow = high, purple = low)" + (d.held.length ? " · held: " + esc(d.held.join(", ")) : "") + "</span>", 500);
+    var L = baseLayout("Contour plot – " + d.zlabel + "<br><span style='font-size:11px;color:#53645f'>Colour shows predicted result (yellow = high, purple = low)" + (d.held.length ? "; held: " + esc(d.held.join(", ")) : "") + "</span>", 500);
     L.margin.t = 80;
     L.xaxis = axis(d.xname); L.yaxis = axis(d.yname);
     drawPlot(el, [
@@ -1958,13 +2009,22 @@
     $("doe-grid-values").addEventListener("click", function (e) {
       var c = e.target.getAttribute("data-delcol");
       if (c === null) return;
-      var del = function () {
-        S.grid.results.splice(+c, 1);
-        S.grid.rows.forEach(function (r) { r.vals.splice(+c, 1); });
-        renderGrid(); dataChanged();
-      };
-      if (S.grid.rows.some(function (r) { return r.vals[+c]; })) confirmBox("Remove this column?", "<p>All values of the column '" + esc(S.grid.results[+c]) + "' are removed.</p>", "Remove", del);
-      else del();
+      var idx = +c;
+      var colName = S.grid.results[idx];
+      var savedVals = S.grid.rows.map(function (r) { return r.vals[idx]; });
+      var hadData = savedVals.some(function (v) { return String(v || "").trim(); });
+      S.grid.results.splice(idx, 1);
+      S.grid.rows.forEach(function (r) { r.vals.splice(idx, 1); });
+      renderGrid(); dataChanged(); autosave();
+      if (hadData) {
+        notifyUndo("Removed column '" + colName + "'.", function () {
+          if (!S.grid) return;
+          var pos = Math.min(idx, S.grid.results.length);
+          S.grid.results.splice(pos, 0, colName);
+          S.grid.rows.forEach(function (r, ri) { r.vals.splice(pos, 0, savedVals[ri] != null ? savedVals[ri] : ""); });
+          renderGrid(); dataChanged(); autosave();
+        });
+      }
     });
     $("btn-doe-add-result").addEventListener("click", function () {
       if (!S.grid) return;
@@ -2029,7 +2089,29 @@
       if (S.analysis && plotly()) drawPlots(S.analysis.results.filter(function (r) { return r.key === S.current; })[0]);
     }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
     $("btn-doe-reset").addEventListener("click", function () {
-      confirmBox("Start over?", "<p>All factors, the plan, uploaded files and results in this tab are removed.</p>", "Start over", function () { resetAll(false); forgetAutosave(); hideRestore(); setActive(1); });
+      var snap = projectData();
+      var hadAnalysis = !!S.analysis;
+      var prevMeta = hadAnalysis ? {
+        terms: JSON.parse(JSON.stringify(S.terms)),
+        ct: JSON.parse(JSON.stringify(S.ct)),
+        current: S.current,
+        predict: S.predict ? S.predict.slice() : null,
+        contour: S.contour ? Object.assign({}, S.contour) : null,
+        optimize: S.optimize ? Object.assign({}, S.optimize) : null
+      } : null;
+      var hadWork = snap.has_plan || (snap.desc && snap.desc.factors && snap.desc.factors.some(function (f) { return f.name || f.low || f.high; })) || (snap.files && snap.files.length);
+      resetAll(false); forgetAutosave(); hideRestore(); setActive(1);
+      if (hadWork) {
+        notifyUndo("DoE tab cleared.", function () {
+          openProject(snap).then(function () {
+            if (prevMeta) {
+              S.terms = prevMeta.terms; S.ct = prevMeta.ct; S.current = prevMeta.current;
+              S.predict = prevMeta.predict; S.contour = prevMeta.contour; S.optimize = prevMeta.optimize;
+              return analyze(true).then(function () { setActive(4); });
+            }
+          }).then(function () { autosave(); }).catch(projectError);
+        });
+      }
     });
     refreshSteps();
   }

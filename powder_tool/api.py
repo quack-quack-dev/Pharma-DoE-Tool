@@ -99,8 +99,8 @@ from .sieve import (
 
 # The two plots of one sieve analysis: (short name, plot function, title, place of the info box)
 SIEVE_PLOTS = (
-    ("Q3", plot_q3_cumulative, "Cumulative undersize Q3", "lower right"),
-    ("q3", plot_q3_density, "Density distribution q3", "mid right"),
+    ("Q3", plot_q3_cumulative, "Cumulative undersize Q₃", "lower right"),
+    ("q3", plot_q3_density, "Density distribution q₃", "mid right"),
 )
 
 
@@ -884,16 +884,16 @@ def combined_charts(batches: list[dict], metadata: list[str], zip_files: dict[st
     Returns one dict per plot for the page.
     """
     # (title, file name, figure, variant of the distribution plot)
-    plots = [("Cumulative undersize Q3 - all batches", "compare_Q3.png", combined_q3(batches), None)]
+    plots = [("Cumulative undersize Q₃ – all batches", "compare_Q3.png", combined_q3(batches), None)]
     if same_size_classes(batches):
         plots.append((
-            "Mass share per size class - all batches",
+            "Mass share per size class – all batches",
             "compare_distribution_grouped.png",
             combined_density(batches, "grouped"),
             "grouped",
         ))
     plots.append((
-        "Density distribution q3 - one panel per batch",
+        "Density distribution q₃ – one panel per batch",
         "compare_distribution_panels.png",
         combined_density(batches, "panels"),
         "panels",
@@ -928,7 +928,7 @@ def individual_charts(batches: list[dict], zip_files: dict[str, bytes]) -> list[
             kind = "q3" if short_name == "Q3" else "q3d"
             file_name = f"{number:02d}_{safe_filename(name)}_{short_name}.png"
             fig = single_with_box(plot_function, batch, location)
-            chart, png = chart_payload(f"{name} - {title}", file_name, fig, lines, name)
+            chart, png = chart_payload(f"{name} – {title}", file_name, fig, lines, name)
             chart["idx"] = len(charts)
             chart["graph"] = {
                 "id": f"cmp.ind.{name}.{kind}",
@@ -948,14 +948,14 @@ def detail_card(batch: dict, individual: list[dict]) -> dict:
     if balance is not None:
         warning = balance_warning(balance)
         extra.append(
-            f"Initial {balance['initial']:.2f} g | lost {balance['lost']:.2f} g | "
-            f"recovery {balance['recovery_pct']:.1f} %" + (f" [{warning}]" if warning else "")
+            f"Initial {balance['initial']:.2f} g, lost {balance['lost']:.2f} g, "
+            f"recovery {balance['recovery_pct']:.1f} %" + (f" ({warning})" if warning else "")
         )
     if "carr" in flow:
-        extra.append(
-            f"Carr {flow['carr']:.1f} % ({flow['carr_rating']}) | "
-            f"Hausner {flow['hausner']:.3f} ({flow['hausner_rating']})"
-        )
+        extra.extend([
+            f"Carr {flow['carr']:.1f} % ({flow['carr_rating']})",
+            f"Hausner {flow['hausner']:.3f} ({flow['hausner_rating']})",
+        ])
     if "aor" in flow:
         extra.append(f"Angle of repose {flow['aor']:.1f}° ({flow['aor_rating']})")
     if batch["details"]:
@@ -968,11 +968,11 @@ def detail_card(batch: dict, individual: list[dict]) -> dict:
         "extra": extra,
         "kpis": [
             ["D10 [µm]", format_number(metrics["D10_um"], 1), False],
-            ["D50 (Median) [µm]", format_number(metrics["D50_um"], 1), True],
+            ["D50 (median) [µm]", format_number(metrics["D50_um"], 1), True],
             ["D90 [µm]", format_number(metrics["D90_um"], 1), False],
             ["Span (D90 − D10) [µm]", format_number(metrics["span_um"], 1), False],
-            ["Relative Span [−]", format_number(metrics["relative_span"], 3), False],
-            ["Total Retained Mass [g]", format_number(metrics["total_mass_g"], 2), False],
+            ["Relative span [−]", format_number(metrics["relative_span"], 3), False],
+            ["Total retained mass [g]", format_number(metrics["total_mass_g"], 2), False],
         ],
         "note": metrics["interpolation_note"],
         "table_header": table_header,
