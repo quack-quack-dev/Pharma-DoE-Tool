@@ -3150,13 +3150,18 @@
   // Tells the Python server to stop and shows the "you can close this tab" overlay.
   async function quitServer() {
     const quitButton = $("btn-quit");
-    quitButton.disabled = true;
+    if (quitButton) {
+      quitButton.disabled = true;
+    }
     try {
       await fetch("/api/quit", { method: "POST" });
     } catch (_err) {
       // Server may close the socket immediately while shutting down.
     }
-    $("quit-overlay").classList.remove("hidden");
+    const overlay = $("quit-overlay");
+    if (overlay) {
+      overlay.classList.remove("hidden");
+    }
   }
 
   // Hides local-only controls when the tool is served in hosted web mode.
@@ -3169,7 +3174,7 @@
       }
       const quitButton = $("btn-quit");
       if (quitButton) {
-        quitButton.classList.add("hidden");
+        quitButton.remove();
       }
       const footerLine = document.querySelector(".app-footer p");
       if (footerLine && footerLine.textContent) {
@@ -3244,8 +3249,11 @@
       // Tab 3: Flowability Calculations (merged Carr & Hausner, angle of repose, orifice)
       initFlowabilityTab();
 
-      // Quit button
-      $("btn-quit").addEventListener("click", quitServer);
+      // Quit button (only rendered in offline local mode)
+      const quitButton = $("btn-quit");
+      if (quitButton) {
+        quitButton.addEventListener("click", quitServer);
+      }
     } catch (_err) {
       dismissLoadingScreen(true);
       return;

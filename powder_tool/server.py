@@ -300,6 +300,12 @@ class RequestHandler(BaseHTTPRequestHandler):
         if data is None:
             self.send_text(500, f"The file web/{file_name} is missing.")
             return
+        if file_name == "index.html" and is_hosted_mode():
+            text = data.decode("utf-8")
+            text = re.sub(r'[ \t]*<button\b[^>]*\bid="btn-quit"[^>]*>.*?</button>\r?\n?', "", text, flags=re.DOTALL)
+            text = re.sub(r'[ \t]*<div\b[^>]*\bid="quit-overlay"[^>]*>.*?</div>\s*</div>\r?\n?', "", text, flags=re.DOTALL)
+            text = text.replace("Offline local execution (127.0.0.1)", "Web edition")
+            data = text.encode("utf-8")
         self.send_answer(200, content_type, data)
 
     def do_POST(self) -> None:

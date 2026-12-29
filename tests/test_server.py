@@ -319,7 +319,18 @@ def test_server_main_writes_url_file_and_quits_cleanly(tmp_path):
 
 
 def test_hosted_mode_allows_same_origin_and_blocks_quit(address, monkeypatch):
+    local_status, local_html = get(address + "/")
+    assert local_status == 200
+    assert b'id="btn-quit"' in local_html
+
     monkeypatch.setenv("K_SERVICE", "pharma-doe-tool")
+
+    hosted_status, hosted_html = get(address + "/")
+    assert hosted_status == 200
+    assert b'id="btn-quit"' not in hosted_html
+    assert b"Quit server" not in hosted_html
+    assert b'id="quit-overlay"' not in hosted_html
+    assert b"Web edition" in hosted_html
 
     health_status, health_body = get(address + "/healthz")
     assert health_status == 200
