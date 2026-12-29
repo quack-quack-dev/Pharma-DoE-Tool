@@ -14,6 +14,7 @@ import importlib
 import json
 import os
 import re
+import signal
 import socket
 import sys
 import threading
@@ -70,6 +71,21 @@ _PRELOADED_WEB_FILES: dict[str, bytes] = {}
 
 # Matplotlib must not draw two figures at the same time, so calculations run one after another.
 CALCULATION_LOCK = threading.Lock()
+
+
+def is_hosted_mode() -> bool:
+    """True when running in a hosted web environment (for example Cloud Run)."""
+    return bool(os.environ.get("K_SERVICE") or os.environ.get("PORT"))
+
+
+def _resolve_hosted_port() -> int:
+    """Reads the listening port from PORT in hosted mode, falling back to 8080."""
+    raw = os.environ.get("PORT", "8080").strip()
+    try:
+        port = int(raw)
+    except ValueError:
+        return 8080
+    return port if 1 <= port <= 65535 else 8080
 
 
 def optional_package_available(name: str) -> bool:
@@ -130,6 +146,7 @@ def get_capabilities() -> dict:
         "plotly_version": None if plotly is None else plotly_version(plotly),
         "pdf_vector": vector_pdf,
         "pdf_raster": optional_package_available("PIL"),
+        "hosted": is_hosted_mode(),
     }
 
 
@@ -193,6 +210,15 @@ class RequestHandler(BaseHTTPRequestHandler):
         Browsers add an "Origin" header that names the page a request comes from.
         The "Host" check stops websites that point their own name at 127.0.0.1.
         """
+        if is_hosted_mode():
+            host = self.headers.get("Host", "").strip().lower()
+            if not host:
+                return False
+            origin = self.headers.get("Origin")
+            if origin is None:
+                return True
+            return urlsplit(origin).netloc.lower() == host
+
         own_port = self.server.server_address[1]
         own_hosts = {f"127.0.0.1:{own_port}", f"localhost:{own_port}"}
         if self.headers.get("Host", "") not in own_hosts:
@@ -202,11 +228,28 @@ class RequestHandler(BaseHTTPRequestHandler):
             return True  # not sent by a web page (for example a test script)
         return urlsplit(origin).netloc in own_hosts
 
+    def do_HEAD(self) -> None:
+        """Answers lightweight health/availability probes without sending a body."""
+        path = self.path.split("?", 1)[0]
+        if path == "/healthz":
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+        elif path in WEB_FILES or path == PLOTLY_ADDRESS:
+            self.send_response(200)
+            self.end_headers()
+        else:
+            self.send_response(404)
+            self.end_headers()
+
     def do_GET(self) -> None:
         """Answers a request for a file: the page, a picture, Plotly.js, or the two small info lists."""
         path = self.path.split("?", 1)[0]
 
-        if path == "/api/media":
+        if path == "/healthz":
+            self.send_json(200, {"ok": True})
+        elif path == "/api/media":
             self.send_json(200, list_available_media())
         elif path == "/api/capabilities":
             self.send_json(200, get_capabilities())
@@ -268,6 +311,9 @@ class RequestHandler(BaseHTTPRequestHandler):
             return
 
         if path == "/api/quit":
+            if is_hosted_mode():
+                self.send_error_json(403, "Server shutdown is disabled in hosted web mode.")
+                return
             self.send_json(200, {"ok": True})
             threading.Thread(target=self.server.shutdown, daemon=True).start()
             return
@@ -401,22 +447,28 @@ def report_graph_features() -> None:
 
 
 def main(argv: list[str] | None = None) -> None:
-    """Starts the local server, opens the page in the browser and waits until the tool is quit."""
+    """Starts the server, opens the page locally when appropriate, and waits until stopped."""
     args = sys.argv[1:] if argv is None else list(argv)
-    open_browser = "--no-browser" not in args
+    hosted = is_hosted_mode()
+    open_browser = (not hosted) and ("--no-browser" not in args)
     url_file = _parse_url_file_arg(args)
 
     update_splash("Preloading offline web interface...")
     preload_runtime_resources()
 
-    update_splash("Binding local server on 127.0.0.1...")
-    try:
-        server = LocalHTTPServer(("127.0.0.1", PORT), RequestHandler)
-    except OSError:
-        # The usual port is taken (for example the tool is already running): let the system pick a free one
-        server = LocalHTTPServer(("127.0.0.1", 0), RequestHandler)
+    if hosted:
+        listen_port = _resolve_hosted_port()
+        server = LocalHTTPServer(("0.0.0.0", listen_port), RequestHandler)
+        address = f"http://0.0.0.0:{server.server_address[1]}/"
+    else:
+        update_splash("Binding local server on 127.0.0.1...")
+        try:
+            server = LocalHTTPServer(("127.0.0.1", PORT), RequestHandler)
+        except OSError:
+            # The usual port is taken (for example the tool is already running): let the system pick a free one
+            server = LocalHTTPServer(("127.0.0.1", 0), RequestHandler)
+        address = f"http://127.0.0.1:{server.server_address[1]}/"
 
-    address = f"http://127.0.0.1:{server.server_address[1]}/"
     if url_file:
         try:
             with open(url_file, "w", encoding="utf-8") as fh:
@@ -424,10 +476,19 @@ def main(argv: list[str] | None = None) -> None:
         except OSError:
             pass
 
-    say("Group 5 - Powder Characterization Tool (Offline Local Mode)")
-    say(f"Open in your browser: {address}")
-    report_graph_features()
-    say("To stop: click 'Quit Server' on the web page or press Ctrl+C here.")
+    if hosted:
+        say("Group 5 - Powder Characterization Tool (Hosted Web Mode)")
+        say(f"Listening on: {address}")
+        report_graph_features()
+        if threading.current_thread() is threading.main_thread():
+            def _handle_sigterm(_signum, _frame) -> None:
+                threading.Thread(target=server.shutdown, daemon=True).start()
+            signal.signal(signal.SIGTERM, _handle_sigterm)
+    else:
+        say("Group 5 - Powder Characterization Tool (Offline Local Mode)")
+        say(f"Open in your browser: {address}")
+        report_graph_features()
+        say("To stop: click 'Quit Server' on the web page or press Ctrl+C here.")
 
     if open_browser:
         update_splash("Opening browser...")

@@ -318,4 +318,34 @@ def test_server_main_writes_url_file_and_quits_cleanly(tmp_path):
     assert not worker.is_alive()
 
 
+def test_hosted_mode_allows_same_origin_and_blocks_quit(address, monkeypatch):
+    monkeypatch.setenv("K_SERVICE", "pharma-doe-tool")
 
+    health_status, health_body = get(address + "/healthz")
+    assert health_status == 200
+    assert json.loads(health_body)["ok"] is True
+
+    caps = json.loads(get(address + "/api/capabilities")[1])
+    assert caps["hosted"] is True
+
+    ok_status, ok_res = post(
+        address + "/api/sample",
+        b'{"sample": "sieve_pd01"}',
+        {"Host": "pharma-doe.cloud.run", "Origin": "https://pharma-doe.cloud.run"},
+    )
+    assert ok_status == 200 and ok_res["ok"] is True
+
+    bad_status, bad_res = post(
+        address + "/api/sample",
+        b'{"sample": "sieve_pd01"}',
+        {"Host": "pharma-doe.cloud.run", "Origin": "https://evil.example.com"},
+    )
+    assert bad_status == 403 and bad_res["ok"] is False
+
+    quit_status, quit_res = post(
+        address + "/api/quit",
+        b"{}",
+        {"Host": "pharma-doe.cloud.run", "Origin": "https://pharma-doe.cloud.run"},
+    )
+    assert quit_status == 403 and quit_res["ok"] is False
+    assert get(address + "/healthz")[0] == 200

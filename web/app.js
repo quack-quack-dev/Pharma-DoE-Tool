@@ -3159,6 +3159,30 @@
     $("quit-overlay").classList.remove("hidden");
   }
 
+  // Hides local-only controls when the tool is served in hosted web mode.
+  async function syncHostedUi() {
+    try {
+      const response = await fetch("/api/capabilities");
+      const caps = await response.json();
+      if (!caps || !caps.hosted) {
+        return;
+      }
+      const quitButton = $("btn-quit");
+      if (quitButton) {
+        quitButton.classList.add("hidden");
+      }
+      const footerLine = document.querySelector(".app-footer p");
+      if (footerLine && footerLine.textContent) {
+        footerLine.textContent = footerLine.textContent.replace(
+          "Offline local execution (127.0.0.1)",
+          "Web edition"
+        );
+      }
+    } catch (_err) {
+      // Keep default local UI when capabilities cannot be queried.
+    }
+  }
+
   // Updates the caption shown on the initial startup loading card.
   function updateLoadingStatus(message) {
     const statusEl = $("app-loading-status");
@@ -3208,6 +3232,7 @@
       if (window.G5Graphs) {
         window.G5Graphs.init();
       }
+      syncHostedUi();
 
       updateLoadingStatus("Preparing sieve and flowability workspaces\u2026");
       // Tab 1: Sieve Analysis + Batches + Report Options
