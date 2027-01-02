@@ -1,3 +1,7 @@
+# ===== DOE: LINK TO THE WEB PAGE =====
+# WHAT: Accepts the requests of the DoE tab, calls plan, statistics and charts and builds the ZIP files.
+# USED BY: powder_tool/api.py (addresses /api/doe_design and /api/doe_analyze).
+# MAIN FUNCTIONS: run_doe_design() (step 2), run_doe_analyze() (steps 3 and 4).
 """Entry points for the web server: run_doe_design (/api/doe_design) and run_doe_analyze (/api/doe_analyze)."""
 
 from __future__ import annotations
@@ -56,6 +60,7 @@ from .plots import (
 )
 
 
+# OUTPUT: header and rows of the plan table (coded and real values).
 def _doe_plan_table(plan: dict) -> tuple[list[str], list[list]]:
     factors = plan["factors"]
     header = (["Run order", "Std order", "Point type", "Replicate"]
@@ -67,6 +72,7 @@ def _doe_plan_table(plan: dict) -> tuple[list[str], list[list]]:
     return header, rows
 
 
+# OUTPUT: empty results table to fill in with Excel.
 def _doe_results_table_csv(plan: dict) -> bytes:
     """One table for all results: one row per setting, replicates side by side (Result 1 can be renamed)."""
     groups: dict[tuple, int] = {}
@@ -79,6 +85,7 @@ def _doe_results_table_csv(plan: dict) -> bytes:
                            [list(key) + [""] * n + ["-"] * (width - n) for key, n in groups.items()])
 
 
+# OUTPUT: empty table for sieve weights to fill in with Excel.
 def _doe_sieve_table_csv(plan: dict) -> bytes:
     """One sieve table for all runs: one row per run, one column per sieve, empty sieve masses once in the first row."""
     k, n = len(plan["factors"]), len(DOE_TEMPLATE_MESH_UM)
@@ -88,6 +95,7 @@ def _doe_sieve_table_csv(plan: dict) -> bytes:
     return _doe_german_csv(header, rows)
 
 
+# OUTPUT: description of the plan in lines of text for metadata.txt.
 def _doe_design_metadata(plan: dict, inputs: dict) -> list[str]:
     lines = [
         f"{TOOL_VERSION} | DoE plan created {datetime.now():%Y-%m-%d %H:%M}",
@@ -107,6 +115,9 @@ def _doe_design_metadata(plan: dict, inputs: dict) -> list[str]:
     return lines
 
 
+# ===== BUTTON "CREATE PLAN": CREATE THE EXPERIMENTAL PLAN =====
+# INPUT: factors, type of plan, center points, replicates, seed.
+# OUTPUT: plan table, notes and ZIP with the plan and tables to fill in.
 def run_doe_design(inputs: dict) -> dict:
     """
     API adapter for `/api/doe_design`. Builds the plan from the description and returns the
@@ -158,6 +169,8 @@ def run_doe_design(inputs: dict) -> dict:
     })
 
 
+# ===== ZIP FILE WITH ALL RESULT TABLES =====
+# One folder per result with coefficients, ANOVA, residuals, equation and explanation.
 def _doe_results_zip(plan: dict, results: list[dict], data: list[dict], meta: list[str], extra_files: dict[str, bytes]) -> str:
     """Result ZIP: German Excel CSV tables per response, equations, runs, results.json, metadata.txt."""
     factors = plan["factors"]
@@ -229,6 +242,9 @@ def _doe_results_zip(plan: dict, results: list[dict], data: list[dict], meta: li
     return zip_base64(files)
 
 
+# ===== BUTTON "ANALYZE RESULTS": COMPLETE ANALYSIS =====
+# FLOW: build the plan -> assign the data -> statistics, explanation and checks per result
+# -> graphs -> ZIP -> answer. IN THE APP: the whole of step 4.
 def run_doe_analyze(inputs: dict) -> dict:
     """
     API adapter for `/api/doe_analyze`.
@@ -270,6 +286,7 @@ def run_doe_analyze(inputs: dict) -> dict:
         if bad:
             raise ValueError(f"Unknown response(s): {', '.join(bad)}.")
 
+    # Loop over all results (D50, Carr ...): each one gets its own model.
     pred_coded = _doe_predict_inputs(plan, inputs)
     results = []
     for key in keys:
@@ -316,6 +333,7 @@ def run_doe_analyze(inputs: dict) -> dict:
     meta.extend("Note: " + n for n in notes)
     meta.append("Note: " + DOE_INDEPENDENCE_NOTE)
 
+    # Draw the charts and, if wanted, calculate the overlay (design space).
     extra_files: dict[str, bytes] = {}
     contour_req = inputs.get("contour") if isinstance(inputs.get("contour"), dict) else None
     for res in results:

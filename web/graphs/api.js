@@ -1,3 +1,7 @@
+// ===== INTERACTIVE GRAPHS 9/9: INTERFACE FOR APP.JS =====
+// WHAT: Offers the few functions that app.js needs. Everything else stays internal.
+// USED BY: app.js (window.G5Graphs). The DoE tab (doe.js) draws its graphs itself.
+// MAIN FUNCTIONS: mount (insert a graph), renderCustomFiles (for the ZIP), init (start).
 /* =============================================================================
  * Group 5 — Interactive graphs, part 9 of 9: Public API (api.js)
  *
@@ -20,6 +24,7 @@
 (function () {
   "use strict";
 
+  // Cleans up graphs whose place on the page no longer exists.
   /* ------------------------------------------------------------------------
    * Public API
    * ---------------------------------------------------------------------- */

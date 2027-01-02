@@ -1,3 +1,7 @@
+// ===== INTERACTIVE GRAPHS 2/9: APPEARANCE =====
+// WHAT: Default values and presets for colours, font, axes and legend; storing in the browser.
+// USED BY: almost all graph files, e.g. graph.js, figures.js, drawer.js and export.js.
+// MAIN FUNCTIONS: baseStyle(), applyPreset(), sanitizeStyle(). Measured values are never touched.
 /* =============================================================================
  * Group 5 — Interactive graphs, part 2 of 9: Style model (style.js)
  *
@@ -85,6 +89,7 @@
     };
   }
 
+  // OUTPUT: default title and axis labels for each graph.
   // Default title, subtitle and axis labels for a graph (depends on the graph kind and the number of batches)
   function defaultTexts(ctx) {
     const firstDataset = ctx.datasets[0] || {};
@@ -171,6 +176,8 @@
     };
   }
 
+  // ===== DEFAULT APPEARANCE OF A GRAPH =====
+  // OUTPUT: complete set of all settings; every change starts from it.
   // Builds the complete default style object for a graph (before a preset is applied)
   function baseStyle(ctx) {
     const info = G5.KIND_INFO[ctx.kind];
@@ -223,6 +230,7 @@
     return st;
   }
 
+  // ===== READY-MADE PRESETS =====
   // Built-in appearance presets. In "v", null means "keep the default of the graph".
   const PRESETS = {
     original: {
@@ -370,6 +378,7 @@
     return st;
   }
 
+  // Applies a preset, e.g. for printing in black and white.
   // Applies a built-in preset (by name) to a style object and returns that style
   function applyPreset(st, name, ctx) {
     const preset = PRESETS[name];
@@ -537,6 +546,8 @@
     });
   }
 
+  // ===== CHECK STORED SETTINGS =====
+  // Replaces missing or broken values with default values, so that the graph never crashes.
   // Checks stored or imported settings and returns a complete, valid style (defaults fill every gap)
   function sanitizeStyle(ctx, stored) {
     const def = applyPreset(baseStyle(ctx), "original", ctx);
@@ -659,6 +670,7 @@
     }
   }, 300);
 
+  // Remembers the appearance of a graph in the browser.
   // Remembers the style of one graph (by graph id) and schedules saving
   function storeStyle(id, st) {
     G5.STYLES[id] = st;

@@ -1,3 +1,7 @@
+// ===== INTERACTIVE GRAPHS 6/9: LOOK AT DATA POINTS CLOSELY =====
+// WHAT: Area below the graph with point details, Q3 queries and pinned points (pins).
+// Also holds the actions of the toolbar and the keyboard shortcuts.
+// USED BY: graph.js (adds functions to the Graph object).
 /* =============================================================================
  * Group 5 — Interactive graphs, part 6 of 9: Graph inspector and toolbar actions (graph-inspector.js)
  *
@@ -41,6 +45,8 @@
 
   /* ----- point inspection ------------------------------------------------ */
 
+  // ===== DETAILS OF A CLICKED POINT =====
+  // It always says which kind: measured, calculated, interpolated, assumed or by definition.
   // Fills the record for a measured point (a real sieve aperture).
   function fillMeasuredRecord(rec, point) {
     rec.type = "Measured (experimental sieve aperture)";
@@ -443,6 +449,7 @@
       '">&times;</button></td></tr>';
   }
 
+  // ===== Q3 QUERY: SIZE -> PERCENT OR PERCENT -> SIZE =====
   // HTML of the whole "Q3 data query" block: controls plus the table of read-outs (newest first).
   function queryPanelHtml(graph, dec) {
     let html = '<div class="g5g-query">' + queryControlsHtml(graph);
@@ -475,6 +482,7 @@
       '" title="Remove" aria-label="Remove pinned point ' + pin.n + '">&times;</button></td></tr>';
   }
 
+  // Table of the pinned points.
   // HTML of the "Pinned points" block: action buttons plus the table of pinned points.
   function pinsPanelHtml(pins, dec) {
     let html = '<div class="g5g-pins"><div class="g5g-query-row"><strong>Pinned points (' + pins.length +
@@ -773,6 +781,7 @@
     }
   }
 
+  // Links the zoom of several graphs so that all show the same section.
   // Turns zoom synchronisation between the graphs on or off and remembers the choice.
   function toggleZoomSync() {
     G5.PREFS.sync = !G5.PREFS.sync;
@@ -987,6 +996,7 @@
     G5.setActiveGraph(null);
   }
 
+  // Keyboard shortcuts for zoom, moving, reset and full screen.
   // Single-key shortcuts for zoom, pan, reset, maximise, edit and help. Returns true if the key was used.
   function runViewShortcut(e, graph) {
     const key = e.key;

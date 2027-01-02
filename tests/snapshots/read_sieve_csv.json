@@ -1,4 +1,11 @@
 {
+ "flow_columns": {
+  "aor_diameter_mm": "60",
+  "aor_height_mm": "18",
+  "powder_mass_g": "25",
+  "v0_ml": "50",
+  "vf_ml": "42"
+ },
  "formulation": {
   "binder": "PVP K30",
   "formulation": "Dummy Effervescent A",

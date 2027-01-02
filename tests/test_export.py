@@ -1,3 +1,6 @@
+# ===== TESTS OF THE EXPORT =====
+# WHAT: PDF conversion and ZIP file, also with damaged pictures and dangerous file names.
+# CHECKS: powder_tool/export.py.
 """Tests of the PDF conversion and the ZIP download of customized graphs."""
 
 import base64

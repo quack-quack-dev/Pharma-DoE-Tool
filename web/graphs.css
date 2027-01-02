@@ -1,3 +1,7 @@
+/* ===== APPEARANCE OF THE INTERACTIVE GRAPHS ===== */
+/* WHAT: Toolbar, read-out, inspector and side panel "Edit Graph". */
+/* USED BY: index.html; belongs to the files in web/graphs/. */
+/* Names with g5g- belong to the graph, names with g5d- to the side panel (drawer). */
 /* Group 5 Powder Characterization Tool - styles for the interactive graphs (web/graphs).
    Loaded after style.css. Class names start with g5g- (graph) or g5d- (drawer). */
 

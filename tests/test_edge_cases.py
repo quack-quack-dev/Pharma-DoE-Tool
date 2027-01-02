@@ -1,3 +1,6 @@
+# ===== TESTS WITH UNUSUAL INPUTS =====
+# WHAT: Values exactly on a class limit, special characters, damaged files, huge numbers.
+# CHECKS: calculation modules and server.py. Aim: always a readable message, never a crash.
 """
 Edge cases found by the blind QA (AGENTS.md rule 5): unusual input must give a
 readable message, and a value that lies exactly on a limit must get the right class.

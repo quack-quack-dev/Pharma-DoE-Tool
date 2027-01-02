@@ -1,3 +1,7 @@
+// ===== INTERACTIVE GRAPHS 4/9: ONE GRAPH ON THE PAGE =====
+// WHAT: Builds the toolbar, drawing area and data table of a graph and draws it with Plotly.
+// USED BY: api.js (mount). graph-interaction.js and graph-inspector.js add more functions.
+// MAIN FUNCTIONS: Graph() (new graph), setData() (data), render() (draw).
 /* =============================================================================
  * Group 5 — Interactive graphs, part 4 of 9: Graph instances (graph.js)
  *
@@ -124,6 +128,8 @@
     setActiveGraph(clickedGraph);
   }, true);
 
+  // ===== NEW GRAPH =====
+  // INPUT: place on the page (slot) and description of the data (spec from app.js).
   // One interactive graph: `slot` is the page element it is put into, `spec` describes the data.
   function Graph(slot, spec) {
     this.slot = slot;
@@ -155,6 +161,7 @@
     return signatures.join(",") + (stateKey ? "|" + stateKey : "");
   }
 
+  // Takes over new data. Zoom and pins are reset when the curve has changed.
   // Gives the graph (new) data and draws it; resets zoom, pins and history when the data changed.
   Graph.prototype.setData = function (spec) {
     // stateKey (optional): changes when derived content changes without new data (e.g. another reference batch)
@@ -198,6 +205,7 @@
     this.ensureCustomQuantiles();
   };
 
+  // Toolbar above the graph.
   // HTML of the toolbar above the plot (main buttons, view buttons and the "More" menu).
   function toolbarHtml() {
     return '<div class="g5g-toolbar" role="toolbar" aria-label="Graph tools">' +
@@ -515,6 +523,8 @@
     }
   }
 
+  // ===== DRAW THE GRAPH =====
+  // Gets the description from buildFigure() (figures.js) and passes it to Plotly.
   // Builds the Plotly figure from data + style and draws it; returns Plotly's promise.
   Graph.prototype.render = function () {
     if (this._destroyed || !G5Graphs.available()) {
@@ -610,6 +620,7 @@
     }).join("") + '<span class="g5g-key-item">Click any point or bar to pin its exact values.</span>';
   }
 
+  // Box "How to read this graph".
   // "How to read this graph" box; the technical notes of the figure are shown inside it
   function readGuide(kind, notes, open) {
     const items = G5.READ_HELP[kind] || [];
@@ -734,6 +745,7 @@
     Q3_reference_pct: "Q₃ reference [%]", basis: "Basis", assumed_xmax: "Assumed x_max segment"
   };
 
+  // Table with the numbers that are drawn ("Show data as table").
   // HTML table of the plotted data (columns that are empty in every row are left out).
   function tableHtml(ctx) {
     const rows = G5.dataRows(ctx);

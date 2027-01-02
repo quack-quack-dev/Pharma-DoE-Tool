@@ -1,3 +1,6 @@
+# ===== TESTS OF THE ORIFICE TEST =====
+# WHAT: Checks the three input modes (constant mass, constant time, free) and the CSV export/import.
+# CHECKS: flowability.py and api.py.
 """
 The three input modes of the orifice test: mass constant, time constant and free input.
 

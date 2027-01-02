@@ -1,3 +1,7 @@
+# ===== DOE: SMALL HELPER FUNCTIONS =====
+# WHAT: Formats numbers, factor names and equations and writes CSV files for German Excel.
+# USED BY: doe/api.py, doe/analysis.py, doe/data_input.py, doe/plots.py.
+# MAIN FUNCTIONS: _doe_plan_from_inputs(), _doe_german_csv(), _doe_equation_text().
 """Small shared DoE helpers: labels, equations, German CSV, JSON clean-up."""
 
 from __future__ import annotations
@@ -18,6 +22,7 @@ from .core import (
 # Attaches names, units and response labels to the name-free calculations of Module E.
 # =============================================================================
 
+# Sieve stack that is preset in the table template for step 3.
 # Source: HHU Düsseldorf PD01 sieve stack (Ph. Eur. 2.9.38) — apertures pre-filled in the sieve table
 DOE_TEMPLATE_MESH_UM = (1600, 1400, 1000, 800, 630, 400, 315, 125, 0)
 # Tolerance (coded units) when matching uploaded factor values to planned runs
@@ -30,6 +35,7 @@ DOE_INDEPENDENCE_NOTE = (
 )
 
 
+# Turns numpy numbers into normal numbers, so that the result can be sent as JSON.
 def _doe_json_safe(obj):
     """Converts numpy types and non-finite floats (NaN/Inf -> None) for strict JSON; drops private keys."""
     if isinstance(obj, dict):
@@ -46,6 +52,7 @@ def _doe_json_safe(obj):
     return obj
 
 
+# OUTPUT: number with a decimal comma for German Excel.
 def _de_num(value) -> str:
     """Number for German Excel CSV: up to 12 significant digits with a decimal comma; '' for missing."""
     if value is None:
@@ -62,6 +69,7 @@ def _de_num(value) -> str:
     return str(value)
 
 
+# OUTPUT: complete CSV file with semicolon and decimal comma.
 def _doe_german_csv(header: list[str], rows: list[list]) -> bytes:
     """German Excel CSV: UTF-8 BOM, semicolon delimiter, decimal comma (as in the Compare tab export)."""
     # For German Excel (UTF-8 BOM, semicolon delimiter, decimal comma)
@@ -72,16 +80,19 @@ def _doe_german_csv(header: list[str], rows: list[list]) -> bytes:
     return ("\ufeff" + sio.getvalue()).encode("utf-8")
 
 
+# OUTPUT: name of a factor with its unit.
 def _doe_factor_label(f: dict) -> str:
     return f"{f['name']} [{f['unit']}]" if f.get("unit") else f["name"]
 
 
+# OUTPUT: levels of a factor as text.
 def _doe_level_text(f: dict) -> str:
     if f["type"] == "categorical":
         return f"{f['levels'][0]} (-1) / {f['levels'][1]} (+1)"
     return f"{f['low']:g} (-1) / {f['mid']:g} (mid) / {f['high']:g} (+1)"
 
 
+# OUTPUT: term with real factor names, e.g. "AB" -> "L/S ratio × Time".
 def _doe_term_name(term: tuple[int, ...], factors: list[dict]) -> str:
     """Term with factor names: 'L/S ratio', 'L/S ratio × Time', 'L/S ratio²'."""
     parts = []
@@ -93,6 +104,7 @@ def _doe_term_name(term: tuple[int, ...], factors: list[dict]) -> str:
     return " × ".join(parts)
 
 
+# OUTPUT: one building block of the equation in real units.
 def _doe_monomial_text(exps: list[int], factors: list[dict]) -> str:
     parts = []
     for i, e in enumerate(exps):
@@ -103,6 +115,7 @@ def _doe_monomial_text(exps: list[int], factors: list[dict]) -> str:
     return "·".join(parts)
 
 
+# OUTPUT: the model equation as readable text.
 def _doe_equation_text(lhs: str, pairs: list[tuple[str, float]]) -> str:
     """'y = b0 + b1·x1 − b2·x2' with 6 significant digits (full precision is in results.json)."""
     out = f"{lhs} = "
@@ -118,6 +131,8 @@ def _doe_equation_text(lhs: str, pairs: list[tuple[str, float]]) -> str:
     return out
 
 
+# Rebuilds the plan for every analysis. The same seed gives the same plan, so the server does
+# not have to store anything between two requests.
 def _doe_plan_from_inputs(inputs: dict) -> dict:
     """Accepts either the plan description at top level or under 'design'."""
     desc = inputs.get("design") if isinstance(inputs.get("design"), dict) else inputs
@@ -131,6 +146,7 @@ def _doe_plan_from_inputs(inputs: dict) -> dict:
 # Lenth (1989) for unreplicated plans.
 # -----------------------------------------------------------------------------
 
+# OUTPUT: short number for the explanation sentences.
 def _doe_g(v: float, sig: int = 3) -> str:
     """Compact number text with `sig` significant digits (no exponent for usual lab values)."""
     if v is None or not math.isfinite(v):
@@ -144,6 +160,7 @@ def _doe_g(v: float, sig: int = 3) -> str:
     return f"{v:.{digits}f}"
 
 
+# OUTPUT: p-value as text in brackets.
 def _doe_p_text(p) -> str:
     if p is None:
         return ""

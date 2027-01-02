@@ -1,3 +1,9 @@
+# ===== DOE ANALYSIS: MAKE THE RESULTS UNDERSTANDABLE =====
+# WHAT: Runs the statistics of core.py for every result, writes sentences in plain language,
+# checks the assumptions, looks for the best setting and calculates the design space (overlay).
+# USED BY: doe/api.py and doe/plots.py.
+# MAIN FUNCTIONS: _doe_analyze_one(), doe_interpretation(), doe_find_optimum(),
+# doe_diagnostics(), doe_overlay().
 """DoE evaluation: interpretation, transformation, diagnostics, best setting and overlay (design space)."""
 
 from __future__ import annotations
@@ -40,6 +46,7 @@ from .helpers import (
 )
 
 
+# OUTPUT: display name and unit of a result, e.g. "d50" -> ("D50", "µm").
 def _doe_response_meta(key: str) -> tuple[str, str]:
     for k, label, unit in DOE_RESPONSES:
         if k == key.lower() or label.lower() == key.lower():
@@ -47,6 +54,7 @@ def _doe_response_meta(key: str) -> tuple[str, str]:
     return key, ""
 
 
+# OUTPUT: terms for the model: chosen by hand or according to the tick boxes in step 3.
 def _doe_terms_from_inputs(inputs: dict, factors: list[dict], key: str, design_type: str) -> list[tuple[int, ...]]:
     """Model terms: explicit labels per response / global, else built from the model flags."""
     k = len(factors)
@@ -68,6 +76,9 @@ def _doe_terms_from_inputs(inputs: dict, factors: list[dict], key: str, design_t
     )
 
 
+# ===== EVALUATE ONE RESULT COMPLETELY (E.G. D50) =====
+# INPUT: plan, measured data, name of the result, alpha.
+# OUTPUT: dict with fit, equations, proposal for a simpler model and data for the graphs.
 def _doe_analyze_one(plan: dict, data: list[dict], key: str, inputs: dict, alpha: float) -> dict:
     """Fit, ANOVA, equations, reduction proposal, residuals and plot data for one response."""
     factors = plan["factors"]
@@ -101,6 +112,7 @@ def _doe_analyze_one(plan: dict, data: list[dict], key: str, inputs: dict, alpha
     reduction = doe_suggest_reduction(C, y, terms, ct_flags, alpha)
     reduction["labels"] = [doe_term_label(tuple(t)) for t in reduction["terms"]]
 
+    # Equations as text: once with coded factors, once with real units.
     coded_pairs = [("", fit["coefficients"][0]["coef"])]
     for c in fit["coefficients"][1:]:
         coded_pairs.append((c["term"] if c["term"] != "CtPt" else "CtPt", c["coef"]))
@@ -146,6 +158,10 @@ def _doe_analyze_one(plan: dict, data: list[dict], key: str, inputs: dict, alpha
     }
 
 
+# ===== TRANSLATE STATISTICS INTO SENTENCES =====
+# INPUT: result of the fit. OUTPUT: list of short sentences with a level (good, info, warn).
+# These are fixed if-then rules, not artificial intelligence.
+# IN THE APP: section with the explanations in step 4.
 def doe_interpretation(res: dict, factors: list[dict], alpha: float) -> dict:
     """
     Turns the fit of one response into short English sentences:
@@ -239,6 +255,7 @@ def doe_interpretation(res: dict, factors: list[dict], alpha: float) -> dict:
                 points.append({"level": "info", "text": (
                     f"{f['name']} has no significant effect on {name_y} in the studied range ({rng}).")})
 
+    # Special case: no factor is significant; this is shown as a warning at the very top.
     if (p_ok or use_lenth) and terms and not sig_terms:
         points.insert(0, {"level": "warn", "text": (
             f"None of the factors has a significant effect on {name_y}. Either the factors really do not matter "
@@ -303,11 +320,13 @@ def doe_interpretation(res: dict, factors: list[dict], alpha: float) -> dict:
     return {"headline": headline, "points": points}
 
 
+# ===== TRANSFORMATION OF THE RESULT =====
+# Instead of y the model uses square root(y), ln(y) or 1/y when the scatter grows with the value.
 # -----------------------------------------------------------------------------
 # Transformation of the result: the whole analysis runs with f(y) instead of y.
 # Source: Box & Cox (1964); Montgomery (2017), Ch. 15.1 (choice of lambda, confidence interval).
 # -----------------------------------------------------------------------------
-# key: (Box-Cox lambda, text, f(y), inverse, smallest allowed y is 0 or must be > 0)
+# key: (Box-Cox lambda, text, f(y), inverse)
 DOE_TRANSFORMS = {
     "none": (1.0, "{}", lambda y: y, lambda z: z),
     "sqrt": (0.5, "sqrt({})", np.sqrt, lambda z: max(z, 0.0) ** 2),
@@ -316,6 +335,7 @@ DOE_TRANSFORMS = {
 }
 
 
+# OUTPUT: chosen transformation for this result ("none" = none).
 def _doe_transform_key(inputs: dict, key: str) -> str:
     raw = inputs.get("transform")
     name = str(raw.get(key) or "none") if isinstance(raw, dict) else "none"
@@ -324,12 +344,16 @@ def _doe_transform_key(inputs: dict, key: str) -> str:
     return name
 
 
+# Converts the measured values; ln and 1/y work only with values above 0.
 def _doe_apply_transform(y: np.ndarray, name: str, label: str) -> np.ndarray:
     if name in ("ln", "inverse") and float(y.min()) <= 0.0 or name == "sqrt" and float(y.min()) < 0.0:
         raise ValueError(f"{label}: this transformation needs values greater than 0 (smallest value: {float(y.min()):g}).")
     return np.asarray(DOE_TRANSFORMS[name][2](y), dtype=float)
 
 
+# ===== BOX-COX: WHICH TRANSFORMATION FITS? =====
+# WHAT: Tries many exponents lambda from -2 to 2 and takes the one with the smallest residual error.
+# MEANING: If lambda = 1 lies inside the confidence interval, no transformation is needed.
 def doe_box_cox(X: np.ndarray, y: np.ndarray, alpha: float) -> dict:
     """
     Tries y^lambda for lambda = -2 ... 2. The factor with the geometric mean makes the error sums of
@@ -367,6 +391,7 @@ def doe_box_cox(X: np.ndarray, y: np.ndarray, alpha: float) -> dict:
     return {"available": True, "recommended": rec, "lambda": grid[best], "lo": lo, "hi": hi, "text": text}
 
 
+# Converts predictions back to the original unit (e.g. from ln(D50) to µm).
 def _doe_back_transform(pred: dict, name: str) -> dict | None:
     """Prediction and intervals in the original unit of the result (1/y turns the limits around)."""
     if name == "none":
@@ -384,6 +409,8 @@ def _doe_back_transform(pred: dict, name: str) -> dict | None:
 # Best setting: largest, smallest or a wanted result inside the studied range (coded -1 ... +1)
 # -----------------------------------------------------------------------------
 
+# ===== FIND THE BEST SETTING =====
+# Looks for the largest or smallest model value: first a coarse grid, then factor by factor.
 def _doe_extreme(fit: dict, base: list[float], active: list[int], sign: float) -> tuple[list[float], float]:
     """
     Setting with the largest (sign = 1) or smallest (sign = -1) prediction. A coarse grid (5 levels per
@@ -418,6 +445,8 @@ def _doe_extreme(fit: dict, base: list[float], active: list[int], sign: float) -
     return [float(q) for q in best_x], sign * best_v
 
 
+# INPUT: goal "max", "min" or a target value. OUTPUT: setting, prediction and warnings.
+# Only the studied range (-1 to +1) is searched. IN THE APP: card "Best setting".
 def doe_find_optimum(res: dict, factors: list[dict], goal: str, target, y_raw: np.ndarray) -> dict:
     """
     goal 'max' | 'min' | 'target'. For a target the tool walks on a straight line from the middle of the
@@ -501,6 +530,8 @@ def doe_find_optimum(res: dict, factors: list[dict], goal: str, target, y_raw: n
             "best_run": {"label": res["runs"][pick]["label"], "value": float(y_raw[pick])}}
 
 
+# ===== ARE THE ASSUMPTIONS OF THE STATISTICS FULFILLED? =====
+# With too few data the honest answer is "cannot be judged".
 # -----------------------------------------------------------------------------
 # Diagnostic checking: are the assumptions of the ANOVA plausible for this data set?
 # Sources: Montgomery (2017) Ch. 3.4 / 6.2 (residual analysis: normal probability plot, residuals
@@ -510,6 +541,9 @@ DOE_DIAG_MIN_DF = 4      # with fewer error df the residuals say practically not
 DOE_DIAG_MIN_GROUPS = 5  # settings needed to compare the scatter with the size of the result
 
 
+# WHAT: Checks outliers, normal distribution, equal scatter and drift during the experiment.
+# Residual = measured value - model value. OUTPUT: per check good, warn or na.
+# IN THE APP: section about the assumptions in step 4.
 def doe_diagnostics(res: dict) -> dict:
     """
     Checks normality, outliers, drift over the run order and constant scatter with internally
@@ -619,6 +653,7 @@ def doe_diagnostics(res: dict) -> dict:
     return out
 
 
+# Reads the setting for which a prediction is wanted in step 4.
 def _doe_predict_inputs(plan: dict, inputs: dict) -> list | None:
     raw = inputs.get("predict")
     if not isinstance(raw, list) or not raw:
@@ -628,6 +663,7 @@ def _doe_predict_inputs(plan: dict, inputs: dict) -> list | None:
     return [doe_code_value(f, v) for f, v in zip(plan["factors"], raw)]
 
 
+# OUTPUT: model values for many settings at once (for the contour and overlay plot).
 def doe_predict_grid(fit: dict, coded_points) -> np.ndarray:
     """Model predictions (CtPt = 0) for many coded settings at once."""
     P = np.asarray(coded_points, dtype=float)
@@ -638,11 +674,14 @@ def doe_predict_grid(fit: dict, coded_points) -> np.ndarray:
     return np.column_stack(cols) @ fit["_beta"]
 
 
+# OUTPUT: label of a level in real units.
 def _doe_level_label(f: dict, coded: float) -> str:
     val = doe_real_value(f, coded)
     return val if isinstance(val, str) else f"{val:g}"
 
 
+# ===== OVERLAY / DESIGN SPACE =====
+# The map consists of 81 x 81 calculated points.
 # -----------------------------------------------------------------------------
 # Overlay plot: where are the limits of several results fulfilled at the same time?
 # Source: Myers, Montgomery & Anderson-Cook, Response Surface Methodology (overlaid contour plots);
@@ -651,6 +690,7 @@ def _doe_level_label(f: dict, coded: float) -> str:
 DOE_OVERLAY_GRID = 81
 
 
+# OUTPUT: prediction and standard deviation of one single new run.
 def _doe_predict_with_sd(fit: dict, pts: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     """Predictions and the standard deviation of one new run at many coded settings."""
     cols = [np.ones(pts.shape[0]), *doe_term_matrix(pts, [tuple(t) for t in fit["terms"]]).T]
@@ -661,6 +701,10 @@ def _doe_predict_with_sd(fit: dict, pts: np.ndarray) -> tuple[np.ndarray, np.nda
     return X @ fit["_beta"], np.sqrt(np.maximum(var, 0.0))
 
 
+# WHAT: Looks for the area in which ALL limits are fulfilled at the same time.
+# INPUT: two factors as axes, fixed values for the rest, limits per result.
+# OUTPUT: map, share of the allowed area and most robust setting.
+# MEANING: Basic idea of the design space in Quality by Design (QbD).
 def doe_overlay(results: list[dict], factors: list[dict], spec: dict) -> dict:
     """
     spec: {"x", "y": factor indices, "hold": [settings], "limits": {key: {"min", "max"}}, "safe": bool}
@@ -705,6 +749,7 @@ def doe_overlay(results: list[dict], factors: list[dict], spec: dict) -> dict:
     if not rules:
         raise ValueError("Overlay: enter at least one limit.")
 
+    # Margin = prediction - limit. Positive = limit is kept; the smallest margin decides.
     def margins(pts: np.ndarray, scaled: bool) -> list[np.ndarray]:
         out, cache = [], {}
         for r in rules:

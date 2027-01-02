@@ -1,3 +1,7 @@
+// ===== INTERACTIVE GRAPHS 8/9: SIDE PANEL "EDIT GRAPH" =====
+// WHAT: Panel for setting colours, title, axes, legend and export size.
+// USED BY: graph-inspector.js (opens it with "Edit Graph"), also api.js and graph-interaction.js.
+// MAIN FUNCTIONS: Drawer.open(), Drawer.render(), Drawer.onInput(), Drawer.act().
 /* =============================================================================
  * Group 5 — Interactive graphs, part 8 of 9: Customization drawer (drawer.js)
  *
@@ -35,6 +39,7 @@
 (function () {
   "use strict";
 
+  // The tabs of the side panel; without "Advanced options" only four of them are visible.
   /* ------------------------------------------------------------------------
    * Customization drawer (one shared, collapsible side panel)
    * ---------------------------------------------------------------------- */
@@ -192,6 +197,7 @@
     }
   }
 
+  // ===== TAB "DATA SERIES": COLOUR, LINE, SYMBOL PER BATCH =====
   /* ------------------------------------------------------------------------
    * Tab "Data Series"
    * ---------------------------------------------------------------------- */
@@ -274,6 +280,7 @@
     return drawer.section(title, inner, ctx.datasets.length <= 2 || index === 0);
   }
 
+  // ===== TAB "TITLE & LABELS" =====
   /* ------------------------------------------------------------------------
    * Tab "Title & Labels"
    * ---------------------------------------------------------------------- */
@@ -322,6 +329,7 @@
       drawer.row("Font family", drawer.select(["text", "fontFamily"], textStyle.fontFamily, G5.FONTS)), false);
   }
 
+  // ===== TAB "AXES" =====
   /* ------------------------------------------------------------------------
    * Tab "Axes"
    * ---------------------------------------------------------------------- */
@@ -392,6 +400,7 @@
     return drawer.section(axisLabel + (isCategory ? " (categories)" : ""), inner, true);
   }
 
+  // ===== TAB "LEGEND" =====
   /* ------------------------------------------------------------------------
    * Tab "Legend"
    * ---------------------------------------------------------------------- */
@@ -439,6 +448,7 @@
       drawer.row("Border width", drawer.range(["legend", "borderWidth"], legend.borderWidth, 0, 5, 0.5)), false);
   }
 
+  // ===== TAB "APPEARANCE" =====
   /* ------------------------------------------------------------------------
    * Tab "Appearance"
    * ---------------------------------------------------------------------- */
@@ -479,6 +489,7 @@
       drawer.row("Font colour", drawer.color(["appearance", "fontColor"], appearance.fontColor)), false);
   }
 
+  // ===== TAB "QUANTILES": D10, D50, D90 AND YOUR OWN PERCENTILES =====
   /* ------------------------------------------------------------------------
    * Tab "Quantiles"
    * ---------------------------------------------------------------------- */
@@ -572,6 +583,7 @@
     return drawer.section("Per batch", rows);
   }
 
+  // ===== TAB "ANNOTATIONS": YOUR OWN TEXTS AND LINES =====
   /* ------------------------------------------------------------------------
    * Tab "Annotations"
    * ---------------------------------------------------------------------- */
@@ -654,6 +666,7 @@
     return drawer.section(title, rows, false);
   }
 
+  // ===== TAB "EXPORT" =====
   /* ------------------------------------------------------------------------
    * Tab "Export"
    * ---------------------------------------------------------------------- */
@@ -731,6 +744,7 @@
       formatButtons + "</div>";
   }
 
+  // ===== TAB "PRESETS": SAVE AND LOAD PRESETS =====
   /* ------------------------------------------------------------------------
    * Tab "Presets"
    * ---------------------------------------------------------------------- */
@@ -786,6 +800,7 @@
       '<button type="button" class="g5g-btn" data-act="reset-all">Reset everything</button></div>');
   }
 
+  // ===== WHAT HAPPENS WHEN A BUTTON IN THE SIDE PANEL IS CLICKED? =====
   /* ------------------------------------------------------------------------
    * Button actions. Each function below handles one button of the drawer
    * (the button's data-act attribute says which one). It returns true when
@@ -1159,6 +1174,7 @@
     return false;
   }
 
+  // Distributor: the name on the button (data-act) selects the matching function.
   // Runs the action of one drawer button (all actions that finish at once; "custom-q" and "do-export" wait
   // for an answer and are started in Drawer.act). Returns true when the graph style was changed.
   function runAction(drawer, action, arg, inst, style, ctx) {
@@ -1203,6 +1219,8 @@
     }
   }
 
+  // ===== THE SIDE PANEL ITSELF =====
+  // One object with all functions: open, close, draw and take over inputs.
   /* ------------------------------------------------------------------------
    * The drawer itself
    * ---------------------------------------------------------------------- */
@@ -1432,6 +1450,7 @@
         title + "</summary>" + inner + "</details>";
     },
 
+    // A setting was changed: check the value, store it in the appearance, redraw the graph.
     // An input field of the drawer was edited: check the value and write it into the graph style.
     // isChange is true when the edit is finished (field left, choice made), false while typing.
     onInput: function (e, isChange) {

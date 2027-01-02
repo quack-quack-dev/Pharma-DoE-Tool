@@ -1,5 +1,9 @@
+# ===== AUTOMATIC BUILD OF THE FINISHED PROGRAMS =====
+# WHAT: GitHub (platform for code) tests the project and builds an .exe and a macOS app from it.
+# This file is not needed for using the app with Python.
 name: Build Offline Executables (Windows & macOS)
 
+# Triggers: by hand, or new changes in certain branches or new versions.
 on:
   workflow_dispatch:
   push:
@@ -31,6 +35,7 @@ jobs:
     env:
       PYTHONUTF8: "1"
       PYTHONIOENCODING: "utf-8"
+    # The same steps run twice: on Windows and on macOS.
     strategy:
       fail-fast: false
       matrix:
@@ -59,6 +64,7 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install numpy pandas matplotlib pyinstaller
 
+      # ===== STEP: CHECK THE CODE AND RUN THE TESTS =====
       - name: Syntax check of the Python and JavaScript files
         shell: bash
         run: |
@@ -73,6 +79,9 @@ jobs:
           python -m pip install -r requirements-dev.txt
           python -m pytest -q
 
+      # ===== STEP: BUILD THE PROGRAM =====
+      # PyInstaller packs Python, packages and all folders together. The embedded Python script is
+      # inside a block of text; no comments were added there.
       - name: Build standalone offline executable / macOS .app with PyInstaller
         shell: bash
         run: |
@@ -222,6 +231,8 @@ jobs:
           file dist/Group_5_tool.app/Contents/MacOS/Group_5_tool
           ls -lh dist/Group_5_tool.app/Contents/Resources/
 
+      # ===== STEP: SHORT TEST OF THE FINISHED PROGRAM =====
+      # Starts it in an empty folder and runs the most important calculations.
       - name: Smoke-test compiled binary in isolated offline folder
         shell: bash
         env:

@@ -1,4 +1,9 @@
 <!DOCTYPE html>
+<!-- ===== STRUCTURE OF THE WEB PAGE ===== -->
+<!-- WHAT: Holds all visible elements (tabs, fields, buttons), but no calculation. -->
+<!-- USED BY: server.py sends this file when the browser opens the start address. -->
+<!-- STRUCTURE: start screen, header, tab bar, four tab areas, quit window, scripts. -->
+<!-- CONNECTION: Every id="..." is a name by which app.js or doe.js finds the element. -->
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -81,6 +86,7 @@
     </div>
   </div>
 
+  <!-- ===== HEADER: LOGO, LIGHT/DARK, QUIT ===== -->
   <header class="app-header">
     <div class="header-inner">
       <div class="header-brand">
@@ -162,6 +168,7 @@
       </button>
     </nav>
 
+    <!-- ===== TAB 1: SIEVE ANALYSIS (control in app.js, calculation in powder_tool/sieve.py) ===== -->
     <!-- =================================================================== -->
     <!-- TAB 1: SIEVE ANALYSIS (Ph. Eur. 2.9.38 / ISO 9276-1)                -->
     <!-- =================================================================== -->
@@ -270,6 +277,7 @@
           <button type="button" id="btn-add-sieve-row" class="btn btn-secondary">+ Add sieve row</button>
         </div>
 
+        <!-- Initial mass, formulation and your own limits; needed for the powder balance and limit check. -->
         <!-- Report options placed directly BEFORE Calculate sieve analysis so 5 % loss check & limits are discoverable first -->
         <details class="report-options-box" id="sieve-report-details">
           <summary class="report-options-summary">
@@ -391,6 +399,7 @@
       </details>
     </section>
 
+    <!-- ===== TAB 2: SIEVE COMPARISON (app.js, run_compare in powder_tool/api.py) ===== -->
     <!-- =================================================================== -->
     <!-- TAB 2: MULTI-BATCH SIEVE COMPARISON                                 -->
     <!-- =================================================================== -->
@@ -547,6 +556,7 @@
       </details>
     </section>
 
+    <!-- ===== TAB 3: FLOWABILITY (app.js, calculation in powder_tool/flowability.py) ===== -->
     <!-- =================================================================== -->
     <!-- TAB 3: FLOWABILITY CALCULATIONS (Ph. Eur. 2.9.16 / 2.9.34 / 2.9.36) -->
     <!-- =================================================================== -->
@@ -598,7 +608,7 @@
         <details class="csv-guide">
           <summary>CSV template &amp; column requirements (<code>template_flowability.csv</code>)</summary>
           <div class="csv-guide-body">
-            <p class="csv-guide-note">Rows sharing the same <code>sample_code</code> are grouped into one batch (up to 30 batches, 50 runs each). Leave unmeasured tests blank (e.g. density blank before granulation, angle blank after granulation). Single-batch <em>Export as CSV</em> files and German Excel (<code>;</code> / <code>,</code>) CSVs can also be uploaded directly.</p>
+            <p class="csv-guide-note">Rows sharing the same <code>sample_code</code> are grouped into one batch (up to 50 batches, 200 runs each). Leave unmeasured tests blank (e.g. density blank before granulation, angle blank after granulation). Single-batch <em>Export as CSV</em> files and German Excel (<code>;</code> / <code>,</code>) CSVs can also be uploaded directly.</p>
             <table class="csv-spec-table">
               <thead>
                 <tr><th>Column header</th><th>Status</th><th>Description</th></tr>
@@ -699,6 +709,7 @@
       </details>
     </section>
 
+    <!-- ===== TAB 4: DESIGN OF EXPERIMENTS (doe.js, calculation in powder_tool/doe/) ===== -->
     <!-- =================================================================== -->
     <!-- TAB 4: DESIGN OF EXPERIMENTS (DoE), step by step (logic in doe.js)     -->
     <!-- =================================================================== -->
@@ -731,6 +742,7 @@
         <div id="status-doe" class="alert alert-info hidden" role="status"></div>
       </div>
 
+      <!-- ===== DOE STEP 1: FACTORS ===== -->
       <!-- STEP 1 ---------------------------------------------------------- -->
       <div class="card g5w-step" id="doe-step-1" data-step="1">
         <div class="g5w-head"><span class="g5w-num">1</span><h3>Define the factors</h3><span class="g5w-state"></span></div>
@@ -756,6 +768,7 @@
         <div class="g5w-lockmsg"></div>
       </div>
 
+      <!-- ===== DOE STEP 2: PLAN ===== -->
       <!-- STEP 2 ---------------------------------------------------------- -->
       <div class="card g5w-step" id="doe-step-2" data-step="2">
         <div class="g5w-head"><span class="g5w-num">2</span><h3>Choose the plan</h3><span class="g5w-state"></span></div>
@@ -823,6 +836,7 @@
         <div class="g5w-lockmsg"></div>
       </div>
 
+      <!-- ===== DOE STEP 3: ENTER THE RESULTS ===== -->
       <!-- STEP 3 ---------------------------------------------------------- -->
       <div class="card g5w-step" id="doe-step-3" data-step="3">
         <div class="g5w-head"><span class="g5w-num">3</span><h3>Enter the results of the runs</h3><span class="g5w-state"></span></div>
@@ -946,6 +960,7 @@
         <div class="g5w-lockmsg"></div>
       </div>
 
+      <!-- ===== DOE STEP 4: INTERPRETATION ===== -->
       <!-- STEP 4 ---------------------------------------------------------- -->
       <div class="card g5w-step" id="doe-step-4" data-step="4">
         <div class="g5w-head"><span class="g5w-num">4</span><h3>What do the results mean?</h3><span class="g5w-state"></span></div>
@@ -970,6 +985,7 @@
     </div>
   </div>
 
+  <!-- ===== LOAD THE SCRIPTS: the order matters, later files build on earlier ones ===== -->
   <!-- Interactive graphs: Plotly.js is served locally from vendor/ (no CDN, works offline) -->
   <script src="/vendor/plotly.min.js"></script>
   <script src="/graphs/core.js"></script>

@@ -1,3 +1,9 @@
+# ===== SIEVE ANALYSIS: ALL CALCULATIONS =====
+# WHAT: Calculates the particle size distribution from the sieve weights (Q3, q3, D10/D50/D90, span).
+# Also the powder balance (loss during sieving) and the check against your own limits.
+# USED BY: api.py (tabs 1 and 2), graph_data.py, export.py, doe/api.py and doe/data_input.py (tab 4).
+# MAIN FUNCTIONS: retained_masses(), interpolate_quantile(), analyze_sieve_data(),
+# powder_balance(), check_limits().
 """
 Sieve analysis (Ph. Eur. 2.9.38, ISO 9276-1).
 
@@ -16,11 +22,14 @@ Words used here:
 from __future__ import annotations
 
 import math
+import re
 
 import pandas as pd
 
 from .numeric import LIMIT_COMPARE_DECIMALS, optional_float, parse_finite_float, read_csv_table
 
+# ===== FIXED VALUES OF THE SIEVE ANALYSIS =====
+# Names in capital letters are constants: values that do not change while the program runs.
 # Largest number of sieve files that can be compared at once (each one needs several plots)
 MAX_BATCH_FILES = 10
 
@@ -60,11 +69,36 @@ REQUIRED_SIEVE_COLUMNS = ("mesh_um", "empty_g", "full_g")
 
 INTERPOLATION_MODES = ("linear", "log")
 
+# Finest woven wire sieve. A finer value written like "1.600" is almost certainly 1600 with a thousands point.
+# Source: ISO 3310-1 (test sieves of metal wire cloth, 20 µm to 125 mm)
+FINEST_WIRE_SIEVE_UM = 20.0
+
 
 # =============================================================================
 # Reading and checking the input
 # =============================================================================
 
+# ===== READ A SIEVE SIZE: "1.600" IS REFUSED =====
+# INPUT: mesh size or x_max as typed. OUTPUT: size in µm, or an error for a likely thousands point.
+# MEANING: 1.600 would be read as 1.6 µm, although the 1600 µm sieve is meant.
+def read_size_um(value, field_name: str) -> float:
+    """
+    Reads a mesh size or x_max [µm]. "1.600" or "1,600" is refused: it would be read as 1.6 µm, although
+    1600 µm is meant. "125.000" stays 125, because that is a real sieve size. Weights are not
+    checked this way: 1.600 g is a normal reading of a balance.
+    """
+    size = parse_finite_float(value, field_name)
+    if isinstance(value, str) and 0.0 < size < FINEST_WIRE_SIEVE_UM and re.fullmatch(r"\d{1,3}[.,]\d{3}", value.strip()):
+        whole = re.sub(r"[.,]", "", value.strip())
+        raise ValueError(
+            f"Invalid value for '{field_name}': '{value.strip()}' is ambiguous. Write {whole} without a thousands "
+            f"separator, or {size:g} if you really mean {size:g} µm."
+        )
+    return size
+
+
+# WHAT: Reads the table of tab 1. INPUT: rows [mesh size, empty sieve, sieve + powder].
+# OUTPUT: three lists of numbers (mesh sizes, empty weights, full weights).
 def read_sieve_rows(rows) -> tuple[list[float], list[float], list[float]]:
     """
     Reads the sieve table sent by the web page: a list of rows
@@ -78,12 +112,14 @@ def read_sieve_rows(rows) -> tuple[list[float], list[float], list[float]]:
     for number, row in enumerate(rows, start=1):
         if not isinstance(row, (list, tuple)) or len(row) != 3:
             raise ValueError(f"Row {number}: expected [mesh_um, empty_g, full_g].")
-        mesh.append(parse_finite_float(row[0], f"Row {number}, Mesh size [µm]"))
+        mesh.append(read_size_um(row[0], f"Row {number}, Mesh size [µm]"))
         empty.append(parse_finite_float(row[1], f"Row {number}, Empty sieve [g]"))
         full.append(parse_finite_float(row[2], f"Row {number}, Sieve + residue [g]"))
     return mesh, empty, full
 
 
+# WHAT: The same for an uploaded CSV file (columns mesh_um, empty_g, full_g).
+# Checks the sieve stack at once, so mistakes show up during the upload.
 def read_sieve_csv(csv_text: str) -> tuple[list[float], list[float], list[float]]:
     """
     Reads and checks a sieve CSV file with the columns mesh_um, empty_g and full_g.
@@ -91,7 +127,7 @@ def read_sieve_csv(csv_text: str) -> tuple[list[float], list[float], list[float]
     """
     mesh, empty, full = [], [], []
     for line_number, row in enumerate(read_csv_table(csv_text, REQUIRED_SIEVE_COLUMNS), start=2):
-        mesh.append(parse_finite_float(row["mesh_um"], f"CSV line {line_number} 'mesh_um'"))
+        mesh.append(read_size_um(row["mesh_um"], f"CSV line {line_number} 'mesh_um'"))
         empty.append(parse_finite_float(row["empty_g"], f"CSV line {line_number} 'empty_g'"))
         full.append(parse_finite_float(row["full_g"], f"CSV line {line_number} 'full_g'"))
     # The file itself has no x_max, so it is checked with one that fits its sieves
@@ -99,6 +135,8 @@ def read_sieve_csv(csv_text: str) -> tuple[list[float], list[float], list[float]
     return mesh, empty, full
 
 
+# FORMULA: x_max = the larger of 2000 µm and 1.25 · coarsest sieve.
+# MEANING: x_max is the assumed largest particle size; nobody measures above the top sieve.
 def suggested_x_max(coarsest_sieve_um: float) -> float:
     """
     Upper size limit that fits a sieve stack: the default 2000 µm, or 25 % above
@@ -107,11 +145,15 @@ def suggested_x_max(coarsest_sieve_um: float) -> float:
     return max(DEFAULT_X_MAX_UM, coarsest_sieve_um * 1.25)
 
 
+# Reads x_max and the type of interpolation: "linear" or "log" (logarithmic size axis).
+# Interpolation = calculating a value that lies between two measured points.
 def read_x_max_and_mode(inputs: dict) -> tuple[float, str]:
     """Reads the upper size limit x_max [µm] and the interpolation mode from a request."""
     x_max = optional_float(inputs.get("x_max_um"), "Upper size limit x_max [µm]")
     if x_max is None:
         x_max = DEFAULT_X_MAX_UM
+    else:
+        x_max = read_size_um(inputs["x_max_um"], "Upper size limit x_max [µm]")
     if x_max <= 0.0:
         raise ValueError("Upper size limit x_max must be > 0 µm.")
 
@@ -121,6 +163,10 @@ def read_x_max_and_mode(inputs: dict) -> tuple[float, str]:
     return x_max, mode.strip().lower()
 
 
+# ===== CHECK THE SIEVE DATA AND CALCULATE THE POWDER MASS PER SIEVE =====
+# FORMULA: mass on the sieve = weight (sieve + powder) - weight (empty sieve).
+# MEANING: Shows how much powder stayed on each stage of the sieve stack.
+# OUTPUT: list of masses in g; impossible data give an error with the number of the stage.
 def retained_masses(mesh: list[float], empty: list[float], full: list[float], x_max_um: float) -> list[float]:
     """
     Checks that a sieve stack is physically possible and returns the powder
@@ -133,6 +179,7 @@ def retained_masses(mesh: list[float], empty: list[float], full: list[float], x_
             f"are required (received {len(mesh)})."
         )
 
+    # Check 1: no value is negative, and a full sieve is never lighter than the empty one.
     for stage, (mesh_um, empty_g, full_g) in enumerate(zip(mesh, empty, full), start=1):
         # Source: Ph. Eur. 2.9.38 / SI physical non-negativity — apertures and masses cannot be negative
         if mesh_um < 0.0:
@@ -148,6 +195,7 @@ def retained_masses(mesh: list[float], empty: list[float], full: list[float], x_
                 f"({empty_g} g). Retained mass cannot be negative."
             )
 
+    # Check 2: the sieves are ordered from coarse to fine.
     # Source: Ph. Eur. 2.9.38 / ISO 9276-1 — sieves must be ordered strictly decreasing from top sieve to pan
     for index in range(len(mesh) - 1):
         if mesh[index] <= mesh[index + 1]:
@@ -157,12 +205,14 @@ def retained_masses(mesh: list[float], empty: list[float], full: list[float], x_
                 f"Stage {index + 2} ({mesh[index + 1]} µm)."
             )
 
+    # Check 3: the last row is the collecting pan with 0 µm.
     # Source: Ph. Eur. 2.9.38 / ISO 9276-1 — final row must be the collecting pan (aperture = 0 µm)
     if mesh[-1] != PAN_MESH_UM:
         raise ValueError(
             f"Final row must be the collecting pan with mesh size {PAN_MESH_UM} µm (received {mesh[-1]} µm)."
         )
 
+    # Check 4: x_max is larger than the coarsest sieve.
     # Source: ISO 9276-1 — upper boundary x_max must strictly exceed top sieve aperture so dx_0 = x_max - x_0 > 0
     if x_max_um <= mesh[0]:
         raise ValueError(
@@ -170,6 +220,7 @@ def retained_masses(mesh: list[float], empty: list[float], full: list[float], x_
             f"the largest sieve mesh size ({mesh[0]} µm)."
         )
 
+    # The actual calculation: full minus empty, for every stage.
     # Source: Ph. Eur. 2.9.38 — gravimetric retained mass m_i = m_full,i - m_empty,i
     retained = [round(full_g - empty_g, RETAINED_MASS_DECIMALS) for full_g, empty_g in zip(full, empty)]
 
@@ -186,6 +237,8 @@ def retained_masses(mesh: list[float], empty: list[float], full: list[float], x_
 # Interpolation on the (x, Q3) grid
 # =============================================================================
 
+# ===== INTERPOLATION: VALUES BETWEEN THE POINTS OF THE Q3 CURVE =====
+# Safety check before calculating: sizes must rise and Q3 must never fall.
 def check_grid(x_asc: list[float], q3_asc: list[float], mode: str) -> None:
     """Checks an (x, Q3) grid before interpolating on it: sizes rising, Q3 never falling."""
     if mode not in INTERPOLATION_MODES:
@@ -205,6 +258,10 @@ def check_grid(x_asc: list[float], q3_asc: list[float], mode: str) -> None:
             )
 
 
+# ===== CALCULATE D10/D50/D90: FROM PERCENT TO PARTICLE SIZE =====
+# FORMULA (linear): x = x_lower + (target - Q_lower) / (Q_upper - Q_lower) · (x_upper - x_lower).
+# MEANING: D50 = 300 µm means that 50 % of the powder mass is finer than 300 µm (median).
+# INPUT: target in %, Q3 values, sizes, mode. OUTPUT: (size in µm, fallback yes/no, interval).
 def interpolate_quantile(
     q_target: float, q3_asc: list[float], x_asc: list[float], mode: str = "linear"
 ) -> tuple[float, bool, int]:
@@ -241,6 +298,7 @@ def interpolate_quantile(
         if q_target == q_upper:
             return x_upper, False, i
 
+        # How far between the two points is the target? 0 = at the lower point, 1 = at the upper point.
         # Normalized interpolation fraction within the bracketing cumulative interval
         # Source: ISO 9276-1; Ph. Eur. 2.9.38
         fraction = (q_target - q_lower) / (q_upper - q_lower)
@@ -258,6 +316,10 @@ def interpolate_quantile(
     )
 
 
+# ===== THE OTHER DIRECTION: FROM PARTICLE SIZE TO PERCENT =====
+# FORMULA (linear): Q3 = Q_lower + (x - x_lower) / (x_upper - x_lower) · (Q_upper - Q_lower).
+# MEANING: Answers "What % of the mass is finer than x µm?".
+# IN THE APP: "Read values" in the interactive graph and the comparison with a reference batch.
 def interpolate_cumulative_at_size(
     x_target: float, q3_asc: list[float], x_asc: list[float], mode: str = "linear"
 ) -> tuple[float, bool, int]:
@@ -304,6 +366,10 @@ def interpolate_cumulative_at_size(
 # The sieve analysis itself
 # =============================================================================
 
+# ===== THE CORE: COMPLETE EVALUATION OF ONE SIEVE STACK =====
+# INPUT: mesh sizes, empty and full weights, x_max, mode.
+# OUTPUT: table (one row per stage) and metrics (D10, D50, D90, span, total mass ...).
+# IN THE APP: result boxes, both graphs and "Sieve analysis summary table" in tabs 1 and 2.
 def analyze_sieve_data(
     mesh: list[float],
     empty: list[float],
@@ -325,6 +391,9 @@ def analyze_sieve_data(
     """
     retained = retained_masses(mesh, empty, full, x_max_um)
 
+    # ===== CALCULATE ΔQ3 AND Q3 =====
+    # FORMULA: ΔQ3 = mass on the sieve / total mass · 100;  Q3 = sum of ΔQ3 of all finer stages.
+    # MEANING: ΔQ3 is the mass share of one size class, Q3 the share that falls through the sieve.
     # Source: Ph. Eur. 2.9.38; ISO 9276-1 (total recovered powder mass across all sieves and pan)
     total_mass = float(sum(retained))
 
@@ -338,6 +407,9 @@ def analyze_sieve_data(
         for i in range(len(mesh))
     ]
 
+    # ===== CALCULATE THE DENSITY DISTRIBUTION q3 =====
+    # FORMULA: q3 = ΔQ3 / class width, class width = next coarser sieve - this sieve.
+    # MEANING: Makes size classes of different width comparable; high bars = frequent sizes.
     # Source: ISO 9276-1 (upper aperture limit of size class i is adjacent coarser sieve or assumed x_max)
     upper_bounds = [x_max_um] + mesh[:-1]
     # Source: ISO 9276-1 (particle size class width Delta x_i = x_upper,i - x_lower,i [µm])
@@ -347,6 +419,7 @@ def analyze_sieve_data(
     # Source: ISO 9276-1 (mass density distribution q3(x_i) = Delta Q3_i / Delta x_i [%/µm])
     q3_density = [share / width for share, width in zip(delta_q3_pct, class_widths)]
 
+    # All columns together form the summary table shown in the app.
     table = pd.DataFrame({
         "Sieve": [f"Sieve {i + 1}" for i in range(len(mesh) - 1)] + ["Pan"],
         "Mesh size [µm]": mesh,
@@ -360,16 +433,21 @@ def analyze_sieve_data(
         "q3 [%/µm]": q3_density,
     })
 
+    # Curve points for Q3 in rising order: from (0 µm, 0 %) to (x_max, 100 %). The last point is assumed.
     # Ascending (x, Q3) grid from pan (0 µm, 0%) to assumed maximum particle size (x_max_um, 100%)
     # Source: ISO 9276-1; Ph. Eur. 2.9.38
     grid_x = list(reversed(mesh)) + [x_max_um]
     grid_q3 = list(reversed(q3_undersize_pct)) + [100.0]
 
+    # ===== FIND D10/D50/D90 FOR THIS POWDER =====
+    # The same function three times, only with 10, 50 and 90 % as the target.
     # Source: ISO 9276-1; Ph. Eur. 2.9.38; USP <429> (characteristic quantiles at Q3 = 10%, 50%, 90%)
     d10, d10_fell_back, _ = interpolate_quantile(10.0, grid_q3, grid_x, interpolation_mode)
     d50, d50_fell_back, _ = interpolate_quantile(50.0, grid_q3, grid_x, interpolation_mode)
     d90, d90_fell_back, _ = interpolate_quantile(90.0, grid_q3, grid_x, interpolation_mode)
 
+    # ===== COLLECT NOTES FOR THE USER =====
+    # Reported when log was not possible or a D value lies above the coarsest sieve (not measured).
     notes = []
     fell_back = [
         name for name, flag in (("D10", d10_fell_back), ("D50", d50_fell_back), ("D90", d90_fell_back)) if flag
@@ -391,6 +469,9 @@ def analyze_sieve_data(
             f"x_max ({x_max_um:g} µm)."
         )
 
+    # ===== CALCULATE THE SPAN (WIDTH OF THE DISTRIBUTION) =====
+    # FORMULA: span = D90 - D10;  relative span = (D90 - D10) / D50.
+    # MEANING: Small relative span = particles of similar size = narrow distribution.
     # Source: ISO 9276-1 (interdecile distribution width = D90 - D10 [µm])
     span_um = d90 - d10
     if d50 <= 0.0:
@@ -400,6 +481,7 @@ def analyze_sieve_data(
     # Source: ISO 9276-1; USP <429> (dimensionless relative span = (D90 - D10) / D50)
     relative_span = span_um / d50
 
+    # All key figures in one dictionary (dict: name -> value), so that other files find them easily.
     metrics = {
         "total_mass_g": round(total_mass, 4),
         "x_max_um": round(x_max_um, 4),
@@ -422,6 +504,10 @@ def analyze_sieve_data(
 # Powder balance: how much of the sample was found again on the sieves
 # =============================================================================
 
+# ===== POWDER BALANCE: HOW MUCH WAS LOST DURING SIEVING? =====
+# FORMULA: loss % = (initial mass - mass found again) / initial mass · 100;  recovery = 100 - loss.
+# MEANING: The code flags a loss of more than 5 % and cites Ph. Eur. 2.9.38 for this limit.
+# INPUT: mass on the sieves, initial mass. IN THE APP: card "Powder retained vs. lost".
 def powder_balance(retained_g: float, initial_g: float | None) -> dict | None:
     """
     Compares the powder found on the sieves with the mass put in.
@@ -455,6 +541,7 @@ def powder_balance(retained_g: float, initial_g: float | None) -> dict | None:
     }
 
 
+# OUTPUT: warning text for the comparison table and metadata, or empty text if everything is plausible.
 def balance_warning(balance: dict) -> str:
     """Returns the warning text for a powder balance, or "" when it is plausible."""
     if balance["retained_exceeds_initial"]:
@@ -468,6 +555,8 @@ def balance_warning(balance: dict) -> str:
 # Acceptance limits: optional minimum and maximum values chosen by the user
 # =============================================================================
 
+# ===== CHECK YOUR OWN ACCEPTANCE LIMITS =====
+# INPUT: min/max fields of the page. OUTPUT: only the limits that were filled in, as numbers.
 def read_limits(raw) -> dict[str, tuple[float | None, float | None]]:
     """
     Reads the acceptance limits sent by the page: {key: {"min": ..., "max": ...}}.
@@ -490,6 +579,7 @@ def read_limits(raw) -> dict[str, tuple[float | None, float | None]]:
     return limits
 
 
+# Collects the results that can be checked (None = not measured).
 def limit_values(metrics: dict, balance: dict | None, flow: dict | None = None) -> dict:
     """Collects the results that can be checked against limits (None = not available)."""
     flow = flow or {}
@@ -505,6 +595,7 @@ def limit_values(metrics: dict, balance: dict | None, flow: dict | None = None) 
     }
 
 
+# Writes a limit in readable form, e.g. "200 - 900" or ">= 95".
 def limit_range_text(low: float | None, high: float | None) -> str:
     """Writes a limit as text: "200 - 900", ">= 95" or "<= 15"."""
     if low is not None and high is not None:
@@ -512,6 +603,9 @@ def limit_range_text(low: float | None, high: float | None) -> str:
     return f">= {low:g}" if low is not None else f"<= {high:g}"
 
 
+# WHAT: Compares every value with its limit: minimum <= value <= maximum.
+# OUTPUT: table rows, overall verdict and the names of the values that failed.
+# IN THE APP: card "Limit check" (tab 1) and column "Limits" (tab 2), green or red.
 def check_limits(values: dict, limits: dict) -> tuple[list[list[str]], str, list[str]]:
     """
     Compares results with the acceptance limits.

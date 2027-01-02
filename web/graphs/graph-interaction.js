@@ -1,3 +1,7 @@
+// ===== INTERACTIVE GRAPHS 5/9: MOUSE AND KEYBOARD =====
+// WHAT: Zoom, move, undo/redo and read values with the mouse.
+// USED BY: graph.js (adds more functions to the Graph object).
+// IMPORTANT: Values you read are interpolated in Python (/api/graph_query), not estimated here.
 /* =============================================================================
  * Group 5 — Interactive graphs, part 5 of 9: Graph interaction (graph-interaction.js)
  *
@@ -270,6 +274,7 @@
     }
   };
 
+  // Says whether the value was measured, interpolated or only assumed.
   // Short remark behind a live read-out value saying what kind of value it is.
   function liveReadNote(r) {
     if (r.exact_knot) {
@@ -560,6 +565,7 @@
     this.resetUndoable(null, "Graph reset to defaults.");
   };
 
+  // Text of the help for keyboard shortcuts.
   // HTML of the "Keyboard shortcuts & tips" box.
   function helpHtml(kind) {
     return '<strong>Keyboard shortcuts</strong> (click the graph first; it is then outlined):' +
@@ -725,6 +731,7 @@
     return ctx.style.axes.x.type === "log" && G5.KIND_INFO[ctx.kind].x === "size" ? Math.pow(10, v) : v;
   }
 
+  // Takes over titles that were clicked and changed directly in the graph.
   // Title / axis titles edited by clicking them in the graph; returns true when one was edited.
   function applyTextEdits(style, ev) {
     const textKeys = {

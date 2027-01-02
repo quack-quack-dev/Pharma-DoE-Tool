@@ -1,3 +1,6 @@
+# ===== TESTS OF THE DESIGN OF EXPERIMENTS =====
+# WHAT: Recalculates a published example of the FDA and compares F values and design space.
+# CHECKS: powder_tool/doe/.
 """
 Checks the DoE part with a published example. Run from the project folder with: pytest
 
@@ -47,6 +50,7 @@ def test_plan_has_eight_corners_and_three_center_points():
     assert len(answer["runs"]) == 11
 
 
+# The F values must agree with the published table to within 0.01.
 def test_anova_matches_fda_table_24():
     anova = analyze()["results"][0]["fit"]["anova"]
     f_values = {row["source"]: row["F"] for row in anova["terms"]}
@@ -55,6 +59,7 @@ def test_anova_matches_fda_table_24():
     assert anova["total"]["ss"] == pytest.approx(750.07, abs=0.01)
 
 
+# The allowed area at the lower edge must match the published figure.
 def test_overlay_matches_fda_figure_18():
     overlay = analyze(overlay={"x": 0, "y": 1, "hold": ["20", "3", "50"], "safe": False,
                                "limits": {"Dissolution": {"min": "80"}, "ffc": {"min": "6"}}})["overlay"]

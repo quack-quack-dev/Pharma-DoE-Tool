@@ -1,3 +1,8 @@
+# ===== DOE: CHARTS =====
+# WHAT: Prepares the data for the interactive DoE graphs and draws the same graphs as pictures.
+# Pattern: _doe_..._data() returns numbers for the browser, _doe_plot_...() draws the PNG picture.
+# USED BY: doe/api.py. The interactive version is drawn by web/doe.js.
+# MAIN FUNCTIONS: _doe_build_plots(), _doe_pareto_data(), _doe_contour_data().
 """DoE graphs: Matplotlib pictures for the report and data for the interactive graphs."""
 
 from __future__ import annotations
@@ -39,10 +44,14 @@ DOE_CONTOUR_GRID = 61          # grid points per axis of the contour plot (coded
 DOE_PLOT_DPI = 110
 
 
+# OUTPUT per term: significant yes/no, p-value, effect. Controls the colours in all DoE graphs.
+# For A² the effect is the coefficient itself: the change from the middle (0) to the edge (1).
 def _doe_term_significance(fit: dict) -> dict[str, dict]:
     """
     Per term label: {"sig": True/False/None, "p": p-value or None, "effect": signed effect}.
     Same rule as the interpretation: p < alpha when error df exist, otherwise |effect| > Lenth ME.
+    Effect of a two-level term = 2 x coefficient (coded -1 to +1). A squared term and CtPt run from
+    0 to 1 only, so their effect is the coefficient itself; Lenth's limit does not apply to them.
     """
     alpha = fit["alpha"]
     df_e = fit["anova"]["error"]["df"]
@@ -52,10 +61,10 @@ def _doe_term_significance(fit: dict) -> dict[str, dict]:
     for c in fit["coefficients"]:
         if c["term"] == "Intercept":
             continue
-        eff = c["effect"] if c["effect"] is not None else 2.0 * c["coef"]
+        eff = c["effect"] if c["effect"] is not None else c["coef"]
         if p_ok:
             sig = c["p"] is not None and c["p"] < alpha
-        elif me is not None:
+        elif me is not None and c["effect"] is not None:
             sig = abs(eff) > me
         else:
             sig = None
@@ -63,6 +72,9 @@ def _doe_term_significance(fit: dict) -> dict[str, dict]:
     return out
 
 
+# ===== PARETO CHART: WHICH TERMS MATTER MOST? =====
+# VALUE: |t| = |coefficient / standard error|, or |effect| when no error can be estimated.
+# MEANING: Bar beyond the significance line = the influence is statistically supported.
 def _doe_pareto_data(res: dict, factors: list[dict]) -> dict:
     fit = res["fit"]
     rows = [c for c in fit["coefficients"] if c["exponents"] is not None]
@@ -75,7 +87,7 @@ def _doe_pareto_data(res: dict, factors: list[dict]) -> dict:
         note = "" if line is not None else "No degrees of freedom left for a significance limit."
         line2 = None
     else:
-        values = [abs(c["effect"]) if c["effect"] is not None else abs(2.0 * c["coef"]) for c in rows]
+        values = [abs(c["effect"] if c["effect"] is not None else c["coef"]) for c in rows]
         xlabel = "|Effect| (= 2 x |coded coefficient|)"
         lenth = fit.get("lenth") or {}
         line = lenth.get("me")
@@ -83,6 +95,8 @@ def _doe_pareto_data(res: dict, factors: list[dict]) -> dict:
         line_label = f"Lenth ME = {line:.4g} (orientation only, no error df)" if line is not None else ""
         note = ("No error degrees of freedom: limit from Lenth's pseudo standard error (orientation only)."
                 if line is not None else "No significance limit available (no error df).")
+    if any(2 in c["exponents"] for c in rows):
+        note = (note + " " if note else "") + "Squared terms: change from the middle to the edge."
     order = sorted(range(len(rows)), key=lambda i: values[i], reverse=True)
     labels = [(rows[i]["term"] + ": " + rows[i]["name"]) if rows[i]["term"] != "CtPt" else "CtPt (curvature)" for i in order]
     sig = _doe_term_significance(fit)
@@ -94,6 +108,8 @@ def _doe_pareto_data(res: dict, factors: list[dict]) -> dict:
             "line": line, "line2": line2, "line_label": line_label, "xlabel": xlabel, "note": note}
 
 
+# ===== MAIN EFFECTS: MEAN PER FACTOR LEVEL =====
+# Steep line = strong influence, horizontal line = hardly any influence.
 def _doe_main_data(res: dict, factors: list[dict], centers) -> dict:
     panels = []
     sig = _doe_term_significance(res["fit"])
@@ -110,6 +126,8 @@ def _doe_main_data(res: dict, factors: list[dict], centers) -> dict:
     return {"panels": panels, "grand_mean": float(np.mean(res["_y"])), "center_mean": center_mean, "ylabel": res["lhs"]}
 
 
+# ===== INTERACTIONS OF TWO FACTORS =====
+# Parallel lines = no interaction, clearly different slopes or crossing lines = interaction.
 def _doe_interaction_data(res: dict, factors: list[dict]) -> dict:
     panels = []
     sig = _doe_term_significance(res["fit"])
@@ -128,6 +146,9 @@ def _doe_interaction_data(res: dict, factors: list[dict]) -> dict:
     return {"panels": panels, "ylabel": res["lhs"]}
 
 
+# ===== CONTOUR PLOT (HEIGHT MAP OF THE MODEL) =====
+# OUTPUT: predicted result for 61 x 61 settings of two factors.
+# The other factors are held constant (default: middle or first variant).
 def _doe_contour_data(res: dict, factors: list[dict], request: dict | None) -> dict | None:
     numeric = [f["index"] for f in factors if f["type"] == "numeric"]
     if len(numeric) < 2:
@@ -162,12 +183,15 @@ def _doe_contour_data(res: dict, factors: list[dict], request: dict | None) -> d
             "points_y": [fy["center"] + p[1] * fy["half"] for p in design]}
 
 
+# ===== RESIDUALS: DEVIATION BETWEEN MEASUREMENT AND MODEL =====
+# Wanted: a random cloud of points around 0 without a pattern.
 def _doe_residual_data(res: dict) -> dict:
     return {"fitted": [r["fitted"] for r in res["runs"]], "residuals": [r["residual"] for r in res["runs"]],
             "labels": [str(r["run_order"] if r["run_order"] is not None else r["label"]) for r in res["runs"]],
             "ylabel": "Residual", "xlabel": "Fitted " + res["lhs"], "s": res["fit"].get("s")}
 
 
+# OUTPUT: empty chart in the common style of the app.
 def _doe_new_fig(title: str, w: float = 8.6, h: float = 4.8, ncols: int = 1, nrows: int = 1, **kw):
     fig = Figure(figsize=(w, h))      # not pyplot: only powder_tool/plots.py may import it
     axes = fig.subplots(nrows, ncols, squeeze=False, **kw)
@@ -185,6 +209,7 @@ DOE_LIMIT_COLOR = "#c0392b"
 DOE_LEVEL_COLORS = ("#0072B2", "#D55E00", "#7a7a7a")
 
 
+# OUTPUT: text "significant" or "not significant", with the p-value if available.
 def _doe_sig_text(sig, p) -> str:
     if sig is None:
         return ""
@@ -193,6 +218,8 @@ def _doe_sig_text(sig, p) -> str:
     return "not significant"
 
 
+# ===== FROM HERE ON: THE SAME GRAPHS AS PICTURES FOR REPORT AND ZIP =====
+# Draws the Pareto chart.
 def _doe_plot_pareto(d: dict, lhs: str):
     n = len(d["values"])
     fig, axes = _doe_new_fig(f"Which terms matter most? - {lhs}", w=8.8, h=max(3.0, 0.5 * n + 1.9))
@@ -224,6 +251,7 @@ def _doe_plot_pareto(d: dict, lhs: str):
     return fig
 
 
+# Draws the main effects.
 def _doe_plot_main(d: dict):
     k = len(d["panels"])
     fig, axes = _doe_new_fig(f"Main effects - {d['ylabel']}", w=max(6.0, 2.9 * k + 1.0), h=4.1, ncols=k, sharey=True)
@@ -250,6 +278,7 @@ def _doe_plot_main(d: dict):
     return fig
 
 
+# Draws the interactions.
 def _doe_plot_interaction(d: dict):
     n = len(d["panels"])
     ncols = min(3, n)
@@ -276,6 +305,7 @@ def _doe_plot_interaction(d: dict):
     return fig
 
 
+# Draws the residuals.
 def _doe_plot_residuals(d: dict):
     fig, axes = _doe_new_fig("Residuals versus fitted values", w=7.6, h=4.4)
     ax = axes[0, 0]
@@ -303,6 +333,7 @@ def _doe_plot_residuals(d: dict):
     return fig
 
 
+# Draws the contour map.
 def _doe_plot_contour(d: dict):
     fig, axes = _doe_new_fig(f"Contour plot - {d['zlabel']}", w=7.4, h=5.6)
     ax = axes[0, 0]
@@ -321,6 +352,7 @@ def _doe_plot_contour(d: dict):
     return fig
 
 
+# Draws the map of the allowed area (overlay).
 def _doe_plot_overlay(d: dict):
     from matplotlib.lines import Line2D
     from matplotlib.patches import Patch
@@ -346,6 +378,7 @@ def _doe_plot_overlay(d: dict):
     return fig
 
 
+# Draws the charts for checking the assumptions.
 def _doe_plot_diag(diag: dict, kind: str, lhs: str):
     """Normal probability plot ('normal') or residuals versus run order ('run_order') of the studentized residuals."""
     normal = kind == "normal"
@@ -371,6 +404,8 @@ def _doe_plot_diag(diag: dict, kind: str, lhs: str):
     return fig
 
 
+# ===== CREATE ALL CHARTS OF ONE RESULT =====
+# OUTPUT: (data for the browser, PNG pictures for the ZIP file).
 def _doe_build_plots(res: dict, factors: list[dict], contour_req: dict | None, footer: list[str]) -> tuple[dict, dict[str, bytes]]:
     """Plot data (JSON) for the interactive graphs + Matplotlib PNGs (with metadata footer) for UI fallback / ZIP."""
     centers = res.get("_flags")

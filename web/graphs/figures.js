@@ -1,3 +1,8 @@
+// ===== INTERACTIVE GRAPHS 3/9: TURN DATA INTO A CHART =====
+// WHAT: Translates the data from Python into a description that Plotly can draw.
+// Trace = one drawn data series (curve or bars), layout = axes, title, legend.
+// USED BY: graph.js (display) and export.js (files).
+// MAIN FUNCTIONS: buildFigure(), buildQ3(), buildDensity(), buildFlow().
 /* =============================================================================
  * Group 5 — Interactive graphs, part 3 of 9: Figure building (figures.js)
  *
@@ -218,6 +223,7 @@
     }
   }
 
+  // Builds an axis: linear, logarithmic or with names instead of numbers.
   // Builds the Plotly settings of one axis. which: "x" or "y" (which axis style to use);
   // opts: title, range, cat (category axis), reversed, allowNegative, noSpikes, domain, anchor ...
   function buildAxis(ctx, which, opts) {
@@ -432,6 +438,7 @@
     };
   }
 
+  // Draws the markers D10, D50 and D90.
   // Quantile markers, reference lines, labels; opts.yidFor maps dataset key -> y axis id
   function addQuantiles(ctx, fig, opts) {
     const quantStyle = ctx.style.quantiles;
@@ -555,6 +562,7 @@
     }
   }
 
+  // ===== GRAPH: CUMULATIVE CURVE Q3 (TABS 1 AND 2) =====
   // Cumulative distribution Q₃(x): one curve per batch, quantiles, axes
   function buildQ3(ctx, fig) {
     const style = ctx.style;
@@ -687,6 +695,8 @@
     };
   }
 
+  // ===== GRAPH: DENSITY DISTRIBUTION q3 (TABS 1 AND 2) =====
+  // The pan (0 µm) cannot be shown on a log axis; it is cut off for the display only.
   // Density distribution q₃(x): bars for one batch, or panels / overlay for several batches
   function buildDensity(ctx, fig) {
     const style = ctx.style;
@@ -729,6 +739,7 @@
     fig.sizeAxes = ["xaxis"];
   }
 
+  // ===== GRAPH: MASS SHARE PER SIZE CLASS, BARS SIDE BY SIDE (TAB 2) =====
   // Mass share ΔQ₃ per size class: bars of all batches side by side (or overlaid)
   function buildGrouped(ctx, fig) {
     const style = ctx.style;
@@ -943,6 +954,7 @@
       "ΔD50 = D50(batch) − D50(reference): positive = coarser, negative = finer.");
   }
 
+  // ===== GRAPH: COMPARISON OF D10 / D50 / D90 (TAB 2) =====
   // Quantile comparison: one row per batch with its D10, D50 and D90 on the particle-size axis
   function buildQuantCmp(ctx, fig) {
     const style = ctx.style;
@@ -1094,6 +1106,8 @@
     fig.annMap.push(null);
   }
 
+  // ===== GRAPH: DIFFERENCE FROM THE REFERENCE (TAB 2) =====
+  // It shows ΔQ3 = Q3(batch) - Q3(reference); graph_data.py calculated it.
   // ΔQ₃(x) = Q₃(batch) − Q₃(reference); values computed in Python (/api/graph_reference)
   function buildQ3Diff(ctx, fig) {
     const style = ctx.style;
@@ -1219,6 +1233,7 @@
     });
   }
 
+  // ===== GRAPH: FLOWABILITY OF ALL BATCHES (TAB 2) =====
   // Flowability comparison: one panel per flow property, one horizontal bar per batch
   function buildFlow(ctx, fig) {
     const flows = (ctx.extra && ctx.extra.flow) || [];
@@ -1317,6 +1332,7 @@
     return null;
   }
 
+  // Draws the user's own texts, arrows and lines.
   // Adds the annotations drawn by the user (texts, arrows, lines, points, ranges) to the figure
   function addUserAnnotations(ctx, fig, includeUser) {
     const style = ctx.style;
@@ -1520,6 +1536,7 @@
     return String(+v.toFixed(decimals));
   }
 
+  // Chooses numbers that are easy to read for the logarithmic size axis.
   // Tick positions for a log size axis. range = [log10(lowest), log10(highest)] as Plotly stores it.
   // Returns { vals, text, minor } or null when the range is not usable.
   function logSizeTicks(range) {
@@ -1600,6 +1617,7 @@
     }
   }
 
+  // ===== DISTRIBUTOR: WHICH GRAPH IS BUILT? =====
   // Calls the builder that belongs to the kind of graph; it fills fig with traces, axes and notes
   function buildKind(ctx, fig) {
     switch (ctx.kind) {
@@ -1652,6 +1670,8 @@
     return out;
   }
 
+  // ===== PUT THE COMPLETE CHART TOGETHER =====
+  // INPUT: data and appearance. OUTPUT: traces and layout for Plotly.
   /*
    * buildFigure(ctx, opt) — opt.export: export settings (title/legend/annotations/transparent),
    * opt.size: {width, height} in layout px, opt.view: axis ranges to freeze (current zoom).

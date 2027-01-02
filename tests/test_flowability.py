@@ -1,3 +1,6 @@
+# ===== TESTS OF THE FLOWABILITY =====
+# WHAT: Checks Carr, Hausner, angle of repose, flow time, SD and all class limits with hand values.
+# CHECKS: powder_tool/flowability.py.
 """
 Flowability formulas checked against values calculated by hand.
 
@@ -17,6 +20,7 @@ def one_batch(*runs: dict) -> dict:
     return call("/api/flowability", {"batches": [{"name": "Test", "runs": list(runs)}]})["batches"][0]
 
 
+# Example: V0 = 100 mL, Vf = 80 mL gives Carr 20 % and Hausner 1.25.
 def test_carr_index_and_hausner_ratio():
     # m = 100 g, V0 = 100 mL, Vf = 80 mL
     batch = one_batch({"m": "100", "v0": "100", "vf": "80"})
@@ -28,6 +32,7 @@ def test_carr_index_and_hausner_ratio():
     assert batch["metrics"]["hr"]["rating"] == "Fair"
 
 
+# Example: a cone 50 mm high with 100 mm diameter gives 45°.
 def test_angle_of_repose():
     # cone height 50 mm on a base of 100 mm diameter: arctan(2 * 50 / 100) = 45 degrees
     batch = one_batch({"ht": "50", "d": "100"})

@@ -1,3 +1,8 @@
+# ===== SMALL WEB SERVER ON YOUR OWN COMPUTER =====
+# WHAT: Sends the page to the browser and accepts calculation requests. The internet is not
+# needed: 127.0.0.1 is always your own computer.
+# USED BY: Group_5_tool.py (calls main()). USES: api.py, media.py, paths.py, export.py.
+# MAIN FUNCTIONS: main(), do_GET() (send files), do_POST() (start a calculation).
 """
 The local web server and the start of the tool.
 
@@ -25,6 +30,8 @@ from .export import TOOL_VERSION
 from .media import list_available_media, resolve_media_file
 from .paths import executable_base_dir, get_resource_dir
 
+# ===== SERVER SETTINGS =====
+# Port = "door number" of the program on the computer; the address is usually http://127.0.0.1:8765.
 # Port of the local web page. If it is already in use, a free one is chosen at start-up.
 PORT = 8765
 
@@ -43,6 +50,8 @@ LARGE_REQUEST_LIMITS = {
 PLOTLY_ADDRESS = "/vendor/plotly.min.js"
 PLOTLY_FILE = "plotly.min.js"
 
+# ===== WHICH FILES BELONG TO THE WEB PAGE? =====
+# Left the address in the browser, right the file in web/. Other files in web/ are not handed out.
 # The page itself: address in the browser -> (file in web/, content type)
 WEB_FILES = {
     "/": ("index.html", "text/html; charset=utf-8"),
@@ -68,10 +77,13 @@ WEB_FILES = {
 # single-file executable survives temporary-folder clean-up on Windows.
 _PRELOADED_WEB_FILES: dict[str, bytes] = {}
 
+# ===== ONLY ONE CALCULATION AT A TIME =====
+# Matplotlib cannot draw two charts at the same moment, so the next request has to wait for the lock.
 # Matplotlib must not draw two figures at the same time, so calculations run one after another.
 CALCULATION_LOCK = threading.Lock()
 
 
+# OUTPUT: True when an optional package (e.g. cairosvg for PDF) is available.
 def optional_package_available(name: str) -> bool:
     """True when an optional package is installed and can be imported."""
     try:
@@ -81,6 +93,8 @@ def optional_package_available(name: str) -> bool:
         return False
 
 
+# Reads the graph library Plotly.js from vendor/. lru_cache remembers the result,
+# so the large file is read only once.
 @lru_cache(maxsize=1)
 def load_plotly() -> bytes | None:
     """Reads vendor/plotly.min.js once. Returns None when the file is missing."""
@@ -95,6 +109,7 @@ def load_plotly() -> bytes | None:
         return None
 
 
+# Loads sample data, page files and Plotly into memory at the start.
 def preload_runtime_resources() -> None:
     """Caches sample CSVs, web page files and Plotly.js in memory at server start-up."""
     load_plotly()
@@ -110,6 +125,7 @@ def preload_runtime_resources() -> None:
                 continue
 
 
+# Reads the version number from the top of the Plotly file.
 def plotly_version(data: bytes) -> str:
     """Reads the version from the licence header at the top of plotly.min.js."""
     head = data[:600].decode("utf-8", errors="replace")
@@ -117,6 +133,8 @@ def plotly_version(data: bytes) -> str:
     return match.group(1) if match else "unknown"
 
 
+# ===== WHAT CAN THIS COMPUTER DO? =====
+# OUTPUT for /api/capabilities: whether Plotly is there and which ways to make a PDF are possible.
 def get_capabilities() -> dict:
     """Tells the page which graph and export features work on this computer."""
     plotly = load_plotly()
@@ -133,6 +151,9 @@ def get_capabilities() -> dict:
     }
 
 
+# ===== THE SERVER ITSELF =====
+# Class = blueprint for an object. Python's ready-made web server is only slightly adapted here.
+# Every request runs in its own thread, so that the page loads smoothly.
 class LocalHTTPServer(ThreadingHTTPServer):
     """Web server whose worker threads end together with the tool."""
 
@@ -141,7 +162,7 @@ class LocalHTTPServer(ThreadingHTTPServer):
     # of raising OSError, allowing a stale background server to steal requests from the new one.
     allow_reuse_address = os.name != "nt"
     # How many new connections may wait until the server gets to them. The page consists of
-    # 16 files that a browser requests at the same moment; with Python's default of 5,
+    # more than 15 files that a browser requests at the same moment; with Python's default of 5,
     # some of those connections are refused and the page starts without some of its scripts.
     request_queue_size = 128
 
@@ -151,9 +172,12 @@ class LocalHTTPServer(ThreadingHTTPServer):
         super().server_bind()
 
 
+# ===== ANSWER THE REQUESTS OF THE BROWSER =====
+# GET = "Send me a file", POST = "Here are inputs, please calculate".
 class RequestHandler(BaseHTTPRequestHandler):
     """Answers every request of the browser. No request may crash the tool (AGENTS.md rule 3)."""
 
+    # Sends a complete answer: status code (200 = ok, 404 = not found) and content.
     def send_answer(self, status: int, content_type: str, data: bytes, cache: bool = False) -> None:
         """Sends one complete answer (status, headers and content) to the browser."""
         try:
@@ -168,10 +192,12 @@ class RequestHandler(BaseHTTPRequestHandler):
         except (BrokenPipeError, ConnectionResetError):
             return  # the browser tab was closed in the meantime
 
+    # Short text answer, e.g. "Page not found".
     def send_text(self, status: int, message: str) -> None:
         """Sends a short plain-text answer, used for "not found" messages."""
         self.send_answer(status, "text/plain; charset=utf-8", message.encode("utf-8"))
 
+    # Sends results as JSON (text format for data that both Python and JavaScript can read).
     def send_json(self, status: int, payload: dict) -> None:
         """Sends a dict as JSON. NaN and Infinity are not valid JSON and give an error answer instead."""
         try:
@@ -181,10 +207,13 @@ class RequestHandler(BaseHTTPRequestHandler):
             status = 500
         self.send_answer(status, "application/json; charset=utf-8", body)
 
+    # Sends an error message in the form that app.js expects: ok = false and error = text.
     def send_error_json(self, status: int, message: str) -> None:
         """Sends an error message in the form the page expects: {"ok": false, "error": ...}."""
         self.send_json(status, {"ok": False, "error": message})
 
+    # ===== SECURITY: DOES THE REQUEST COME FROM OUR OWN PAGE? =====
+    # OUTPUT: True/False. Prevents another website in the same browser from controlling the tool.
     def request_comes_from_own_page(self) -> bool:
         """
         True when a POST request was sent by the tool's own page (or by a program
@@ -202,6 +231,8 @@ class RequestHandler(BaseHTTPRequestHandler):
             return True  # not sent by a web page (for example a test script)
         return urlsplit(origin).netloc in own_hosts
 
+    # ===== SEND FILES =====
+    # WHAT: Uses the address to decide which file or information list is sent back.
     def do_GET(self) -> None:
         """Answers a request for a file: the page, a picture, Plotly.js, or the two small info lists."""
         path = self.path.split("?", 1)[0]
@@ -219,6 +250,7 @@ class RequestHandler(BaseHTTPRequestHandler):
         else:
             self.send_text(404, "Page not found")
 
+    # Sends Plotly.js. If the file is missing, the page shows normal pictures instead of graphs.
     def send_plotly(self) -> None:
         """Sends vendor/plotly.min.js, or a one-line stand-in when the file is missing."""
         content_type = "application/javascript; charset=utf-8"
@@ -229,6 +261,7 @@ class RequestHandler(BaseHTTPRequestHandler):
         else:
             self.send_answer(200, content_type, plotly, cache=True)
 
+    # Sends a picture or video from media/ after media.py has checked the path.
     def send_media_file(self, relative_path: str) -> None:
         """Sends one picture, video or PDF from the media/ folder."""
         resolved = resolve_media_file(relative_path)
@@ -243,6 +276,7 @@ class RequestHandler(BaseHTTPRequestHandler):
             return
         self.send_answer(200, content_type, data)
 
+    # Sends a page file (HTML, CSS, JavaScript) from web/.
     def send_web_file(self, file_name: str, content_type: str) -> None:
         """Sends one file of the page from the web/ folder."""
         data: bytes | None = None
@@ -259,6 +293,9 @@ class RequestHandler(BaseHTTPRequestHandler):
             return
         self.send_answer(200, content_type, data)
 
+    # ===== START A CALCULATION: FROM THE CLICK ON A BUTTON TO THE RESULT =====
+    # FLOW: check the sender -> look up the address -> read the inputs -> run the function from api.py
+    # -> send the result back as JSON. Wrong inputs are reported as text, and the server keeps running.
     def do_POST(self) -> None:
         """Answers a calculation request: checks the sender, reads the JSON body and runs the function from api.py."""
         path = self.path.split("?", 1)[0]
@@ -281,6 +318,7 @@ class RequestHandler(BaseHTTPRequestHandler):
             return  # read_json_body has already sent the error
 
         try:
+            # The actual call happens here: the address selects the matching function in CALCULATIONS.
             with CALCULATION_LOCK:
                 answer = CALCULATIONS[path](inputs)
         except (ValueError, KeyError, TypeError, OverflowError) as exc:
@@ -301,6 +339,7 @@ class RequestHandler(BaseHTTPRequestHandler):
             return
         self.send_json(200, answer)
 
+    # Reads the inputs and checks size, characters and format. OUTPUT: dict, or None after an error.
     def read_json_body(self, max_bytes: int) -> dict | None:
         """Reads and checks the JSON body of a request. Sends an error and returns None if it is unusable."""
         try:
@@ -341,10 +380,12 @@ class RequestHandler(BaseHTTPRequestHandler):
                 return None
         return inputs
 
+    # Empty on purpose: this way the console does not show a line for every request.
     def log_message(self, format: str, *args) -> None:
         """Keeps the console quiet: no line per request."""
 
 
+# Prints a status line if there is a console.
 def say(message: str) -> None:
     """Prints a status line. Does nothing when no console is attached (packaged executable)."""
     if sys.stdout is None:
@@ -355,6 +396,7 @@ def say(message: str) -> None:
         pass
 
 
+# Changes the text on the start picture of the .exe (no effect with a normal Python start).
 def update_splash(status: str) -> None:
     """Updates the native PyInstaller splash screen caption when running as a packaged app."""
     if not getattr(sys, "frozen", False) and "pyi_splash" not in sys.modules:
@@ -368,6 +410,7 @@ def update_splash(status: str) -> None:
         pass
 
 
+# Closes the start picture of the .exe.
 def close_splash() -> None:
     """Dismisses the native PyInstaller splash screen once the server is ready."""
     if not getattr(sys, "frozen", False) and "pyi_splash" not in sys.modules:
@@ -379,6 +422,7 @@ def close_splash() -> None:
         pass
 
 
+# Reads the start option --url-file; it is needed only for automatic tests.
 def _parse_url_file_arg(args: list[str]) -> str | None:
     """Extracts an optional --url-file path used by automated smoke tests of windowed builds."""
     for idx, arg in enumerate(args):
@@ -389,6 +433,7 @@ def _parse_url_file_arg(args: list[str]) -> str | None:
     return None
 
 
+# Prints at the start whether interactive graphs and vector PDFs are possible.
 def report_graph_features() -> None:
     """Prints whether the interactive graphs and the vector PDF export are available."""
     plotly = load_plotly()
@@ -400,6 +445,9 @@ def report_graph_features() -> None:
         say("Optional: for vector PDF export of graphs install cairosvg (without it, PDFs contain an image).")
 
 
+# ===== START THE SERVER AND OPEN THE BROWSER =====
+# INPUT: start options (--no-browser = do not open the browser). OUTPUT: none.
+# FLOW: preload the files -> open port 8765 -> open the browser -> wait for requests.
 def main(argv: list[str] | None = None) -> None:
     """Starts the local server, opens the page in the browser and waits until the tool is quit."""
     args = sys.argv[1:] if argv is None else list(argv)
@@ -411,6 +459,7 @@ def main(argv: list[str] | None = None) -> None:
 
     update_splash("Binding local server on 127.0.0.1...")
     try:
+        # If port 8765 is taken, the operating system picks a free port in the except part.
         server = LocalHTTPServer(("127.0.0.1", PORT), RequestHandler)
     except OSError:
         # The usual port is taken (for example the tool is already running): let the system pick a free one
@@ -439,6 +488,7 @@ def main(argv: list[str] | None = None) -> None:
     close_splash()
 
     try:
+        # Endless loop: the server waits here until "Quit server" is clicked or Ctrl+C is pressed.
         server.serve_forever()
     except KeyboardInterrupt:
         pass

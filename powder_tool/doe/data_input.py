@@ -1,3 +1,8 @@
+# ===== DOE: READ THE MEASURED RESULTS (STEP 3) =====
+# WHAT: Accepts results in three ways and assigns every measurement to the right run of the plan.
+# Ways: finished numbers (values), sieve weights in one table, one sieve CSV per run.
+# USED BY: doe/api.py. USES: the sieve analysis in sieve.py and the formulas in flowability.py.
+# MAIN FUNCTIONS: _doe_match_files(), _doe_match_sieve_table(), _doe_parse_values().
 """Reads the measured results of a DoE: values, sieve table or one CSV file per run."""
 
 from __future__ import annotations
@@ -37,6 +42,7 @@ from .helpers import (
 # Analysis inputs: (a) sieve CSV files with factor_ columns, (b) response values
 # -----------------------------------------------------------------------------
 
+# OUTPUT: column names and first data row of a CSV file.
 def _read_first_csv_data_row(csv_text: str) -> tuple[list[str], list[str]] | None:
     """Column names and first non-empty data row of a CSV text (comma or semicolon), or None without data."""
     if not isinstance(csv_text, str) or not csv_text.strip():
@@ -51,6 +57,7 @@ def _read_first_csv_data_row(csv_text: str) -> tuple[list[str], list[str]] | Non
     return [h.lstrip("\ufeff").strip() for h in rows[0]], rows[1]
 
 
+# OUTPUT: Carr index, Hausner ratio and angle of repose, if the columns for them are present.
 def _flow_responses(csv_text: str) -> dict[str, float]:
     """
     Carr index, Hausner ratio and angle of repose of one run from the optional columns of its CSV.
@@ -70,6 +77,7 @@ def _flow_responses(csv_text: str) -> dict[str, float]:
     return out
 
 
+# Reads the columns "factor_..." from the CSV; they tell the tool which run the file belongs to.
 def _doe_factor_columns(csv_text: str) -> dict[str, str]:
     """
     Reads 'factor_<name>' columns of the first data row of a CSV (same first-row convention as
@@ -87,6 +95,8 @@ def _doe_factor_columns(csv_text: str) -> dict[str, str]:
     return out
 
 
+# ===== LINK TO THE SIEVE ANALYSIS =====
+# Calculates with the same function as tab 1. OUTPUT: D10, D50, D90, span and flow values.
 def _doe_responses_from_sieve(text: str, x_max: float, mode: str) -> dict[str, float]:
     """All DoE responses one sieve CSV provides (sieve quantiles + optional flowability)."""
     mesh, empty, full = read_sieve_csv(text)
@@ -98,6 +108,9 @@ def _doe_responses_from_sieve(text: str, x_max: float, mode: str) -> dict[str, f
     return out
 
 
+# ===== WAY 1: ONE CSV FILE PER RUN =====
+# INPUT: plan and files. OUTPUT: (assigned runs, notes).
+# Duplicate, missing or unsuitable files are reported by name.
 def _doe_match_files(plan: dict, files_in, x_max: float, mode: str, allow_incomplete: bool) -> tuple[list[dict], list[str]]:
     """Assigns every uploaded sieve CSV to a planned run through its factor_ columns."""
     factors = plan["factors"]
@@ -148,6 +161,8 @@ def _doe_match_files(plan: dict, files_in, x_max: float, mode: str, allow_incomp
     return matched, notes
 
 
+# ===== WAY 2: SIEVE WEIGHTS OF ALL RUNS IN ONE TABLE =====
+# Builds a small CSV from every row internally and then uses the same calculation as above.
 def _doe_match_sieve_table(plan: dict, table, x_max: float, mode: str) -> tuple[list[dict], list[str]]:
     """
     Sieve weights of all runs from one table:
@@ -188,6 +203,8 @@ def _doe_match_sieve_table(plan: dict, table, x_max: float, mode: str) -> tuple[
     return matched, notes
 
 
+# ===== WAY 3: ENTER FINISHED RESULTS DIRECTLY =====
+# Allows any result (e.g. friability), including literature data outside the plan.
 def _doe_parse_values(plan: dict, inputs: dict) -> tuple[list[dict], list[str]]:
     """
     Direct response values (literature data, other instruments). Accepts
@@ -198,7 +215,7 @@ def _doe_parse_values(plan: dict, inputs: dict) -> tuple[list[dict], list[str]]:
     factors = plan["factors"]
     rows: list[dict] = []
     if isinstance(inputs.get("values_csv"), str) and inputs["values_csv"].strip():
-        text = inputs["values_csv"].lstrip("\ufeff")
+        text = inputs["values_csv"].lstrip("\ufeff").replace("\r\n", "\n").replace("\r", "\n")
         sample = text.split("\n", 1)[0]
         delim = ";" if sample.count(";") > sample.count(",") else ("\t" if "\t" in sample else ",")
         reader = [r for r in csv.reader(io.StringIO(text), delimiter=delim) if r and any(c.strip() for c in r)]

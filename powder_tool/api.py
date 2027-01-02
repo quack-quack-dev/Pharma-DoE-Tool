@@ -1,3 +1,9 @@
+# ===== LINK BETWEEN THE WEB PAGE AND THE CALCULATIONS =====
+# WHAT: Every address /api/... has a function run_...() here. It reads the inputs, calls the
+# calculation and packs the result as a dictionary (dict) for the browser.
+# USED BY: server.py (through the table CALCULATIONS at the very bottom) and the tests.
+# MAIN FUNCTIONS: run_sieve(), run_sieve_report(), run_flowability(), run_compare().
+# API = agreed interface through which two parts of a program exchange data.
 """
 One function per /api/... address of the web page.
 
@@ -97,6 +103,7 @@ from .sieve import (
     suggested_x_max,
 )
 
+# The two charts of a sieve analysis. Reports and comparisons go through this list.
 # The two plots of one sieve analysis: (short name, plot function, title, place of the info box)
 SIEVE_PLOTS = (
     ("Q3", plot_q3_cumulative, "Cumulative undersize Q3", "lower right"),
@@ -108,6 +115,8 @@ SIEVE_PLOTS = (
 # Small readers shared by several addresses
 # =============================================================================
 
+# ===== SMALL HELPERS FOR READING THE INPUTS =====
+# Gets the CSV text from the request and reports when it is missing or empty.
 def required_text(inputs: dict, message: str) -> str:
     """Returns the CSV text of a request (key "text"), or raises a ValueError when it is missing or empty."""
     if "text" not in inputs:
@@ -118,6 +127,7 @@ def required_text(inputs: dict, message: str) -> str:
     return text
 
 
+# Keeps only the formulation details that were filled in (Formulation, Binder ...) and cuts long texts.
 def clean_details(raw) -> dict[str, str]:
     """Keeps the filled-in formulation details of a request, cut to a sensible length."""
     details = {}
@@ -130,6 +140,7 @@ def clean_details(raw) -> dict[str, str]:
     return details
 
 
+# Turns three lists of numbers back into rows for the input table of tab 1.
 def input_rows(mesh: list[float], empty: list[float], full: list[float]) -> list[list[str]]:
     """Turns three lists of numbers into the text rows of the sieve input table of the page."""
     rows = []
@@ -138,6 +149,7 @@ def input_rows(mesh: list[float], empty: list[float], full: list[float]) -> list
     return rows
 
 
+# OUTPUT: True when two cells are equal, also for "50" and "50,0".
 def same_cell_value(cell: str, other: str) -> bool:
     """True when two CSV cells hold the same text or the same number ("50" and "50,0")."""
     if cell == other:
@@ -148,11 +160,16 @@ def same_cell_value(cell: str, other: str) -> bool:
         return False
 
 
+# Cuts long cell texts so that error messages stay readable.
 def shortened(text: str, length: int = 40) -> str:
     """Cuts a long cell text for a message."""
     return text if len(text) <= length else text[:length] + "..."
 
 
+# ===== READ THE EXTRA COLUMNS OF A SIEVE CSV =====
+# WHAT: Reads optional columns (initial mass, binder, flow values) from the first data row.
+# OUTPUT: (formulation details, initial mass, flow columns, warnings).
+# If a later row holds a different value, a warning is given instead of ignoring it silently.
 def read_first_row_extras(csv_text: str) -> tuple[dict[str, str], float | None, dict[str, str], dict[str, str]]:
     """
     Reads the optional columns of a sieve CSV file. Their values stand in the first data row.
@@ -215,6 +232,7 @@ def read_first_row_extras(csv_text: str) -> tuple[dict[str, str], float | None, 
     return details, initial_mass, flow_cells, warnings
 
 
+# Turns the texts of the flow columns into checked numbers.
 def flow_column_numbers(flow_cells: dict[str, str]) -> dict[str, float]:
     """Turns the flow cells of `read_first_row_extras` into numbers: {column name in lower case: value}."""
     numbers = {}
@@ -227,6 +245,10 @@ def flow_column_numbers(flow_cells: dict[str, str]) -> dict[str, float]:
 # Sieve Analysis tab
 # =============================================================================
 
+# ===== TAB 1: RUN THE SIEVE ANALYSIS (BUTTON "CALCULATE SIEVE ANALYSIS") =====
+# INPUT: sieve table, x_max, type of interpolation. Calculates with analyze_sieve_data() in sieve.py.
+# OUTPUT: key figures as text, two pictures, data for the interactive graphs, table.
+# IN THE APP: result boxes D10/D50/D90/span, both graphs, summary table.
 def run_sieve(inputs: dict) -> dict:
     """
     /api/sieve: analyses the sieve table typed into the page.
@@ -238,6 +260,8 @@ def run_sieve(inputs: dict) -> dict:
     table, metrics = analyze_sieve_data(mesh, empty, full, x_max_um=x_max, interpolation_mode=mode)
 
     try:
+        # Draw the pictures. base64 = picture data packed as text, so that it fits into the JSON answer.
+        # "finally" also clears the drawing areas when an error occurs on the way.
         chart_q3 = figure_to_base64_png(plot_q3_cumulative(table, metrics))
         chart_density = figure_to_base64_png(plot_q3_density(table, metrics))
     finally:
@@ -251,6 +275,7 @@ def run_sieve(inputs: dict) -> dict:
 
     return {
         "ok": True,
+        # Rounding for the display happens only here (e.g. D50 to one decimal).
         "answers": {
             "d10": format_number(metrics["D10_um"], 1),
             "d50": format_number(metrics["D50_um"], 1),
@@ -269,6 +294,9 @@ def run_sieve(inputs: dict) -> dict:
     }
 
 
+# ===== TAB 1: READ AN UPLOADED SIEVE CSV =====
+# INPUT: text of the file. OUTPUT: table rows, initial mass, matching x_max, formulation, warnings
+# and flow columns. Nothing is evaluated yet; app.js only fills the input fields with it.
 def run_read_sieve_csv(inputs: dict) -> dict:
     """
     /api/read_sieve_csv: reads an uploaded sieve CSV file.
@@ -277,7 +305,7 @@ def run_read_sieve_csv(inputs: dict) -> dict:
     """
     text = required_text(inputs, "Uploaded CSV text must be a non-empty string.")
     mesh, empty, full = read_sieve_csv(text)
-    details, initial_mass, _flow_cells, column_warnings = read_first_row_extras(text)
+    details, initial_mass, flow_cells, column_warnings = read_first_row_extras(text)
     return {
         "ok": True,
         # The flowability columns are not used in this tab, so nothing is said about them
@@ -289,9 +317,15 @@ def run_read_sieve_csv(inputs: dict) -> dict:
         # The page raises its "upper size limit" field to this value if the file has larger sieves
         "x_max_um": format_input_number(suggested_x_max(mesh[0])),
         "formulation": details,
+        # Not used in this tab; the page passes them on when the batch is added to Sieve Comparison
+        "flow_columns": {column.lower(): value for column, value in flow_cells.items()},
     }
 
 
+# ===== TAB 1: EXTRA REPORT (POWDER BALANCE, LIMITS, ZIP) =====
+# INPUT: sieve table plus initial mass, formulation, limits.
+# OUTPUT: balance, limit table, metadata and a ZIP file with pictures and metadata.txt.
+# IN THE APP: cards below the results and the button for the ZIP download.
 def run_sieve_report(inputs: dict) -> dict:
     """
     /api/sieve_report: the report below a sieve analysis.
@@ -345,6 +379,8 @@ def run_sieve_report(inputs: dict) -> dict:
 # Sample data (the files in sample_data/)
 # =============================================================================
 
+# ===== SAMPLE DATA AND CSV TEMPLATES =====
+# Left: the name sent by the buttons "Load sample 1/2/3". Right: the file in sample_data/.
 # Name the page asks for -> file in the folder sample_data/
 # Source: HHU Düsseldorf Pharmaceutical Technology Lab Dataset — sieve_PD01.csv, sieve_reference.csv,
 #         flowability_complete_dataset.csv, flowability_reference.csv (plus synthetic dummy_batch_A.csv
@@ -371,12 +407,14 @@ TEMPLATE_FILES = {
 _PRELOADED_SAMPLE_FILES: dict[str, str] = {}
 
 
+# Reads a text file and unifies the line endings of Windows, macOS and Linux.
 def _read_utf8_text(path: Path) -> str:
     """Reads a UTF-8 CSV file; stored Windows line endings become plain '\\n' line ends."""
     with open(path, encoding="utf-8", newline=None) as file:
         return file.read()
 
 
+# Loads the sample files into memory at the start (important for the finished .exe).
 def preload_sample_files() -> None:
     """Caches available sample and template CSV files in memory when the server starts."""
     for file_name in (*SAMPLE_FILES.values(), *TEMPLATE_FILES.values()):
@@ -390,6 +428,7 @@ def preload_sample_files() -> None:
                 continue
 
 
+# INPUT: file name. OUTPUT: content as text, or a clear message if the file is missing.
 def read_sample_file(file_name: str) -> str:
     """Returns the text of one file in sample_data/, or raises a ValueError when the file is missing."""
     path = get_resource_dir("sample_data") / file_name
@@ -408,6 +447,7 @@ def read_sample_file(file_name: str) -> str:
     )
 
 
+# IN THE APP: buttons "Load sample ..." in tabs 1 to 3.
 def run_load_sample(inputs: dict) -> dict:
     """
     /api/sample: returns one of the sample data sets that come with the tool.
@@ -432,6 +472,7 @@ def run_load_sample(inputs: dict) -> dict:
     return {"ok": True, "sample": sample, "rows": input_rows(mesh, empty, full), "csv_text": csv_text}
 
 
+# IN THE APP: button for downloading an empty CSV template.
 def run_load_template(inputs: dict) -> dict:
     """
     /api/template: returns one of the ready-to-fill CSV template files from sample_data/
@@ -456,6 +497,8 @@ def run_load_template(inputs: dict) -> dict:
 # Flowability Calculations tab
 # =============================================================================
 
+# ===== TAB 3: FLOWABILITY - COLUMN NAMES FOR EXPORT AND IMPORT =====
+# An exported file can be imported again; the column names are translated for this.
 FLOW_RUN_CSV_HEADER = [
     "Batch", "Run", "m [g]", "V0 [mL]", "Vf [mL]", "h_total [mm]", "h_base [mm]",
     "d [mm]", "orifice m [g]", "orifice t [s]", "orifice mode", "t100 [s/100 g]",
@@ -487,6 +530,7 @@ FLOW_SUMMARY_CSV_HEADER = [
 FLOW_METRIC_LABELS = (("ci", "Carr index [%]"), ("hr", "Hausner ratio"), ("aor", "Angle of repose [deg]"))
 
 
+# OUTPUT: CSV text of one batch: all single runs, then mean, SD and class.
 def flow_runs_csv(name: str, runs: list, result: dict, orifice_mode: str = ORIFICE_MODE_FREE, orifice_constant=None) -> str:
     """
     CSV export of one batch: every run as typed, then mean, SD and class of each result.
@@ -517,6 +561,7 @@ def flow_runs_csv(name: str, runs: list, result: dict, orifice_mode: str = ORIFI
     return write_csv_text(rows)
 
 
+# OUTPUT: one line for the overview file of all batches.
 def flow_summary_row(name: str, result: dict) -> list:
     """One line of the summary CSV: mean, SD and class of each result of one batch."""
     row = [name, result["n_valid"]]
@@ -538,6 +583,10 @@ def flow_summary_row(name: str, result: dict) -> list:
     return row
 
 
+# ===== TAB 3: EVALUATE ALL BATCHES =====
+# INPUT: list of batches with single runs (fields m, v0, vf, ht, hb, d, fm, ft).
+# OUTPUT: results per batch, limits of the scales, finished CSV texts.
+# IN THE APP: called automatically shortly after every input; there is no calculate button.
 def run_flowability(inputs: dict) -> dict:
     """
     /api/flowability: evaluates the batches of the Flowability Calculations tab.
@@ -584,6 +633,7 @@ def run_flowability(inputs: dict) -> dict:
     }
 
 
+# Makes a file exported by the app importable again (only the table of runs is kept).
 def exported_flow_runs_as_import_text(text: str) -> str:
     """
     Makes the batch file exported by the tab ("Batch, Run, m [g], ...") readable for the import.
@@ -610,6 +660,7 @@ def exported_flow_runs_as_import_text(text: str) -> str:
     return "\n".join([header, *run_lines]) + "\n"
 
 
+# OUTPUT: True when two cells hold the same value ("100" and "100,0").
 def same_number_or_text(first: str, second: str) -> bool:
     """True when two cells hold the same value: "100" and "100,0" are the same number."""
     try:
@@ -618,6 +669,9 @@ def same_number_or_text(first: str, second: str) -> bool:
         return first == second
 
 
+# ===== TAB 3: READ AN UPLOADED FLOWABILITY CSV =====
+# INPUT: text of the file. OUTPUT: runs, grouped into batches by sample_code.
+# Contradictions within one batch are reported with the line number.
 def run_flowability_import(inputs: dict) -> dict:
     """
     /api/flowability_import: reads a flowability CSV file (REQUIRED_FLOWABILITY_COLUMNS,
@@ -671,6 +725,7 @@ def run_flowability_import(inputs: dict) -> dict:
     return {"ok": True, "batches": [imported_flow_batch(batch) for batch in batches.values()]}
 
 
+# With a constant mass/time the constant is stored once per batch instead of in every run.
 def imported_flow_batch(batch: dict) -> dict:
     """
     One batch of a flowability CSV file as the page keeps it. In a constant orifice mode the
@@ -703,6 +758,8 @@ def imported_flow_batch(batch: dict) -> dict:
 # Sieve Comparison tab
 # =============================================================================
 
+# ===== TAB 2: COMPARISON - WHICH PICTURE BELONGS TO WHICH INTERACTIVE GRAPH? =====
+# Fixed identifiers (id), so that your graph settings survive a new calculation.
 # Interactive graph that belongs to each combined picture (fixed ids, so that the
 # settings a user made in a graph survive a new calculation)
 COMBINED_GRAPHS = {
@@ -713,6 +770,7 @@ COMBINED_GRAPHS = {
 }
 
 
+# Every batch needs its own name: the second "a" becomes "a (2)".
 def unique_batch_name(file_name: str, number: int, used_names: set[str]) -> str:
     """
     Makes the batch name from the file name (without ".csv") and remembers it.
@@ -728,6 +786,9 @@ def unique_batch_name(file_name: str, number: int, used_names: set[str]) -> str:
     return name
 
 
+# ===== TAB 2: EVALUATE ONE FILE COMPLETELY =====
+# INPUT: name, CSV text, x_max, mode, limits. OUTPUT: everything about this batch in one dict.
+# Uses the same calculation functions as tabs 1 and 3. Error texts start with the file name.
 def read_compare_batch(name: str, number: int, csv_text: str, x_max: float, mode: str, limits: dict) -> dict:
     """Analyses one uploaded sieve CSV file and returns everything known about this batch as a dict."""
     color = COMPARE_COLORS[(number - 1) % len(COMPARE_COLORS)]
@@ -767,6 +828,7 @@ def read_compare_batch(name: str, number: int, csv_text: str, x_max: float, mode
     }
 
 
+# Goes through all files and evaluates them one after another.
 def read_compare_batches(files: list, x_max: float, mode: str, limits: dict) -> list[dict]:
     """Analyses the uploaded files [{"name": ..., "text": ...}, ...] and gives every batch its own name."""
     batches = []
@@ -779,6 +841,8 @@ def read_compare_batches(files: list, x_max: float, mode: str, limits: dict) -> 
     return batches
 
 
+# ===== TAB 2: BUILD THE COMPARISON TABLE =====
+# OUTPUT: column headings; extra columns appear only when they are needed.
 def compare_table_header(shown: dict) -> list[str]:
     """Column titles of the comparison table. `shown` says which optional column groups appear."""
     header = ["Batch"]
@@ -796,6 +860,7 @@ def compare_table_header(shown: dict) -> list[str]:
     return header
 
 
+# OUTPUT: one table row per batch; missing values appear as "N/A".
 def compare_table_row(batch: dict, shown: dict) -> list[str]:
     """One line of the comparison table; a value the batch does not have is written as "N/A"."""
     metrics, balance, flow = batch["metrics"], batch["balance"], batch["flow"]
@@ -840,6 +905,7 @@ def compare_table_row(batch: dict, shown: dict) -> list[str]:
     return row
 
 
+# Combines headings and rows. IN THE APP: "Batch comparison table".
 def compare_table(batches: list[dict], limits: dict) -> tuple[list[str], list[list[str]]]:
     """
     Builds the comparison table: (column titles, one row per batch).
@@ -855,6 +921,7 @@ def compare_table(batches: list[dict], limits: dict) -> tuple[list[str], list[li
     return compare_table_header(shown), [compare_table_row(batch, shown) for batch in batches]
 
 
+# OUTPUT: lines for metadata.txt: version, date, settings, D50 and data hash per batch.
 def compare_metadata(batches: list[dict], x_max: float, mode: str) -> list[str]:
     """Metadata lines of a comparison: tool version, settings, then one line per batch with its data hash."""
     lines = [
@@ -873,11 +940,15 @@ def compare_metadata(batches: list[dict], x_max: float, mode: str) -> list[str]:
     return lines
 
 
+# OUTPUT: True when all batches were measured with the same sieves.
+# Only then does the grouped bar chart make sense.
 def same_size_classes(batches: list[dict]) -> bool:
     """True when all batches were sieved with the same sieve stack."""
     return len({tuple(batch["mesh"]) for batch in batches}) == 1
 
 
+# ===== TAB 2: DRAW THE CHARTS =====
+# Charts that show all batches together; the pictures are also added to the ZIP file.
 def combined_charts(batches: list[dict], metadata: list[str], zip_files: dict[str, bytes]) -> list[dict]:
     """
     Draws the plots that show all batches together and adds their PNG files to `zip_files`.
@@ -912,6 +983,7 @@ def combined_charts(batches: list[dict], metadata: list[str], zip_files: dict[st
     return charts
 
 
+# Two single charts per batch (view "Individual").
 def individual_charts(batches: list[dict], zip_files: dict[str, bytes]) -> list[dict]:
     """
     Draws the two plots of every single batch and adds their PNG files to `zip_files`
@@ -941,6 +1013,7 @@ def individual_charts(batches: list[dict], zip_files: dict[str, bytes]) -> list[
     return charts
 
 
+# OUTPUT: content of the block of one batch in the view "Individual".
 def detail_card(batch: dict, individual: list[dict]) -> dict:
     """The detail card of one batch on the page: key values, extra lines, sieve table and its plots."""
     metrics, balance, flow = batch["metrics"], batch["balance"], batch["flow"]
@@ -981,6 +1054,8 @@ def detail_card(batch: dict, individual: list[dict]) -> dict:
     }
 
 
+# ===== CSV FOR GERMAN EXCEL =====
+# Semicolon as separator, decimal comma and an invisible start mark (BOM) for special characters.
 def german_excel_csv(header: list[str], rows: list[list[str]]) -> bytes:
     """
     Writes the comparison table as a CSV file that German Excel opens correctly:
@@ -1000,6 +1075,10 @@ def german_excel_csv(header: list[str], rows: list[list[str]]) -> bytes:
     return ("﻿" + buffer.getvalue()).encode("utf-8")
 
 
+# ===== TAB 2: RUN THE WHOLE COMPARISON =====
+# INPUT: 1 to 10 CSV files, x_max, mode, limits.
+# FLOW: evaluate the files -> table -> charts -> ZIP -> answer.
+# IN THE APP: the complete result area of "Sieve comparison".
 def run_compare(inputs: dict) -> dict:
     """
     /api/compare: compares 1 to MAX_BATCH_FILES uploaded sieve CSV files.
@@ -1060,6 +1139,9 @@ def run_compare(inputs: dict) -> dict:
 # Which address runs which function
 # =============================================================================
 
+# ===== DISTRIBUTOR: WHICH ADDRESS STARTS WHICH FUNCTION? =====
+# The most important place for finding a function of the app in the code.
+# server.py looks it up here: left the address from the browser, right the Python function.
 CALCULATIONS = {
     "/api/sieve": run_sieve,
     "/api/sieve_report": run_sieve_report,

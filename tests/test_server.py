@@ -1,3 +1,6 @@
+# ===== TESTS OF THE WEB SERVER =====
+# WHAT: Starts the server on a free port and asks it like a browser would.
+# CHECKS: server.py, paths.py and Group_5_tool.py (also quitting and the protection from other pages).
 """
 Tests of the local web server: the page is served, bad requests get a clear
 answer instead of a crash, and only the tool's own page may send commands.

@@ -1,3 +1,6 @@
+# ===== TESTS OF THE MEDIA FOLDER =====
+# WHAT: Correct assignment of the pictures and protection of files outside media/.
+# CHECKS: powder_tool/media.py.
 """Tests for the media/ folder: listing the files and serving single files safely."""
 
 import pytest

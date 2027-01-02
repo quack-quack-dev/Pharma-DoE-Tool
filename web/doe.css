@@ -1,3 +1,6 @@
+/* ===== APPEARANCE OF THE DOE TAB ===== */
+/* WHAT: Step display, input tables and message window of tab 4. */
+/* USED BY: index.html; belongs to doe.js. */
 /* ---- DoE tab (doe.js) ---- */
 .doe-factor-table input, .doe-factor-table select { min-width: 80px; }
 .doe-factor-table td:nth-child(2) input { min-width: 170px; }

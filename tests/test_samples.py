@@ -1,3 +1,6 @@
+# ===== TESTS OF THE SAMPLE DATA AND TEMPLATES =====
+# WHAT: Every file that comes with the tool must load and evaluate without errors.
+# CHECKS: run_load_sample() and run_load_template() in api.py.
 """The sample data sets of /api/sample are read from the folder sample_data/."""
 
 import pytest

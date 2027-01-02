@@ -2,6 +2,22 @@
 
 State of the work on 2026-12-19. How to run and use the tool is in `README.md`; the permanent rules are in `AGENTS.md`.
 
+
+## Corrections on 2026-12-31
+
+Tests: `tests/test_corrections.py`. One snapshot changed (`read_sieve_csv.json`: new field `flow_columns`).
+
+- New batches get the lowest free number, and batches with the same name all reach the Sieve Comparison tab.
+- After an error the old results are hidden (Sieve Analysis and Sieve Comparison).
+- Flowability columns of a file uploaded in Sieve Analysis are passed on to Sieve Comparison.
+- Pareto chart: the effect of a squared term is its coefficient, not twice the coefficient.
+- The page allows 50 flowability batches, like the calculation.
+- `1.600` as a mesh size or x_max is refused, because 1600 is meant.
+- `values_csv` of the DoE analysis accepts every line ending.
+- "All batches" shows the Hausner ratio with 3 decimals.
+- The sieve weights table of the DoE tab has a column for the base height.
+- Changed report options mark the report as outdated; a late answer is stored in the batch it belongs to.
+
 ## Design of Experiments tab (added 2026-12-23)
 
 The DoE part of the old single-file version was added as a fourth tab. Not committed or pushed by the person who added it: check with `git status`.
@@ -364,7 +380,7 @@ merge into main.
 
 These were found but not changed, because each one changes what the user sees and should be decided first. The numbers are the old ones; 1 to 4 are decided (see above).
 
-5. **Numbers with a thousands separator.** `1.600` is read as 1.6, not 1600.
+5. **Numbers with a thousands separator.** `1.600` is read as 1.6, not 1600. **Partly fixed on 2026-12-31:** refused with a message for mesh sizes and x_max. In other fields `1.600` stays 1.6, because a weight of 1.600 g is a normal reading.
 6. **An error in a CSV file with blank lines names the wrong line number**, because blank lines are removed before the lines are counted.
 7. **Stale results in the Sieve Analysis tab.** After "Load Reference Sample" the old results stay visible until "Calculate" is clicked. v1.3 behaved the same.
 8. **Narrow run table in the Flowability tab: fixed on 2026-12-18.** See "Next steps", point 2.

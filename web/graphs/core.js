@@ -1,3 +1,7 @@
+// ===== INTERACTIVE GRAPHS 1/9: BASICS =====
+// WHAT: Colours, help texts and small tools for all graph files.
+// USED BY: all other files in web/graphs/ (through the shared object G5).
+// IMPORTANT: Nothing pharmaceutical is calculated here; the numbers come finished from Python.
 /* =============================================================================
  * Group 5 — Interactive graphs, part 1 of 9: Shared basics (core.js)
  *
@@ -43,6 +47,7 @@
   const SCHEMA_VERSION = 1;
   const FONT_DEFAULT = "-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
   const ORIGINAL_Q_COLOR = "#4b3f63";
+  // ===== COLOUR PALETTES, SYMBOLS AND TEXTS =====
   // Colour palettes: ten colours each, one per batch
   const COMPARE_COLORS = [
     "#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300", "#6250d6", "#e34948", "#52514e", "#8c8b85"
@@ -100,6 +105,7 @@
     "<sub></sub>", "<sup></sup>"
   ];
 
+  // Short reading aids for the box "How to read this graph" below every graph.
   // Short reading guides shown in the "How to read this graph" box below each graph
   const READ_HELP = {
     q3: [
@@ -166,6 +172,9 @@
     difference: ["Difference", "Q₃(batch) − Q₃(reference), in percentage points"]
   };
 
+  // ===== KINDS OF GRAPHS =====
+  // q3 = cumulative curve, q3d = density, q3dmulti/dq3grouped = comparison, quantcmp = D values,
+  // q3diff = difference from the reference, flow = flowability.
   // What each graph kind is called and which features (quantiles, bars, value queries) it has
   const KIND_INFO = {
     q3: {
@@ -186,6 +195,7 @@
     flow: { label: "Flowability comparison", x: "multi", y: "category", bars: true }
   };
 
+  // ===== SMALL TOOLS =====
   /* ------------------------------------------------------------------------
    * Small utilities
    * ---------------------------------------------------------------------- */
@@ -282,6 +292,7 @@
     return String(text || "graph").replace(/[^A-Za-z0-9_.-]+/g, "_").replace(/^_+|_+$/g, "") || "graph";
   }
 
+  // Reads a stored setting from the browser (localStorage).
   // Reads a saved value from the browser storage; returns the fallback if nothing usable is stored
   function lsGet(key, fallback) {
     try {
@@ -374,6 +385,7 @@
     }, 2000);
   }
 
+  // Short message at the bottom of the page.
   // Shows a short message at the edge of the page (red if isErr is true).
   // action (optional): { label: "Undo", fn: function () {...} } adds a button to the message
   function toast(msg, isErr, action) {
@@ -410,6 +422,7 @@
   }
   G5Graphs.toast = toast;
 
+  // Request to Python, e.g. /api/graph_query.
   // Sends data as JSON to the local server and returns the answer; throws an Error with a readable message
   async function postJson(url, payload) {
     const resp = await fetch(url, {

@@ -1,3 +1,7 @@
+/* ===== APPEARANCE OF THE WHOLE PAGE ===== */
+/* WHAT: Colours, fonts, spacing and tables. CSS controls only the look, never the numbers. */
+/* USED BY: index.html. Completed by graphs.css (graphs) and doe.css (DoE tab). */
+/* HOW TO READ: ".name" means elements with this class, "var(...)" inserts a colour from the top. */
 /* Group 5 Powder Characterization Tool - main stylesheet (100% offline, no external fonts or CDNs).
    Design system grounded in GitHub Primer, Benchling, Edward Tufte (data-ink ratio),
    and Refactoring UI (hierarchy via contrast & weight, tabular numerals, restrained accent).
@@ -8,6 +12,7 @@
    1. Design tokens: neutral slate scale, single cobalt primary, semantic status
    ========================================================================== */
 
+/* Colours for the light mode. A colour changed here changes on the whole page. */
 :root {
   --bg: #f6f8fa;
   --surface: #ffffff;
@@ -70,6 +75,7 @@
   --logo-mesh: #727b80;
 }
 
+/* The same names with other colours for the dark mode. */
 html[data-theme="dark"] {
   color-scheme: dark;
 
@@ -295,6 +301,7 @@ body {
 }
 
 
+/* ===== TAB BAR: only the area with the class "active" is visible ===== */
 /* ==========================================================================
    4. Tab navigation (Primer UnderlineNav pattern)
    ========================================================================== */
@@ -960,6 +967,7 @@ html[data-theme="dark"] .tab-btn:hover {
 }
 
 
+/* ===== RESULT BOXES (D10, D50, D90 ...) ===== */
 /* ==========================================================================
    10. Architectural KPI metric readout bar (no floating cards or top stripes)
    ========================================================================== */
@@ -1023,6 +1031,7 @@ html[data-theme="dark"] .tab-btn:hover {
 }
 
 
+/* ===== COLOURED RATINGS: good, warning, poor, neutral ===== */
 /* ==========================================================================
    11. Semantic rating badges (good / warn / poor / neutral)
    ========================================================================== */
@@ -1087,6 +1096,7 @@ html[data-theme="dark"] .tab-btn:hover {
 }
 
 
+/* ===== TAB 1: SIEVE ANALYSIS (powder balance, limits) ===== */
 /* ==========================================================================
    13. Sieve Analysis tab: report options, limits, powder balance, metadata
    ========================================================================== */
@@ -1265,6 +1275,7 @@ html[data-theme="dark"] .tab-btn:hover {
 }
 
 
+/* ===== TAB 2: SIEVE COMPARISON ===== */
 /* ==========================================================================
    14. Sieve Comparison tab: uploaded file tokens and per-batch sections
    ========================================================================== */
@@ -1342,6 +1353,7 @@ html[data-theme="dark"] .tab-btn:hover {
 }
 
 
+/* ===== TAB 3: FLOWABILITY ===== */
 /* ==========================================================================
    15. Flowability Calculations tab
    ========================================================================== */
@@ -1705,6 +1717,7 @@ html[data-theme="dark"] .tab-btn:hover {
   display: block;
 }
 
+/* Seven colours for the seven flow classes: blue = good, yellow = medium, red = poor. */
 /* Ph. Eur. 2.9.36 7-band diverging scale (semantic colours preserved) */
 .fl-c0 {
   background: #0b3c6f;
@@ -1892,6 +1905,7 @@ html[data-theme="dark"] .fl-c3 {
 }
 
 
+/* ===== EXPERIMENT PICTURES AND VIDEOS ===== */
 /* ==========================================================================
    16. Media: Experiment guide schematics, photos and videos
    ========================================================================== */
@@ -2036,6 +2050,7 @@ html[data-theme="dark"] .fl-c3 {
 }
 
 
+/* ===== START SCREEN WITH ANIMATION ===== */
 /* ==========================================================================
    17b. Startup loading overlay (shown while offline Plotly.js & tabs initialize)
    ========================================================================== */
@@ -2213,6 +2228,7 @@ html[data-theme="dark"] .fl-c3 {
    18. Responsive breakpoints
    ========================================================================== */
 
+/* From here on: adjustment to narrow screens (tablet, small window). */
 @media (max-width: 1024px) {
   .kpi-grid-6 {
     grid-template-columns: repeat(3, minmax(0, 1fr));

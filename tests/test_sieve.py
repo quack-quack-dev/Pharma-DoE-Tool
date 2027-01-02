@@ -1,3 +1,7 @@
+# ===== TESTS OF THE SIEVE ANALYSIS =====
+# WHAT: Compares D10, D50, D90, span, interpolation and powder balance with hand-calculated values.
+# CHECKS: powder_tool/sieve.py. "assert" = "This must be true, otherwise the test has failed".
+# GOOD FOR THE PRESENTATION: test_d_values_and_span() is an example that is easy to verify.
 """
 Sieve analysis checked against values calculated by hand.
 
@@ -19,6 +23,7 @@ import pytest
 from helpers import call, sample_text
 from powder_tool.sieve import check_limits
 
+# Test powder: 100 g on four stages, so all percentages can be checked in your head.
 # [mesh size, empty sieve, sieve + powder]
 ROWS = [
     ["1000", "100", "110"],
@@ -32,6 +37,7 @@ def analyse(mode: str = "linear") -> dict:
     return call("/api/sieve", {"rows": ROWS, "x_max_um": "2000", "interp_mode": mode})
 
 
+# Expected from the hand calculation: D10 = 250, D50 = 500, D90 = 1000 µm.
 def test_d_values_and_span():
     answers = analyse()["answers"]
     assert answers["d10"] == "250.0"
@@ -61,6 +67,7 @@ def test_linear_interpolation():
     assert query("size", 375, "linear") == pytest.approx(30.0)
 
 
+# On a logarithmic axis the middle of two sizes is the square root of (a · b).
 def test_log_interpolation():
     # On a logarithmic size axis the halfway point is the geometric mean: sqrt(250 * 500)
     assert query("percent", 30, "log") == pytest.approx((250 * 500) ** 0.5)
@@ -109,6 +116,7 @@ def test_plausible_balance_has_no_flag():
 COARSE_ROWS = [["1000", "100", "120"], ["500", "100", "140"], ["0", "100", "140"]]
 
 
+# Shows that D90 depends on the assumed x_max when it lies above the coarsest sieve.
 @pytest.mark.parametrize("x_max, expected_d90", [("1200", "1100.0"), ("2000", "1500.0"), ("5000", "3000.0")])
 def test_d90_above_the_coarsest_sieve_is_marked_as_assumed(x_max, expected_d90):
     result = call("/api/sieve", {"rows": COARSE_ROWS, "x_max_um": x_max})

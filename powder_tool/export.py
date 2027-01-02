@@ -1,3 +1,8 @@
+# ===== EXPORT: METADATA, ZIP AND PDF =====
+# WHAT: Writes down the details of an evaluation and packs files for download.
+# Metadata = information about the evaluation (version, date, settings, data hash).
+# USED BY: api.py, server.py (version), plots.py (version) and doe/api.py, doe/data_input.py.
+# MAIN FUNCTIONS: metadata_lines(), zip_base64(), run_zip_bundle(), run_export_pdf().
 """
 Report files: the metadata lines printed under every exported plot, ZIP
 archives, and the conversion of a customized graph to PDF.
@@ -24,6 +29,7 @@ import zipfile
 from .numeric import parse_finite_float
 from .sieve import balance_warning
 
+# Name and version of the tool; shown in reports, pictures and metadata.txt.
 # Name and version of the tool, written into every exported PNG and ZIP report
 TOOL_VERSION = "Group 5 Powder Characterization Tool v1.3"
 
@@ -41,22 +47,28 @@ ZIP_MEMBER_NAME = re.compile("^" + ZIP_NAME_PART + "(/" + ZIP_NAME_PART + "){0,3
 # Metadata lines
 # =============================================================================
 
+# ===== METADATA OF AN EVALUATION =====
+# Replaces special characters so that a batch name works as a file name.
 def safe_filename(name: str) -> str:
     """Turns a batch name into a file name: everything except letters, digits, "_", "." and "-" becomes "_"."""
     return re.sub(r"[^A-Za-z0-9_.-]+", "_", str(name)).strip("_") or "batch"
 
 
+# WHAT: Builds a short fingerprint (hash) from the sieve data.
+# MEANING: Equal data give equal hashes, so a picture can be traced back to its raw data.
 def hash_sieve_rows(mesh: list[float], empty: list[float], full: list[float]) -> str:
     """Returns the data hash of a sieve stack: the first 12 characters of its SHA-256 fingerprint."""
     # The same numbers always give the same hash, on every computer
     return hashlib.sha256(json.dumps([mesh, empty, full]).encode("utf-8")).hexdigest()[:12]
 
 
+# OUTPUT: the formulation details in one line.
 def details_text(details: dict[str, str]) -> str:
     """Writes the formulation details in one line, e.g. "API: Ibuprofen; Binder: PVP"."""
     return "; ".join(f"{name}: {value}" for name, value in details.items())
 
 
+# OUTPUT: the flow results in one line.
 def flow_line(flow: dict) -> str:
     """Returns the metadata line with the flowability results, or "" when there are none."""
     parts = []
@@ -72,6 +84,8 @@ def flow_line(flow: dict) -> str:
     return "Flow: " + " | ".join(parts)
 
 
+# INPUT: raw data and results. OUTPUT: lines of text for metadata.txt and the edge of the pictures.
+# IN THE APP: card with the metadata in the report of tab 1.
 def metadata_lines(
     name: str,
     mesh: list[float],
@@ -114,6 +128,8 @@ def metadata_lines(
 # ZIP archives
 # =============================================================================
 
+# ===== BUILD ZIP FILES =====
+# INPUT: file names with content. OUTPUT: ZIP file as text (base64) for the browser.
 def zip_base64(files: dict[str, bytes]) -> str:
     """Packs files {name: content} into one ZIP archive and returns it as base64 text."""
     buffer = io.BytesIO()
@@ -123,6 +139,7 @@ def zip_base64(files: dict[str, bytes]) -> str:
     return base64.b64encode(buffer.getvalue()).decode("ascii")
 
 
+# Unpacks the existing report so that more files can be added.
 def read_base_zip(base_zip) -> dict[str, bytes]:
     """
     Unpacks the report ZIP (base64 text) that the bundle starts from.
@@ -142,6 +159,7 @@ def read_base_zip(base_zip) -> dict[str, bytes]:
     return files
 
 
+# Checks the additional files; dangerous file names such as "../x" are refused.
 def read_extra_files(extra) -> dict[str, bytes]:
     """
     Reads the files the web page wants to add to a bundle: a list of
@@ -170,6 +188,7 @@ def read_extra_files(extra) -> dict[str, bytes]:
     return files
 
 
+# Address /api/zip_bundle: adds graphs you customized to the ZIP file.
 def run_zip_bundle(inputs: dict) -> dict:
     """
     Answers `/api/zip_bundle`: adds customized graph files (PNG, SVG, JSON) drawn
@@ -189,12 +208,15 @@ def run_zip_bundle(inputs: dict) -> dict:
 # PDF export of a customized graph
 # =============================================================================
 
+# ===== PDF EXPORT OF A GRAPH =====
+# Way 1: sharp vector PDF with the optional package cairosvg.
 def pdf_with_cairosvg(svg_bytes: bytes) -> bytes:
     """Converts an SVG drawing to a vector PDF with the optional package cairosvg."""
     import cairosvg  # type: ignore[import-not-found]  # optional: imported only when needed
     return cairosvg.svg2pdf(bytestring=svg_bytes)
 
 
+# Way 2: vector PDF with the optional packages svglib and reportlab.
 def pdf_with_svglib(svg_bytes: bytes) -> bytes:
     """Converts an SVG drawing to a vector PDF with the optional packages svglib and reportlab."""
     from svglib.svglib import svg2rlg  # type: ignore[import-not-found]  # optional
@@ -205,6 +227,7 @@ def pdf_with_svglib(svg_bytes: bytes) -> bytes:
     return renderPDF.drawToString(drawing)
 
 
+# Way 3: put a pixel picture on a PDF page (Pillow is installed together with matplotlib).
 def pdf_from_png(png_bytes: bytes, dpi: float) -> bytes:
     """
     Puts a PNG picture on one PDF page with Pillow (always installed together
@@ -225,6 +248,7 @@ def pdf_from_png(png_bytes: bytes, dpi: float) -> bytes:
         return buffer.getvalue()
 
 
+# Tries way 1 and way 2 one after the other. Vector = can be enlarged without getting blurry.
 def vector_pdf(svg: str, notes: list[str]) -> tuple[bytes, str] | None:
     """
     Tries the two vector converters one after the other. Returns (PDF bytes,
@@ -247,6 +271,7 @@ def vector_pdf(svg: str, notes: list[str]) -> tuple[bytes, str] | None:
     return None
 
 
+# Calls way 3 after checking the picture and the resolution (dpi).
 def raster_pdf(png_base64, dpi: float) -> bytes:
     """Converts the PNG picture sent by the web page (base64 text) to a PDF page."""
     if not isinstance(png_base64, str) or not png_base64.strip():
@@ -261,11 +286,13 @@ def raster_pdf(png_base64, dpi: float) -> bytes:
         raise ValueError(f"The graph image could not be read as a PNG file ({type(exc).__name__}).") from exc
 
 
+# Builds the answer for the browser.
 def pdf_answer(pdf: bytes, vector: bool, method: str) -> dict:
     """Builds the answer of `/api/export_pdf`."""
     return {"ok": True, "pdf": base64.b64encode(pdf).decode("ascii"), "vector": vector, "method": method}
 
 
+# Address /api/export_pdf: INPUT: graph as SVG and PNG. OUTPUT: PDF, as vector if possible.
 def run_export_pdf(inputs: dict) -> dict:
     """
     Answers `/api/export_pdf`: converts a customized graph to PDF.

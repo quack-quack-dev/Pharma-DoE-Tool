@@ -1,3 +1,6 @@
+# ===== COMPARE ALL RESULTS WITH STORED REFERENCES =====
+# WHAT: Calculates the sample data and compares the numbers with tests/snapshots/.
+# WHY: This shows at once when a change in the code alters a result unnoticed.
 """
 Snapshot tests: every calculation is run on the sample data and its complete
 answer is compared with a stored reference file in tests/snapshots/.

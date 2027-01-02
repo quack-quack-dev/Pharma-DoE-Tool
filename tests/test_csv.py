@@ -1,3 +1,6 @@
+# ===== TESTS FOR READING CSV FILES =====
+# WHAT: Mainly files from German Excel (semicolon, decimal comma) and optional columns.
+# CHECKS: numeric.py and the CSV functions in api.py.
 """Tests for reading CSV files, including files saved by Excel with German settings."""
 
 from helpers import call, sample_text

@@ -1,3 +1,6 @@
+# ===== SETTINGS FOR ALL TESTS =====
+# WHAT: pytest (tool for automatic tests) loads this file by itself before all others.
+# IMPORTANT: It only holds the option --update-snapshots, which rewrites the reference files.
 """Shared pytest settings for the test suite."""
 
 

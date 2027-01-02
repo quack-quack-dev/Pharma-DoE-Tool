@@ -1,3 +1,6 @@
+# ===== TESTS OF THE PROJECT RULES =====
+# WHAT: No SD below 3 values, Vf never larger than V0, impossible inputs are refused.
+# CHECKS: numeric.py, sieve.py, flowability.py and api.py.
 """
 Tests for the project rules in AGENTS.md.
 

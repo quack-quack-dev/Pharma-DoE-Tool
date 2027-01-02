@@ -1,3 +1,8 @@
+# ===== WHERE ARE THE FOLDERS OF THE PROGRAM? =====
+# WHAT: Finds the folders web/, vendor/, sample_data/ and media/, wherever the program is stored.
+# WHY: As a Python script and as a finished .exe/.app the files are in different places.
+# USED BY: server.py, api.py, media.py.
+# MAIN FUNCTIONS: executable_base_dir(), bundled_media_dir(), get_resource_dir().
 """
 Where the tool finds its own folders.
 
@@ -16,6 +21,9 @@ from pathlib import Path
 PROJECT_DIR = Path(__file__).resolve().parent.parent
 
 
+# ===== FOLDER THAT THE USER SEES =====
+# OUTPUT: folder that holds Group_5_tool.py or the finished program file.
+# "sys.frozen" is a mark set by PyInstaller (the tool that builds the .exe).
 def executable_base_dir() -> Path:
     """
     Returns the folder a user sees the program in: the folder of Group_5_tool.py,
@@ -37,6 +45,7 @@ def executable_base_dir() -> Path:
     return executable_dir
 
 
+# OUTPUT: the media/ folder packed into the .exe, or None (= "nothing") with a normal Python start.
 def bundled_media_dir() -> Path | None:
     """Returns the media/ folder packed into the executable, or None when running as a script."""
     # A packaged executable unpacks its files into a temporary folder named in sys._MEIPASS
@@ -46,6 +55,9 @@ def bundled_media_dir() -> Path | None:
     return Path(unpacked_dir).resolve() / "media"
 
 
+# ===== FIND THE FOLDER WITH THE PROGRAM FILES =====
+# INPUT: folder name, e.g. "web". OUTPUT: full path.
+# Order: first inside the .exe, then next to it, otherwise next to Group_5_tool.py.
 def get_resource_dir(name: str) -> Path:
     """
     Returns a folder that belongs to the tool itself (web/, vendor/, sample_data/):

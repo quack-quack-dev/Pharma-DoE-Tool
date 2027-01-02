@@ -1,3 +1,7 @@
+// ===== INTERACTIVE GRAPHS 7/9: SAVE GRAPHS =====
+// WHAT: Saves graphs as PNG, SVG, PDF, HTML, CSV or settings file (JSON).
+// USED BY: drawer.js (tab Export) and api.js (ZIP with your own graphs).
+// MAIN FUNCTIONS: exportGraph(), renderImages(), dataCsv().
 /* =============================================================================
  * Group 5 — Interactive graphs, part 7 of 9: Export (export.js)
  *
@@ -29,6 +33,7 @@
     return { key: dataset.key, x: dataset.grid.x, q3: dataset.grid.q3, mode: dataset.interpolation_mode };
   }
 
+  // Lets Python calculate your own percentiles (e.g. D25).
   // Asks the server for the custom percentiles (for example D25) that are not in ctx.qcache yet.
   async function fillCustomQuantiles(ctx) {
     const quantileStyle = ctx.style.quantiles;
@@ -100,6 +105,7 @@
     return chunk;
   }
 
+  // Writes the resolution into the PNG file so that it is printed in the right size.
   // Writes the physical resolution (pHYs chunk) so 300/600 dpi PNGs print at the intended size.
   function pngSetDpi(bytes, dpi) {
     const signature = [137, 80, 78, 71, 13, 10, 26, 10];
@@ -242,6 +248,7 @@
     return out;
   }
 
+  // OUTPUT: the drawn numbers as CSV text.
   // The plotted data of a graph as CSV text.
   function dataCsv(ctx) {
     return G5.toCsv(dataRows(ctx));
@@ -426,6 +433,7 @@
     };
   }
 
+  // One single HTML file with graph and Plotly that also works without the tool.
   // Builds one HTML file that contains the Plotly library and the graph, so it works without the tool.
   async function standaloneHtml(inst) {
     const ctx = inst.ctx();
@@ -458,6 +466,7 @@
       "<script>var f=" + fig + ";Plotly.newPlot('g',f.data,f.layout,f.config);</script></body></html>\n";
   }
 
+  // PDF: Python converts the picture (/api/export_pdf in export.py).
   // Exports the PDF: the server converts the SVG (vector) and falls back to the PNG if it has to.
   async function exportPdf(ctx, inst, base) {
     const both = await renderImages(ctx, inst, true, true);
@@ -468,6 +477,8 @@
     G5.toast("PDF exported via " + res.method + ".", !res.vector);
   }
 
+  // ===== EXPORT IN ONE OF SIX FORMATS =====
+  // INPUT: graph and format. OUTPUT: downloaded file.
   // Exports the graph in one format ("png", "svg", "pdf", "html", "csv" or "json") as a download.
   async function exportGraph(inst, format) {
     const ctx = inst.ctx();
@@ -523,6 +534,7 @@
     }, ctx);
   }
 
+  // Loads stored settings back into a graph.
   // Loads a settings or formatting file into the graph and returns a short text saying what was applied.
   function importSettings(inst, obj) {
     const ctx = inst.ctx();

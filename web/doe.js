@@ -1,3 +1,8 @@
+// ===== TAB 4: DESIGN OF EXPERIMENTS (STATISTICAL PLANNING OF TESTS) =====
+// WHAT: Guides you through the planning in four steps: factors -> plan -> results -> interpretation.
+// The calculations are in Python (powder_tool/doe/). This file collects inputs and shows results.
+// USED BY: index.html (script at the end of the page). Works independently of app.js.
+// MAIN FUNCTIONS: validateFactors(), createPlan(), buildGrid(), analyze(), renderResults().
 /* =============================================================================
  * Group 5 — DoE tab (doe.js): step-by-step assistant, plan editor, analysis view
  * and DoE graphs. All statistics are computed in Python (/api/doe_design,
@@ -23,6 +28,8 @@
 
   var INDEPENDENCE = "Factors must be adjustable independently of each other. Example of confounded factors: binder dissolved in the granulation liquid + L/S ratio as a factor - every change of L/S also changes the binder amount, so the two effects cannot be separated. Add the binder dry instead.";
 
+  // ===== MEMORY OF THE DOE TAB =====
+  // S (state) holds everything that applies at the moment: plan, results, analysis and finished steps.
   var S = { files: [], plan: null, planZip: null, analysis: null, current: null, terms: {}, ct: {}, source: "values", grid: null, transform: {}, optimize: null, overlay: null, example: null,
             contour: null, predict: null, lastDesc: null, done: { 1: false, 2: false, 3: false, 4: false }, active: 1,
             expertOpen: false, busy: false };
@@ -44,6 +51,7 @@
     if (!fin(p)) return "—";
     return p < 0.0001 ? "< 0.0001" : p.toFixed(4);
   }
+  // Turns text into a number; NaN means "not a valid number", null means "empty".
   /* Same rules as parse_finite_float() in Python: one decimal sign (point or comma), no thousand separators. */
   function num(v) {
     var t = String(v == null ? "" : v).trim();
@@ -58,6 +66,7 @@
   function isInt(v, lo, hi) { var n = num(v); return n !== null && !isNaN(n) && Math.floor(n) === n && n >= lo && n <= hi; }
   function setStatus(msg) { var el = $("status-doe"); el.textContent = msg; el.classList.toggle("hidden", !msg); }
   function showError(msg) { if (msg) showProblems("Something is not right", "", [{ msg: msg }]); }
+  // Sends inputs to Python and waits for the answer (as in app.js).
   async function postJson(url, payload) {
     var resp = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload || {}) });
     var data;
@@ -77,6 +86,7 @@
   }
   function plotly() { return typeof window.Plotly === "object" && typeof window.Plotly.newPlot === "function" && !window.__G5_PLOTLY_MISSING; }
 
+  // ===== MESSAGE WINDOW AND RED MARKS =====
   /* ----------------------------------------------------------------------- *
    * Pop-up messages and field marking
    * ----------------------------------------------------------------------- */
@@ -144,6 +154,7 @@
     el.scrollIntoView({ block: "center", behavior: "smooth" });
     if (typeof el.focus === "function") setTimeout(function () { try { el.focus({ preventScroll: true }); } catch (_e) { el.focus(); } }, 250);
   }
+  // INPUT: list of problems. IN THE APP: window with what / where / how to fix; fields are marked.
   /* problems: [{msg, where, fix, el, short}] */
   function showProblems(title, intro, problems, info) {
     clearMarks();
@@ -167,6 +178,8 @@
     openModal(title, html, [{ label: "Cancel" }, { label: yesLabel, primary: true, action: onYes }], true);
   }
 
+  // ===== ASSISTANT: WHICH STEP IS OPEN? =====
+  // OUTPUT: true when all previous steps are finished.
   /* ----------------------------------------------------------------------- *
    * Steps (wizard)
    * ----------------------------------------------------------------------- */
@@ -192,6 +205,7 @@
     refreshSteps();
     if (!noScroll) $("doe-step-" + n).scrollIntoView({ block: "start", behavior: "smooth" });
   }
+  // If you change something in an early step, later steps are no longer valid and are locked.
   function invalidateFrom(n, why) {
     var changed = false;
     for (var i = n; i <= 4; i++) { if (S.done[i]) changed = true; S.done[i] = false; }
@@ -218,6 +232,7 @@
     showProblems("Step " + k + " is not complete yet", intro, problems, true);
   }
 
+  // ===== STEP 1: ENTER AND CHECK THE FACTORS =====
   /* ----------------------------------------------------------------------- *
    * Step 1: factor editor + checks
    * ----------------------------------------------------------------------- */
@@ -233,6 +248,7 @@
       '<td><input type="text" data-k="high" value="' + esc(cat ? lv[1] : f.high) + '" placeholder="' + (cat ? "variant 2, e.g. HPMC" : "e.g. 110") + '"></td>' +
       '<td class="col-action"><button type="button" class="btn-row-remove" data-rm="' + i + '">Remove</button></td></tr>';
   }
+  // OUTPUT: list of factors from the table (name, unit, type, low, middle, high).
   function readFactors() {
     var out = [];
     $("doe-factor-body").querySelectorAll("tr").forEach(function (tr) {
@@ -251,6 +267,8 @@
   }
   function cell(i, k) { return document.querySelector('#doe-factor-body tr[data-i="' + i + '"] [data-k="' + k + '"]'); }
 
+  // OUTPUT: list of the mistakes found, e.g. "low" larger than "high". Empty = everything is fine.
+  // Python checks the same rules again in doe_validate_factors().
   function validateFactors() {
     var fs = readFactors(), P = [], seen = {};
     if (fs.length < 2) P.push({ msg: "A DoE needs at least 2 factors (you have " + fs.length + ").", where: "Step 1 › factor table", fix: "Click '+ Add factor' and fill in the new row.", el: $("btn-doe-add-factor") });
@@ -293,6 +311,8 @@
     setActive(2);
   }
 
+  // ===== STEP 2: SET UP AND CREATE THE PLAN =====
+  // OUTPUT: complete description of the plan that is sent to Python.
   /* ----------------------------------------------------------------------- *
    * Step 2: plan settings, run count, plan creation
    * ----------------------------------------------------------------------- */
@@ -335,6 +355,7 @@
     else if (!keepQuad) $("doe-m-quad").checked = true;
     updateRunCount();
   }
+  // FORMULA: runs = 2^k or 3^k · replicates + center points (preview before the plan is created).
   function runCount() {
     var fs = readFactors(), is3 = $("doe-type").value === "3k";
     var base = 1, nCat = 0, nNum = 0;
@@ -363,6 +384,8 @@
     return P;
   }
 
+  // ===== BUTTON "CREATE PLAN" =====
+  // FLOW: check the inputs -> /api/doe_design -> show the plan table -> open step 3.
   async function createPlan(quiet) {
     var P = validatePlanSettings(true);
     if (P.length) { showProblems("The plan cannot be created yet", "Please correct the following:", P); return false; }
@@ -427,17 +450,19 @@
     reader.readAsText(file);
   }
 
+  // ===== STEP 3: ENTER THE RESULTS =====
   /* ----------------------------------------------------------------------- *
    * Step 3: results data + checks
    * S.grid holds everything typed into the two tables (results / sieve weights). Every row
    * belongs to one planned run, so sorting never mixes up values and runs.
    * ----------------------------------------------------------------------- */
   var DEFAULT_MESH = ["1600", "1400", "1000", "800", "630", "400", "315", "125", "0"];
-  var FLOW_COLS = ["powder_mass_g", "v0_ml", "vf_ml", "aor_height_mm", "aor_diameter_mm"];
-  var FLOW_NAMES = ["Powder mass [g]", "V0 [mL]", "Vf [mL]", "Cone height [mm]", "Cone diameter [mm]"];
+  var FLOW_COLS = ["powder_mass_g", "v0_ml", "vf_ml", "aor_height_mm", "aor_diameter_mm", "aor_base_height_mm"];
+  var FLOW_NAMES = ["Powder mass [g]", "V0 [mL]", "Vf [mL]", "Total height [mm]", "Cone diameter [mm]", "Base height [mm], optional"];
   var RUN_COLS = ["run", "run order", "run_order", "doe_run_order"];
   var IGNORED_COLS = ["replicate", "std order", "std_order"];
 
+  // Chooses the way of input: finished values, sieve weights or CSV files.
   function setSource(src) {
     S.source = src;
     ["values", "sieve", "csv"].forEach(function (k) {
@@ -459,6 +484,7 @@
   function rowHasData(r) { return r.vals.concat(r.full, r.extra).some(function (v) { return String(v || "").trim(); }); }
   function emptyList(n) { var o = []; while (o.length < n) o.push(""); return o; }
 
+  // Builds the input table that matches the plan. Values already typed stay with their run.
   /* New table from the plan; values that were already typed stay with the run that has the same settings. */
   function buildGrid() {
     var old = S.grid, g = old || { results: ["Result 1"], mesh: DEFAULT_MESH.slice(), empty: emptyList(DEFAULT_MESH.length), sort: "run", powderOnly: false, flow: false };
@@ -513,6 +539,7 @@
   function repName(r) { return r.center ? "center" : r.rep == null ? "–" : String(r.rep); }
   function sieveName(m) { return num(m) === 0 ? "Pan" : m + " µm"; }
 
+  // Draws the input table.
   function renderGrid() {
     var ready = S.grid && S.plan && S.grid.rows.length;
     $("doe-grid-values").innerHTML = ""; $("doe-grid-sieve").innerHTML = "";
@@ -619,6 +646,7 @@
     var next = col[col.indexOf(t) + d];
     if (next) { next.focus(); next.select(); }
   }
+  // Allows whole areas to be pasted from Excel.
   /* Paste a block copied from Excel: starts at the clicked cell. A complete table (with the factor names) is assigned by its settings. */
   function onGridPaste(e) {
     var t = e.target;
@@ -730,6 +758,7 @@
     });
     return out;
   }
+  // Reads a filled-in table and assigns every row to the matching run.
   function importTable(text, what) {
     var t = wideToLong(parseTable(text)), fs = planFactors(), where = "Step 3 › " + what;
     var fail = function (msg, fix) { showProblems("The table could not be loaded", "", [{ msg: msg, where: where, fix: fix }]); return false; };
@@ -822,6 +851,7 @@
   }
   function csvCell(v) { v = String(v == null ? "" : v); return /[;"\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
   function deNum(v) { return fin(num(v)) ? String(v).trim().replace(".", ",") : v; }
+  // OUTPUT: the table as CSV for Excel.
   function tableCsv() {
     var g = S.grid, fs = planFactors(), sieve = S.source === "sieve";
     var rows = [["Run", "Replicate"].concat(fs.map(function (f) { return f.name; }), sieve ? g.mesh.map(function (m) { return num(m) === 0 ? "Pan (0 µm)" : deNum(m) + " µm"; }).concat(g.flow ? FLOW_COLS : []) : g.results)];
@@ -896,6 +926,7 @@
       return !skip || (sieve ? r.full.concat(r.extra) : r.vals).some(function (v) { return String(v).trim(); });
     }).sort(function (a, b) { return S.grid.rows[a].std - S.grid.rows[b].std; });
   }
+  // Checks the table: missing values, text instead of a number, full sieve lighter than empty.
   function validateGrid() {
     var g = S.grid, sieve = S.source === "sieve", P = [], where = sieve ? "Step 3 › Sieve weights table" : "Step 3 › Results table";
     var missing = [], bad = [], light = [];
@@ -936,6 +967,7 @@
     add(light, "The sieve with powder weighs less than the empty sieve: ", "Check for a typing error. If you typed only the powder mass, tick 'I weighed only the powder'.", "");
     return P;
   }
+  // Checks all inputs of step 3 before Python is asked.
   function validateData() {
     var P = [];
     if (!S.plan) return validatePlanSettings(true).concat([{ msg: "The plan has not been created yet.", where: "Step 2", fix: "Click 'Create plan' in step 2.", el: $("btn-doe-plan") }]);
@@ -959,6 +991,8 @@
     return P;
   }
 
+  // ===== EXPLAIN ERROR MESSAGES FROM PYTHON =====
+  // Adds the place on the page and a suggested solution to a message.
   /* ----------------------------------------------------------------------- *
    * Server messages -> pop-up with location and advice
    * ----------------------------------------------------------------------- */
@@ -985,7 +1019,7 @@
       p.where = S.source === "csv" ? "Step 3 › run files" : "Step 3 › table";
       p.el = S.source === "values" ? document.querySelector(".doe-grid input[data-g]") : $("doe-responses");
       p.fix = /Carr|Hausner/.test(msg) ? "Enter powder mass, V0 and Vf for every run (tick 'Also enter density and angle of repose data'), or untick Carr / Hausner."
-        : /Angle of repose/.test(msg) ? "Enter cone height and cone diameter for every run (tick 'Also enter density and angle of repose data'), or untick angle of repose."
+        : /Angle of repose/.test(msg) ? "Enter total height and cone diameter for every run, plus the base height if the cone stands on a base (tick 'Also enter density and angle of repose data'), or untick angle of repose."
         : "Every run needs a value for every analysed result.";
     }
     else if (/cannot be estimated|not enough for/i.test(msg)) { p.where = "Step 3 › Analysis settings › Model terms"; p.el = $("doe-m-higher"); p.fix = "The model has more terms than the data can support. Untick 'Higher interactions' (or 2-factor interactions), or add runs (replicates, center points)."; }
@@ -997,6 +1031,8 @@
     return p;
   }
 
+  // ===== RUN THE ANALYSIS =====
+  // OUTPUT: data package for Python: plan, results, model terms, transformation, limits.
   /* ----------------------------------------------------------------------- *
    * Analysis
    * ----------------------------------------------------------------------- */
@@ -1040,6 +1076,8 @@
     return p;
   }
 
+  // ===== BUTTON "ANALYZE RESULTS" =====
+  // FLOW: check -> /api/doe_analyze -> remember the answer -> renderResults() -> show step 4.
   async function analyze(keepModel) {
     if (S.busy) return;
     if (S.analysis && S.overlay !== null) keepOverlay();
@@ -1072,10 +1110,12 @@
     }
   }
 
+  // ===== SAVE THE PROJECT, AUTOMATIC BACKUP, TEXTBOOK EXAMPLES =====
   /* ----------------------------------------------------------------------- *
    * Project file, automatic backup and textbook examples
    * ----------------------------------------------------------------------- */
   var AUTO_KEY = "g5-doe-autosave", autoTimer = null;
+  // OUTPUT: everything needed to continue working, as an object that can be saved.
   function projectData() {
     if (S.analysis) keepOverlay();
     return {
@@ -1154,6 +1194,7 @@
     r.readAsText(file);
   }
   function hideRestore() { $("doe-restore").classList.add("hidden"); }
+  // Backs up inputs in the browser shortly after you stop typing.
   function autosave() {
     clearTimeout(autoTimer);
     autoTimer = setTimeout(function () {
@@ -1173,6 +1214,7 @@
     $("btn-doe-restore-no").onclick = function () { forgetAutosave(); hideRestore(); };
   }
 
+  // Examples from the textbook (Montgomery) with known results for checking the tool.
   /* Reference values: Montgomery, Design and Analysis of Experiments, Ch. 6 (rounded as printed). y in standard order. */
   var EXAMPLES = {
     ex22: {
@@ -1201,6 +1243,7 @@
       "(Montgomery, <i>Design and Analysis of Experiments</i>). Your current entries in this tab are replaced.</p>",
       Object.keys(EXAMPLES).map(function (k) { return { label: EXAMPLES[k].title, action: function () { loadExample(k); } }; }).concat([{ label: "Cancel" }]), true);
   }
+  // Loads a textbook example and analyses it at once.
   async function loadExample(k) {
     var x = EXAMPLES[k];
     resetAll(true);
@@ -1240,6 +1283,8 @@
       '<p class="field-hint">Each cell: tool / textbook.</p>' + t + "</div>";
   }
 
+  // ===== STEP 4: SINGLE CARDS OF THE ANALYSIS =====
+  // Card for the transformation (recommendation by Box-Cox).
   /* ---- Transformation and best setting (cards of step 4) ---- */
   function transformHtml(res) {
     var t = res.transform, bc = t.box_cox || {}, names = { none: "none (original values)", sqrt: "square root √y", ln: "natural logarithm ln(y)", inverse: "reciprocal 1/y" };
@@ -1248,6 +1293,7 @@
       "<p><b>Box-Cox check:</b> " + esc(bc.text || "") + "</p></div>";
   }
   function rangeText(p) { return p ? fmt(p[0], 5) + " … " + fmt(p[1], 5) : ""; }
+  // Card "Best setting": best setting for a maximum, minimum or target value.
   function optimumHtml(res) {
     var o = res.optimum, w = S.optimize || { goal: "max", target: "" }, raw = res.lhs_original;
     var h = '<div class="card" id="doe-opt-card"><h3>Best setting: which levels should I choose?</h3><div class="toolbar"><label class="doe-g-sort">Goal <select id="doe-opt-goal">' +
@@ -1266,6 +1312,7 @@
     return h + "</div>";
   }
 
+  // Card for the design space: limits for several results at the same time.
   /* Overlay plot: the area where the limits of all results are fulfilled at the same time. */
   function overlayHtml() {
     var A = S.analysis, facs = A.factors, nums = facs.filter(function (f) { return f.type === "numeric"; });
@@ -1342,6 +1389,7 @@
     S.overlay = o;
     analyze(true);
   }
+  // Draws the map with the allowed area.
   function overlayPlot(el, d) {
     var L = baseLayout("Overlay plot – all limits together<br><span style='font-size:11px;color:#53645f'>Green = all limits fulfilled, grey = at least one is not" + (d.held.length ? " · fixed: " + esc(d.held.join(", ")) : "") + (d.safe ? " · with safety margin" : "") + "</span>");
     var colors = ["#2a78d6", "#eb6834", "#6250d6", "#008300", "#e34948", "#eda100", "#e87ba4", "#52514e"], dash = ["solid", "dash", "dashdot", "dot"];
@@ -1385,6 +1433,8 @@
       "</tr></thead><tbody>" + rows.map(function (r) { return "<tr>" + r.map(function (c) { return "<td>" + c + "</td>"; }).join("") + "</tr>"; }).join("") + "</tbody></table></div>";
   }
 
+  // ===== STEP 4: SHOW ALL RESULTS =====
+  // Puts explanation, graphs, ANOVA, coefficients, equation and prediction on the page.
   function renderResults() {
     var A = S.analysis, res = A.results.filter(function (r) { return r.key === S.current; })[0];
     var fit = res.fit, alpha = fit.alpha, html = "";
@@ -1526,6 +1576,7 @@
     drawPlots(res);
   }
 
+  // ===== DOE GRAPHS WITH PLOTLY =====
   /* ----------------------------------------------------------------------- *
    * DoE graphs (Plotly direct; PNG fallback)
    * ----------------------------------------------------------------------- */
@@ -1547,6 +1598,7 @@
     }
     window.Plotly.newPlot(el, traces, layout, config);
   }
+  // Draws all graphs of the chosen result; without Plotly pictures are shown.
   function drawPlots(res) {
     var P = res.plots, useP = plotly();
     document.querySelectorAll("#results-doe .doe-plot").forEach(function (el) {
@@ -1579,6 +1631,7 @@
   }
   function signed(v) { return (v > 0 ? "+" : "") + fmt(v, 3); }
 
+  // Pareto chart: length of the bar = strength of the influence, red line = significance limit.
   function pareto(el, d, lhs) {
     var n = d.values.length, rev = function (a) { return (a || []).slice().reverse(); };
     var vals = rev(d.values), names = rev(d.names || d.labels), eff = rev(d.effects), sig = rev(d.sig), pv = rev(d.pvals), terms = rev(d.terms);
@@ -1630,6 +1683,7 @@
     return [lo - pad, hi + pad];
   }
 
+  // Main effects: mean per level of a factor.
   function mainEffects(el, d) {
     var n = d.panels.length, L = baseLayout("Main effects – " + d.ylabel + "<br><span style='font-size:11px;color:#53645f'>Steep line = strong effect · flat line = little effect · green = significant</span>", 420), traces = [];
     gridAxes(L, n, n, "Mean " + d.ylabel, true);
@@ -1660,6 +1714,7 @@
     drawPlot(el, traces, L, CONFIG);
   }
 
+  // Interactions: lines that are not parallel show that two factors influence each other.
   function interactions(el, d) {
     var n = d.panels.length, cols = Math.min(3, n), rows = Math.ceil(n / cols);
     var L = baseLayout("Interactions – " + d.ylabel + "<br><span style='font-size:11px;color:#53645f'>Parallel lines = no interaction · crossing or diverging lines = the factors influence each other</span>", 380 * rows + 140), traces = [];
@@ -1688,6 +1743,7 @@
     drawPlot(el, traces, L, CONFIG);
   }
 
+  // Residuals: deviation between measured and calculated value.
   function residuals(el, d) {
     var L = baseLayout("Residuals versus fitted values<br><span style='font-size:11px;color:#53645f'>Points should scatter randomly around 0 · orange points (outside ±2 S) are worth checking</span>", 420);
     L.margin.t = 80;
@@ -1727,6 +1783,7 @@
       line: { color: "#9aa5a1", width: 1 }, marker: { size: 10, color: "#0072B2", line: { color: "#fff", width: 1 } },
       hovertemplate: "%{text}<br>studentized residual %{y:.2f}<extra></extra>", showlegend: false }], L, CONFIG);
   }
+  // Card "Are the assumptions fulfilled?" with the checks from doe_diagnostics().
   function diagnosticsHtml(d) {
     if (!d) return "";
     var sign = { good: "&#10003; OK", warn: "! please check", na: "– not possible" };
@@ -1736,6 +1793,7 @@
       '<p class="field-hint">The F-test is only reliable if the residuals (measured − fitted) are random, normally distributed and equally large everywhere.</p></div>';
   }
 
+  // Contour map: predicted result for two factors at the same time.
   function contour(el, d) {
     var L = baseLayout("Contour plot – " + d.zlabel + "<br><span style='font-size:11px;color:#53645f'>Colour = predicted result (yellow = high, purple = low)" + (d.held.length ? " · held: " + esc(d.held.join(", ")) : "") + "</span>", 500);
     L.margin.t = 80;
@@ -1749,6 +1807,8 @@
     ], L, CONFIG);
   }
 
+  // ===== CLICKS AND CHANGES IN THE DOE TAB =====
+  // Passes clicks in step 4 on to the matching action (simplify, prediction, download ...).
   /* ----------------------------------------------------------------------- *
    * Events
    * ----------------------------------------------------------------------- */
@@ -1844,6 +1904,7 @@
     if (S.done[4]) setStatus("You changed the data or the settings of step 3 – click 'Analyze results' again to update step 4.");
   }
 
+  // ===== RESET EVERYTHING AND START =====
   /* ----------------------------------------------------------------------- *
    * Reset
    * ----------------------------------------------------------------------- */
@@ -1870,6 +1931,7 @@
     if (!silent) setStatus("");
     refreshSteps();
   }
+  // Connects all buttons of the DoE tab with their functions when the page loads.
   function init() {
     if (!$("panel-doe")) return;
     buildModal();

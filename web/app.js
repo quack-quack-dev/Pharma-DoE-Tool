@@ -1,3 +1,9 @@
+// ===== CONTROL OF THE PAGE: TABS 1 TO 3 =====
+// WHAT: Reads the inputs, sends them to the Python server and shows the answers.
+// The calculations are NOT done here but in Python (powder_tool/). Tab 4 (DoE) is in doe.js.
+// USED BY: index.html (loads this file as a script). USES: the graph files in web/graphs/.
+// MAIN FUNCTIONS: postJson(), calculateSieve(), runCompareBatches(), recalculateFlow().
+// $("name") always gets the element of the page with this id (short form of getElementById).
 /*
  * Group 5 Powder Characterization Tool - browser code of the page (index.html).
  *
@@ -19,6 +25,7 @@
 (function () {
   "use strict";
 
+  // ===== HELPER FUNCTIONS FOR ALL TABS =====
   /* =======================================================================
    * 1. HELPERS
    * ===================================================================== */
@@ -28,6 +35,7 @@
     return document.getElementById(id);
   }
 
+  // Security: characters such as < are made harmless before text is written into the page.
   // Makes a value safe to insert into HTML (replaces the characters & < > " ').
   function escapeHtml(value) {
     return String(value == null ? "" : value)
@@ -38,6 +46,7 @@
       .replace(/'/g, "&#39;");
   }
 
+  // INPUT: tab and text. IN THE APP: red error box in the matching tab.
   // Shows an error message in the red box of one tab ("sieve", "compare" or "flowability").
   function showError(tabKey, message) {
     const errorBox = $("error-" + tabKey);
@@ -59,6 +68,7 @@
     errorBox.classList.add("hidden");
   }
 
+  // Chooses the colour for a rating (e.g. green for "Good", red for "Poor").
   // Chooses the badge colour class that fits a rating text such as "Good" or "Poor".
   function ratingBadgeClass(ratingText) {
     const rating = String(ratingText || "").toLowerCase();
@@ -90,6 +100,7 @@
       headerText.includes("property") || headerText.includes("class");
   }
 
+  // WHAT: Builds a table on the page from headings and rows.
   // Fills a table (head and body given by their ids) with header texts and rows of cells.
   function renderDataTable(headId, bodyId, headers, rows, badgeRatingCols) {
     const thead = $(headId);
@@ -116,6 +127,9 @@
     tbody.innerHTML = bodyRows;
   }
 
+  // ===== CONNECTION TO PYTHON: SEND A REQUEST, WAIT FOR THE ANSWER =====
+  // INPUT: address (e.g. "/api/sieve") and data. OUTPUT: answer of the server or an error.
+  // The counterpart is do_POST() in server.py. "await" = wait for the answer without blocking the page.
   // Sends data as JSON to the Python server and returns the answer; throws an Error if the server reports one.
   async function postJson(endpoint, payload) {
     const response = await fetch(endpoint, {
@@ -150,6 +164,7 @@
     return bytes;
   }
 
+  // Saves text or data as a file in the download folder of the browser.
   // Saves content (a text or raw bytes) as a file through the browser's download function.
   function downloadFile(content, filename, mimeType) {
     const url = URL.createObjectURL(new Blob([content], { type: mimeType }));
@@ -341,11 +356,13 @@
     });
   }
 
+  // OUTPUT: true when Plotly is loaded. Otherwise the page shows the pictures from Python.
   // Tells whether the interactive graphs (Plotly.js, graphs/) can be used; otherwise PNG images are shown.
   function interactiveGraphs() {
     return !!(window.G5Graphs && window.G5Graphs.available());
   }
 
+  // Adds graphs that you customized yourself to the ZIP file.
   // Adds the customized interactive graphs to a ZIP from the server and downloads the new ZIP.
   async function downloadZipWithCustomGraphs(baseZipBase64, zipName, specs, button) {
     const buttonLabel = button.innerHTML;
@@ -369,6 +386,7 @@
     }
   }
 
+  // Builds the min/max fields for your own limits ("Acceptance limits").
   // Builds the HTML of the fold-out "Acceptance limits" box: one min and one max field per limit.
   function buildLimitsHtml(prefix, limitDefs) {
     const rows = limitDefs.map(function (limitDef) {
@@ -387,6 +405,7 @@
     );
   }
 
+  // Reads these fields; they are checked in Python with check_limits() in sieve.py.
   // Reads the min/max limit fields and returns them in the form the server expects.
   function collectLimitInputs(prefix, limitDefs) {
     const limits = {};
@@ -401,6 +420,7 @@
     return limits;
   }
 
+  // Colours "Within limits" green and "Outside limits" red.
   // Fills a table and shows "Within limits" / "Outside limits" cells as green / red badges.
   function renderLimitStatusTable(headEl, bodyEl, header, rows) {
     if (!headEl || !bodyEl) {
@@ -423,6 +443,7 @@
     }).join("");
   }
 
+  // ===== TAB 1: SIEVE ANALYSIS =====
   /* =======================================================================
    * 2. SIEVE ANALYSIS TAB
    * Saved batch strip, input table, calculation, graphs, and report options
@@ -461,6 +482,8 @@
 
   // Saved batches in the Sieve Analysis tab so manual and loaded batches appear in the Batches bar.
   let sieveBatchSeq = 1;
+  // ===== MEMORY OF TAB 1 =====
+  // Holds all batches and the number of the batch that is selected at the moment.
   const sieveState = {
     batches: [],
     selectedIndex: 0
@@ -482,6 +505,20 @@
     return out;
   }
 
+  // Finds a free name for a new batch, so that two batches do not get the same name by accident.
+  // Returns "Batch 1", "Batch 2", ... with the lowest number that no batch in the list uses yet.
+  function nextBatchName(batches) {
+    const used = batches.map(function (batch, index) {
+      return String(batch.name || "").trim() || ("Batch " + (index + 1));
+    });
+    let number = 1;
+    while (used.indexOf("Batch " + number) >= 0) {
+      number++;
+    }
+    return "Batch " + number;
+  }
+
+  // OUTPUT: an empty new batch with the usual sieve stack.
   function blankSieveBatch(name) {
     return {
       uid: "sieve-" + (sieveBatchSeq++),
@@ -495,6 +532,8 @@
       initialMass: "",
       formulation: emptySieveFormulation(),
       limits: emptySieveLimits(),
+      flowColumns: {},      // flowability columns of an uploaded CSV file; only Sieve Comparison uses them
+      revision: 0,          // counts the changes, so a late answer for old inputs can be recognised
       lastSieve: null,
       lastReport: null
     };
@@ -532,12 +571,37 @@
     });
   }
 
+  // Discards stored results because the inputs have changed.
   function invalidateCurrentSieveCalc() {
     const batch = currentSieveBatch();
     if (batch) {
+      batch.revision++;
       batch.lastSieve = null;
       batch.lastReport = null;
     }
+  }
+
+  // Discards only the report. IN THE APP: hint "The report options have changed".
+  // Runs when only an input of the report changes (initial mass, formulation, limits, batch name):
+  // D10, D50 and D90 stay valid, but the report below them does not.
+  function invalidateCurrentSieveReport() {
+    const batch = currentSieveBatch();
+    if (!batch) {
+      return;
+    }
+    batch.revision++;
+    batch.lastReport = null;
+    if (batch.lastSieve) {
+      showReportOutdatedNote();
+    }
+  }
+
+  // Replaces the report by a hint that it has to be calculated again.
+  function showReportOutdatedNote() {
+    const extras = $("sieve-extras");
+    extras.innerHTML = '<div class="alert alert-info">The report options have changed. Click &ldquo;Calculate sieve ' +
+      "analysis&rdquo; to update the report.</div>";
+    extras.classList.remove("hidden");
   }
 
   // Writes "Sieve 1", "Sieve 2", ... in the first column; the last row is called "Pan" if its mesh size is 0.
@@ -556,6 +620,7 @@
     });
   }
 
+  // Builds one row of the input table: mesh size, empty sieve, sieve with powder, button "Remove".
   // Creates one row of the sieve input table (mesh size, empty weight, full weight, Remove button).
   function createSieveRow(mesh, emptyWeight, fullWeight) {
     const tr = document.createElement("tr");
@@ -632,6 +697,8 @@
     saveCurrentSieveBatchFromDom();
   }
 
+  // ===== READ THE INPUT TABLE =====
+  // OUTPUT: list [mesh size, empty, full] as text; Python checks it and calculates with it later.
   // Reads the sieve input table and returns a list of [mesh, empty weight, full weight] texts.
   function collectSieveRows() {
     const tbody = $("sieve-tbody");
@@ -645,6 +712,7 @@
     return rows;
   }
 
+  // Stores all input fields in the current batch (DOM = the visible elements of the page).
   // Copies the current DOM fields into the selected Sieve batch object.
   function saveCurrentSieveBatchFromDom() {
     const batch = currentSieveBatch();
@@ -678,6 +746,7 @@
     $("sieve-extras").classList.add("hidden");
   }
 
+  // The opposite: writes a stored batch back into the fields, e.g. when you switch the batch.
   // Writes a saved Sieve batch object back into the DOM fields (and restores cached results if available).
   function applySieveBatchToDom(batch) {
     if (!batch) {
@@ -725,7 +794,7 @@
       if (batch.lastReport) {
         renderSieveExtras(batch.lastReport);
       } else {
-        $("sieve-extras").classList.add("hidden");
+        showReportOutdatedNote();
       }
     } else {
       clearSieveResultsDisplay();
@@ -733,6 +802,7 @@
     setExampleDropdownSelection("sieve", batch.sampleKey || "");
   }
 
+  // Draws the bar "Batches" with one button per batch.
   // Renders the unified Batches strip at the top of the Sieve Analysis tab.
   function renderSieveBatchChips() {
     const slot = $("sieve-batches");
@@ -779,6 +849,8 @@
     return String(val == null ? "" : val).trim().replace(",", ".");
   }
 
+  // Turns a batch into CSV text so that tab 2 can treat it like an uploaded file.
+  // Flow columns of the original file (e.g. v0_ml) are passed on as well.
   // Serializes a saved Sieve Analysis batch to standard CSV text so Sieve Comparison can compare it directly.
   function sieveBatchToCsvFile(batch, batchIndex) {
     const label = sieveBatchDisplayName(batch, batchIndex);
@@ -788,7 +860,9 @@
       "mesh_um", "empty_g", "full_g",
       "initial_mass_g", "formulation", "batch_id", "binder", "ls_ratio", "notes"
     ];
-    const lines = [header.join(",")];
+    const flowColumns = batch.flowColumns || {};
+    const flowNames = Object.keys(flowColumns);
+    const lines = [header.concat(flowNames).join(",")];
     (batch.rows || []).forEach(function (row, rowIndex) {
       const baseCols = [
         csvEscapeField(normalizeDecimalCell(row[0])),
@@ -807,6 +881,9 @@
       } else {
         baseCols.push("", "", "", "", "", "");
       }
+      flowNames.forEach(function (name) {
+        baseCols.push(rowIndex === 0 ? csvEscapeField(normalizeDecimalCell(flowColumns[name])) : "");
+      });
       lines.push(baseCols.join(","));
     });
     return {
@@ -816,6 +893,7 @@
     };
   }
 
+  // Raises x_max automatically when the file contains a coarser sieve, and says so.
   // The upper size limit must be larger than the coarsest sieve. If an uploaded
   // file has larger sieves than the current limit allows, raise it and say so.
   function fitUpperSizeLimit(coarsestSieve, suggestedLimit) {
@@ -866,6 +944,7 @@
       const first = sieveState.batches[0];
       first.name = batchName;
       first.sampleKey = sampleKey || "";
+      first.flowColumns = {};
       first.lastSieve = null;
       first.lastReport = null;
       sieveState.selectedIndex = 0;
@@ -878,6 +957,7 @@
     return created;
   }
 
+  // IN THE APP: "Load example" menu. Gets the data through /api/sample.
   // Loads one of the built-in example data sets into the Sieve Analysis Batches bar and input table.
   async function loadSieveSample(sampleKey) {
     clearError("sieve");
@@ -889,8 +969,8 @@
       }
       const parsed = await postJson("/api/read_sieve_csv", { text: data.csv_text });
       const batch = activateOrCreateSieveBatch(sampleMeta.label, sampleKey);
-      batch.lastSieve = null;
-      batch.lastReport = null;
+      batch.flowColumns = parsed.flow_columns || {};
+      invalidateCurrentSieveCalc();
 
       if ($("sieve-batch-name")) {
         $("sieve-batch-name").value = batch.name;
@@ -916,6 +996,8 @@
     const cleanName = String(fileName || "").replace(/\.csv$/i, "").trim() ||
       ((data.formulation && (data.formulation.formulation || data.formulation.batch_id)) || "Uploaded batch");
     const batch = activateOrCreateSieveBatch(cleanName, "");
+    batch.flowColumns = data.flow_columns || {};
+    invalidateCurrentSieveCalc();
     if ($("sieve-batch-name")) {
       $("sieve-batch-name").value = batch.name;
     }
@@ -934,6 +1016,7 @@
     await calculateSieve();
   }
 
+  // IN THE APP: CSV upload. Reads the file and lets Python check it.
   // Runs when the user picks a sieve CSV file: reads it and lets the server check and split it.
   function handleSieveCsvUpload(event) {
     const file = event.target.files && event.target.files[0];
@@ -959,6 +1042,7 @@
     reader.readAsText(file);
   }
 
+  // Describes the two graphs (Q3 and q3) for the graph code in web/graphs/.
   // Describes the two interactive sieve graphs (Q3 and q3 density) for the graph code in graphs/.
   function sieveGraphSpecs() {
     if (!sieveGraphData) {
@@ -991,6 +1075,7 @@
     ];
   }
 
+  // Shows interactive graphs or, without Plotly, the pictures from plots.py.
   // Shows the two sieve graphs: interactive if possible, otherwise the PNG images made by Python (matplotlib).
   function renderSieveCharts(data) {
     const charts = Array.isArray(data.charts) ? data.charts : [];
@@ -1023,6 +1108,7 @@
     return value != null ? value : "N/A";
   }
 
+  // Writes D10, D50, D90, span and mass into the result boxes.
   // Writes the main results (D10, D50, D90, span, relative span, mass) into the result boxes.
   function showSieveAnswers(answers) {
     $("sieve-ans-d10").textContent = valueOrDash(answers.d10);
@@ -1045,6 +1131,7 @@
     }
   }
 
+  // Shows a complete answer of /api/sieve: boxes, note, graphs, table.
   // Displays a /api/sieve answer (KPIs, interpolation note, graphs, summary table).
   function displaySieveCalculationResult(data) {
     showSieveAnswers(data.answers || {});
@@ -1062,10 +1149,17 @@
     $("results-sieve").classList.remove("hidden");
   }
 
+  // ===== BUTTON "CALCULATE SIEVE ANALYSIS" =====
+  // FLOW: remember batch and inputs -> /api/sieve -> show result -> load report (loadSieveReport).
+  // Errors from Python end up in the catch part: old results are hidden, the red box appears.
   // Sends the sieve table to the server and shows results, graphs, summary table and report extras.
   async function calculateSieve() {
     clearError("sieve");
     saveCurrentSieveBatchFromDom();
+    // The user may switch to another batch before the answer arrives, so the batch is remembered here.
+    const batch = currentSieveBatch();
+    const revision = batch.revision;
+    const inputs = { rows: batch.rows, x_max_um: batch.xMax, interp_mode: batch.interp };
     const calcButton = $("btn-calc-sieve");
     const loadingEl = $("sieve-loading");
     calcButton.disabled = true;
@@ -1075,29 +1169,34 @@
       }
     }, 300);
     try {
-      const payload = {
-        rows: collectSieveRows(),
-        x_max_um: $("sieve-xmax").value.trim(),
-        interp_mode: $("sieve-interp").value
-      };
-      const data = await postJson("/api/sieve", payload);
-      const batch = currentSieveBatch();
-      if (batch && data.graph && Array.isArray(data.graph.datasets) && data.graph.datasets[0]) {
-        data.graph.datasets[0].name = sieveBatchDisplayName(batch, sieveState.selectedIndex);
+      const reportInputs = sieveReportInputs(batch, inputs);
+      const data = await postJson("/api/sieve", inputs);
+      if (data.graph && Array.isArray(data.graph.datasets) && data.graph.datasets[0]) {
+        data.graph.datasets[0].name = sieveBatchDisplayName(batch, sieveState.batches.indexOf(batch));
       }
 
-      displaySieveCalculationResult(data);
-      if (batch) {
+      if (batch.revision === revision) {
         batch.lastSieve = data;
       }
-      await loadSieveReport();
+      if (batch === currentSieveBatch()) {
+        displaySieveCalculationResult(data);
+      }
+      await loadSieveReport(batch, revision, reportInputs);
       renderSieveBatchChips();
     } catch (err) {
-      const extrasEl = $("sieve-extras");
-      if (extrasEl) {
-        extrasEl.classList.add("hidden");
+      const message = err.message || "Sieve calculation failed.";
+      if (batch.revision === revision) {
+        batch.lastSieve = null;
+        batch.lastReport = null;
       }
-      showError("sieve", err.message || "Sieve calculation failed.");
+      if (batch === currentSieveBatch()) {
+        // Old results must not stay next to the error message: they do not belong to these inputs
+        clearSieveResultsDisplay();
+        showError("sieve", message);
+      } else {
+        showError("sieve", sieveBatchDisplayName(batch, sieveState.batches.indexOf(batch)) + ": " + message);
+      }
+      renderSieveBatchChips();
     } finally {
       clearTimeout(loadingTimer);
       if (loadingEl) {
@@ -1107,36 +1206,39 @@
     }
   }
 
-  // Asks the server for the report extras (powder balance, limit check, metadata, ZIP) and shows them.
-  async function loadSieveReport() {
-    const extras = $("sieve-extras");
-    if (!extras) {
-      return;
+  // OUTPUT: data package for /api/sieve_report, taken from the stored batch and not from the page.
+  // Collects the inputs of the report from a saved batch: the sieve inputs plus the report options.
+  function sieveReportInputs(batch, sieveInputs) {
+    const formulation = Object.assign({}, batch.formulation);
+    if (!formulation["Formulation"]) {
+      formulation["Formulation"] = sieveBatchDisplayName(batch, sieveState.batches.indexOf(batch));
     }
+    return Object.assign({}, sieveInputs, {
+      initial_mass: batch.initialMass,
+      limits: batch.limits,
+      formulation: formulation
+    });
+  }
+
+  // Gets powder balance, limit check, metadata and ZIP through /api/sieve_report.
+  // "revision" is a change counter: an answer for old inputs is recognised and dropped.
+  // Asks the server for the report extras (powder balance, limit check, metadata, ZIP) and shows them.
+  // The answer is dropped when the inputs of the batch were changed in the meantime (other revision).
+  async function loadSieveReport(batch, revision, inputs) {
+    const extras = $("sieve-extras");
     try {
-      const formulation = {};
-      FORMULATION_FIELDS.forEach(function (fieldDef) {
-        const field = $(fieldDef[0]);
-        formulation[fieldDef[1]] = field ? field.value.trim() : "";
-      });
-      const batch = currentSieveBatch();
-      if (!formulation["Formulation"] && batch) {
-        formulation["Formulation"] = sieveBatchDisplayName(batch, sieveState.selectedIndex);
+      const data = await postJson("/api/sieve_report", inputs);
+      if (batch.revision !== revision) {
+        return;
       }
-      const initialMassField = $("sieve-initial");
-      const data = await postJson("/api/sieve_report", {
-        rows: collectSieveRows(),
-        x_max_um: $("sieve-xmax").value.trim(),
-        interp_mode: $("sieve-interp").value,
-        initial_mass: initialMassField ? initialMassField.value.trim() : "",
-        limits: collectLimitInputs("sieve", LIMIT_DEFS_SIEVE),
-        formulation: formulation
-      });
-      if (batch) {
-        batch.lastReport = data;
+      batch.lastReport = data;
+      if (batch === currentSieveBatch()) {
+        renderSieveExtras(data);
       }
-      renderSieveExtras(data);
     } catch (err) {
+      if (batch !== currentSieveBatch() || batch.revision !== revision) {
+        return;
+      }
       extras.innerHTML = '<div class="alert alert-error">' +
         escapeHtml(err.message || "Report could not be created.") + "</div>";
       extras.classList.remove("hidden");
@@ -1174,6 +1276,7 @@
     return '<span class="badge badge-good">Within 5 % limit</span>';
   }
 
+  // Builds the bar "retained / lost" and the small table for it.
   // Builds the bar and the table that show how much powder was retained and how much was lost.
   function powderBalanceDetailsHtml(balance) {
     const recovery = Math.max(0, Math.min(100, balance.recovery_pct));
@@ -1221,6 +1324,7 @@
     return html;
   }
 
+  // Builds the card "Limit check"; without limits it is left out.
   // Builds the card "Limit check" with an empty table (filled afterwards); empty text if no limits were set.
   function limitCheckCardHtml(data) {
     if (!(data.limit_rows && data.limit_rows.length)) {
@@ -1240,6 +1344,7 @@
     );
   }
 
+  // Shows all extra cards and connects the ZIP buttons.
   // Shows the report extras below the sieve results and connects the ZIP download buttons.
   function renderSieveExtras(data) {
     const html =
@@ -1270,6 +1375,7 @@
     }
   }
 
+  // Reacts to clicks in the bar of batches: select, delete, new, clear all.
   // Handles clicks in the Sieve Analysis Batches bar (select batch, remove batch, + New batch, Clear all).
   function handleSieveBatchesClick(event) {
     const button = event.target.closest("button");
@@ -1303,8 +1409,7 @@
     }
     if (button.id === "sieve-btn-new") {
       saveCurrentSieveBatchFromDom();
-      const nextNum = sieveState.batches.length + 1;
-      sieveState.batches.push(blankSieveBatch("Batch " + nextNum));
+      sieveState.batches.push(blankSieveBatch(nextBatchName(sieveState.batches)));
       sieveState.selectedIndex = sieveState.batches.length - 1;
       applySieveBatchToDom(currentSieveBatch());
       renderSieveBatchChips();
@@ -1330,6 +1435,8 @@
     }
   }
 
+  // ===== CONNECT THE BUTTONS OF TAB 1 =====
+  // addEventListener = "When this button is clicked, run this function".
   // Connects the buttons, batch strip, and input fields of the Sieve Analysis tab.
   function initSieveTab() {
     initSieveReportOptions();
@@ -1346,10 +1453,13 @@
         batch.sampleKey = "";
       }
       setExampleDropdownSelection("sieve", "");
+      invalidateCurrentSieveReport();
       renderSieveBatchChips();
     });
     $("sieve-xmax").addEventListener("input", invalidateCurrentSieveCalc);
     $("sieve-interp").addEventListener("change", invalidateCurrentSieveCalc);
+    // Initial mass, formulation and acceptance limits all lie inside the box "Report options"
+    $("sieve-report-details").addEventListener("input", invalidateCurrentSieveReport);
 
     $("sieve-csv-input").addEventListener("change", handleSieveCsvUpload);
     $("btn-sieve-template").addEventListener("click", function () {
@@ -1362,6 +1472,7 @@
     $("btn-calc-sieve").addEventListener("click", calculateSieve);
   }
 
+  // ===== TAB 2: SIEVE COMPARISON =====
   /* =======================================================================
    * 3. SIEVE COMPARISON TAB
    * Several sieve CSV files (batches) are compared in combined and individual
@@ -1374,6 +1485,7 @@
     ["hausner", "Hausner ratio / –"],
     ["aor", "Angle of repose / °"]
   ]);
+  // At most 10 batches at once; the same limit is in sieve.py (MAX_BATCH_FILES).
   const MAX_COMPARE_FILES = 10;   // same limit as MAX_BATCH_FILES on the server
   let compareFiles = [];          // uploaded files: { name, text }
   let compareGraph = null;        // data for the interactive graphs (from /api/compare)
@@ -1400,6 +1512,7 @@
     "#008300", "#6250d6", "#e34948", "#52514e", "#8c8b85"
   ];
 
+  // Draws the list of loaded batches.
   // Shows the loaded comparison batches in the unified Batches strip, each with a × remove button.
   function renderCompareFileList() {
     const slot = $("cmp-batches");
@@ -1484,6 +1597,7 @@
     };
   }
 
+  // Describes one comparison graph for web/graphs/. OUTPUT: null if it does not exist.
   // Describes one interactive comparison graph for the graph code in graphs/; null if that graph cannot be drawn.
   function compareGraphSpec(groupKey, chartIndex) {
     if (!compareGraph) {
@@ -1612,6 +1726,7 @@
     ]);
   }
 
+  // Shows the table with the differences of D10/D50/D90 from the reference.
   // Shows the table with the differences of every batch to the reference batch (hidden without a reference).
   function renderReferenceTable() {
     const resultBox = $("cmp-ref-result");
@@ -1649,6 +1764,8 @@
     resultBox.classList.remove("hidden");
   }
 
+  // ===== REFERENCE BATCH: GET THE DIFFERENCES FROM PYTHON =====
+  // Sends all curves to /api/graph_reference; the calculation is in graph_data.py.
   // Asks the Python backend for the differences to the selected reference (no rendering)
   async function loadReference() {
     const errorBox = $("error-cmp-ref");
@@ -1718,6 +1835,7 @@
     mountCompareSlots(container);
   }
 
+  // IN THE APP: drop-down list "Reference batch".
   // Runs when the user chooses another reference batch: loads the differences and updates the graphs.
   async function setReference(key) {
     referenceKey = key || "";
@@ -1725,6 +1843,7 @@
     refreshReferenceGraphs();
   }
 
+  // Draws graphs only when their place is visible (Plotly has to measure the width).
   // Draws the interactive graphs into all empty graph places of a visible container.
   function mountCompareSlots(container) {
     if (!interactiveGraphs() || !container || container.offsetParent === null) {
@@ -1781,6 +1900,7 @@
     );
   }
 
+  // View "Combined": charts with all batches together.
   // Shows the charts that contain all batches together ("Combined" view).
   function renderCompareCombined() {
     const container = $("cmp-combined");
@@ -1809,6 +1929,7 @@
     mountCompareSlots(container);
   }
 
+  // Switches between grouped bars and one panel per batch.
   // Switches the histogram between "grouped" bars and separate "panels".
   function setCompareHistMode(mode) {
     compareHistMode = mode;
@@ -1846,6 +1967,7 @@
     );
   }
 
+  // View "Individual": one block per batch.
   // Shows one block per batch ("Individual" view).
   function renderCompareIndividual() {
     const interactive = interactiveGraphs() && !!compareGraph;
@@ -1888,6 +2010,9 @@
     }
   }
 
+  // ===== RUN THE COMPARISON =====
+  // FLOW: files + settings -> /api/compare -> reference -> charts -> tables.
+  // The counterpart in Python is run_compare() in api.py. After an error old results are hidden.
   // Sends all loaded files to the server and shows the comparison (charts, tables, limit check).
   async function runCompareBatches() {
     clearError("compare");
@@ -1945,6 +2070,9 @@
       $("results-compare").classList.remove("hidden");
       setCompareDisplayMode("combined");
     } catch (err) {
+      // Old results must not stay next to the error message: they do not belong to the current list
+      $("results-compare").classList.add("hidden");
+      renderCompareWarnings([]);
       showError("compare", err.message || "Comparison failed.");
     } finally {
       clearTimeout(loadingTimer);
@@ -1955,6 +2083,7 @@
     }
   }
 
+  // Adds uploaded CSV files to the list and starts the comparison at once.
   // Runs when the user picks CSV files: adds them to the list (at most 10 in total) and compares at once.
   async function handleCompareFilesSelected(event) {
     const selected = event.target.files;
@@ -2035,6 +2164,8 @@
     }
   }
 
+  // IN THE APP: button "+ Add from Sieve analysis". Takes over all batches with weights from tab 1.
+  // Batches are recognised by a hidden id, so two batches may have the same name.
   // Imports all batches that have sieve weights from the Sieve Analysis tab into the comparison Batches strip.
   async function addSieveBatchesToCompare() {
     clearError("compare");
@@ -2053,7 +2184,8 @@
     for (let i = 0; i < candidates.length; i++) {
       const item = candidates[i];
       const existingIdx = compareFiles.findIndex(function (f) {
-        return (item.sieveUid && f.sieveUid === item.sieveUid) || f.name === item.name;
+        // Two batches of the Sieve Analysis tab may have the same name; they stay two batches here.
+        return f.sieveUid ? f.sieveUid === item.sieveUid : f.name === item.name;
       });
       if (existingIdx >= 0) {
         compareFiles[existingIdx] = item;
@@ -2115,6 +2247,7 @@
     }
   }
 
+  // ===== CONNECT THE BUTTONS OF TAB 2 =====
   // Connects the buttons, the file input and the Batches strip of the Sieve Comparison tab.
   function initCompareTab() {
     if (!$("panel-compare")) {
@@ -2163,12 +2296,14 @@
     $("results-compare").addEventListener("click", handleCompareResultsClick);
   }
 
+  // ===== TAB 3: FLOWABILITY CALCULATIONS =====
   /* =======================================================================
    * 4. FLOWABILITY CALCULATIONS TAB (Carr & Hausner, angle of repose, orifice)
    * All maths runs on the server (/api/flowability); this code only keeps the
    * entered runs, draws the Ph. Eur. 2.9.36 relative-ranking scale and exports.
    * ===================================================================== */
 
+  // Describes the input columns of the three tests. key = short field name that Python knows too.
   // The three tests. keys: names of the run values sent to the server.
   // heads: column headers as [quantity, subscript, unit], shown as "quantity / unit" ("m / g").
   // The sources of the three tests are shown once for the whole tab, in web/index.html (class "fl-sources").
@@ -2229,11 +2364,13 @@
     media: null         // experiment media: { exps, note }, set by loadExperimentMedia
   };
 
+  // OUTPUT: one empty run.
   // Returns a run with all fields empty.
   function blankFlowRun() {
     return { m: "", v0: "", vf: "", ht: "", hb: "", d: "", fm: "", ft: "" };
   }
 
+  // OUTPUT: a new batch with three empty runs (an SD needs at least n = 3).
   // Returns a batch with three empty runs.
   function blankFlowBatch(name) {
     return {
@@ -2303,6 +2440,8 @@
     return (batch && batch.name && batch.name.trim()) ? batch.name.trim() : "Batch " + (batchIndex + 1);
   }
 
+  // FORMULA: position in % on the colour scale; each of the seven classes is drawn equally wide.
+  // So the distance on the scale does not directly match the distance between the numbers.
   // Display position (0-100 %) on 7 equal-width class bands; the edges come from the server.
   function scalePosition(value, edges) {
     if (value <= edges[0]) {
@@ -2368,6 +2507,7 @@
     return '<tr><th scope="row">' + (runIndex + 1) + "</th>" + cells + "</tr>";
   }
 
+  // Draws the input table for the chosen test.
   // Shows the runs table of the current batch for the chosen test and marks the chosen test button.
   function renderFlowRuns() {
     const batch = currentFlowBatch();
@@ -2407,6 +2547,7 @@
     $("fl-orifice-hint").textContent = constantMode ? constantMode.hint : "Enter mass and time of each run.";
   }
 
+  // Changes the input mode: constant mass, constant time or free input.
   // Runs when the user chooses a mode of the orifice test. No entered value is deleted: a value
   // that is not a column in the new mode is kept and comes back with its mode.
   function setOrificeMode(newMode) {
@@ -2486,6 +2627,8 @@
     return html;
   }
 
+  // ===== COLOUR SCALE WITH MEAN, SD AND SINGLE VALUES =====
+  // Diamond = mean, line = SD, dots = single runs; plus the number and the flow class.
   // Builds one ranking scale (7 class bands, markers, value and class name) for one result.
   // The mean diamond is drawn from 2 valid runs, the SD bar from 3. The label names the unit
   // ("Carr index / %"), so the value is shown without it; a tooltip still says "12.1 %".
@@ -2522,6 +2665,7 @@
       escapeHtml(className) + "</span>" + noSdNote + "</span></div>";
   }
 
+  // Shows reported measuring errors, e.g. Vf larger than V0 in run 2.
   // Shows or hides the warning flags and the error messages of single runs.
   function renderFlowWarnings(batchResult) {
     const flagBox = $("fl-flag");
@@ -2543,6 +2687,7 @@
     }
   }
 
+  // Shows bulk density, tapped density, cone height and flow time per 100 g.
   // Shows the four small result boxes (densities, cone height, orifice flow time).
   function renderFlowStats(stats) {
     $("fl-stats").innerHTML = [
@@ -2569,10 +2714,11 @@
       return "<td>N/A</td>";
     }
     return '<td><span class="fl-sw fl-c' + metric.class_index + '" aria-hidden="true"></span>' +
-      formatFlowNumber(metric.mean, metricKey === "hr" ? 2 : 1) + " " +
+      formatFlowNumber(metric.mean, metric.decimals) + " " +
       escapeHtml(classNames[metric.class_index]) + "</td>";
   }
 
+  // Table "All batches": overview of all batches.
   // Shows the table that compares all batches; the row of the current batch is highlighted.
   function renderFlowAllBatchesTable(result) {
     $("fl-all-body").innerHTML = result.batches.map(function (batchResult, batchIndex) {
@@ -2584,6 +2730,7 @@
     }).join("");
   }
 
+  // Rebuilds the whole result area of the selected batch.
   // Shows the results of the current batch: ranking scales, warnings, result boxes and the all-batches table.
   function renderFlowResult() {
     const result = flowState.result;
@@ -2645,6 +2792,8 @@
     }
   }
 
+  // ===== START THE CALCULATION (/api/flowability) =====
+  // Every request gets a number. An outdated answer that arrives too late is ignored.
   // Sends all batches to the server and shows the answer; an answer that arrives late (outdated) is ignored.
   // errorKey: where an error is shown (default: below the run table, because typing caused it).
   // Returns false when the calculation failed.
@@ -2668,6 +2817,8 @@
     }
   }
 
+  // ===== RECALCULATE AUTOMATICALLY WHILE TYPING =====
+  // Waits 0.25 seconds after the last key press, so that not every digit triggers a request.
   // Starts the calculation a quarter of a second after the last key press (not on every single key).
   function scheduleFlowRecalc() {
     clearTimeout(flowState.timer);
@@ -2676,7 +2827,8 @@
     }, 250);
   }
 
-  const MAX_FLOW_BATCHES = 30; // same limit as MAX_FLOWABILITY_BATCHES on the server
+  // At most 50 batches, the same limit as in flowability.py.
+  const MAX_FLOW_BATCHES = 50; // same limit as MAX_FLOW_BATCHES in powder_tool/flowability.py
 
   function normalizeImportedFlowBatch(batch) {
     return {
@@ -2701,6 +2853,7 @@
     });
   }
 
+  // Replaces all batches, shows the first one and recalculates.
   // Replaces all batches (after CSV upload or reset), shows the first one and calculates.
   // errorKey: where an error of the calculation is shown. Ends when the results are shown.
   async function setFlowBatches(batches, errorKey, activeExample) {
@@ -2717,6 +2870,7 @@
     await recalculateFlow(errorKey);
   }
 
+  // IN THE APP: "Load example" menu in tab 3.
   // Loads one of the built-in flowability examples (Example 1, 2 or 3) without wiping manual batches.
   async function loadFlowSample(sampleKey) {
     clearError("flowability");
@@ -2780,6 +2934,7 @@
     });
   }
 
+  // IN THE APP: upload a CSV; Python groups the rows into batches by sample_code.
   // Runs when the user picks a flowability CSV file: reads it and lets the server check and split it.
   async function handleFlowCsvUpload(event) {
     const fileField = event.target;
@@ -2799,6 +2954,7 @@
     });
   }
 
+  // Saves the results as CSV: one batch or the overview of all.
   // Downloads a CSV file: the summary of all batches, or the runs of the current batch.
   // An error appears next to the button that was clicked.
   async function exportFlowCsv(allBatches) {
@@ -2840,6 +2996,7 @@
     scheduleFlowRecalc();
   }
 
+  // Stores every input at once and schedules a new calculation.
   // Runs when the user types into the runs table: stores the value and schedules a new calculation.
   function handleFlowRunInput(event) {
     const input = event.target;
@@ -2852,6 +3009,7 @@
     scheduleFlowRecalc();
   }
 
+  // Reacts to the bar of batches: select, delete, new batch.
   // Runs when the user clicks in the Batches strip: selects, removes (×), clears all, or creates a new batch.
   function handleFlowBatchClick(event) {
     const button = event.target.closest("button");
@@ -2885,7 +3043,7 @@
         showFlowError("flowability", "At most " + MAX_FLOW_BATCHES + " flowability batches can be loaded at once.");
         return;
       }
-      flowState.batches.push(blankFlowBatch("Batch " + (flowState.batches.length + 1)));
+      flowState.batches.push(blankFlowBatch(nextBatchName(flowState.batches)));
       flowState.selectedIndex = flowState.batches.length - 1;
     } else if (button.hasAttribute("data-batch")) {
       flowState.selectedIndex = Number(button.getAttribute("data-batch"));
@@ -2898,6 +3056,7 @@
     recalculateFlow();
   }
 
+  // ===== CONNECT THE BUTTONS OF TAB 3 =====
   // Connects the buttons and input fields of the Flowability tab and shows one empty batch.
   function initFlowabilityTab() {
     initExampleDropdown("flowability", function (sampleKey, toggleButton) {
@@ -2951,6 +3110,7 @@
     setFlowBatches([]);
   }
 
+  // ===== EXPERIMENT PICTURES AND VIDEOS =====
   /* =======================================================================
    * 5. MEDIA
    * Experiment pictures, videos and PDF files from the external media/ folder.
@@ -2965,6 +3125,7 @@
     figure.insertBefore(messageEl, figure.firstChild);
   }
 
+  // Builds the display of one file: picture, video or PDF link.
   // Creates the page element for one media file: a video player, a PDF link or an image.
   function createMediaFigure(item) {
     const figure = document.createElement("figure");
@@ -3024,7 +3185,8 @@
     slot.appendChild(grid);
   }
 
-  // Asks the server which media files exist and shows them in all three tabs.
+  // Asks /api/media and fills the picture areas of the tabs.
+  // Asks the server which media files exist and shows them in tabs 1 to 3.
   async function loadExperimentMedia() {
     const fallbackNote = "No media files found in media/ for this experiment. " +
       "Add images (.svg, .png, .jpg, .gif, .webp) or videos (.mp4, .webm) " +
@@ -3055,6 +3217,7 @@
     }
   }
 
+  // ===== START OF THE PAGE, LIGHT/DARK, TABS AND QUITTING =====
   /* =======================================================================
    * 6. START-UP & THEME TOGGLE (LIGHT / DARK MODE)
    * Tab switching, Light/Dark mode, Quit button, and initial start-up.
@@ -3074,6 +3237,7 @@
     return "light";
   }
 
+  // Switches between light and dark and remembers the choice in the browser (localStorage).
   function applyTheme(theme) {
     const isDark = theme === "dark";
     document.documentElement.setAttribute("data-theme", isDark ? "dark" : "light");
@@ -3110,6 +3274,7 @@
     }
   }
 
+  // Shows the clicked tab and hides the others.
   // Shows the panel of the clicked tab button and marks that button as active.
   function showTab(clickedButton, buttons, panels) {
     closeAllExampleDropdowns();
@@ -3135,7 +3300,7 @@
     }
   }
 
-  // Connects the three tab buttons at the top of the page.
+  // Connects the four tab buttons at the top of the page.
   function initTabs() {
     const buttons = document.querySelectorAll(".tab-btn");
     const panels = document.querySelectorAll(".tab-panel");
@@ -3147,6 +3312,7 @@
     });
   }
 
+  // IN THE APP: button "Quit server". Ends the Python program through /api/quit.
   // Tells the Python server to stop and shows the "you can close this tab" overlay.
   async function quitServer() {
     const quitButton = $("btn-quit");
@@ -3169,6 +3335,7 @@
 
   // Smoothly completes and fades out the startup loading overlay so it never blocks interaction.
   let loadingDismissed = false;
+  // Fades out the start screen.
   function dismissLoadingScreen(immediate) {
     if (loadingDismissed) {
       return;
@@ -3197,6 +3364,9 @@
     dismissLoadingScreen(true);
   }, 2500);
 
+  // ===== THE PAGE STARTS HERE =====
+  // Runs once as soon as the page is loaded: tabs, graphs, then set up tabs 1 to 3.
+  // Tab 4 sets itself up (init() at the end of doe.js).
   // Runs once, as soon as the browser has finished reading the page.
   document.addEventListener("DOMContentLoaded", function () {
     try {

@@ -1,3 +1,8 @@
+# ===== PICTURES AND VIDEOS OF THE EXPERIMENTS =====
+# WHAT: Finds the files in the folder media/ and sends them safely to the browser.
+# USED BY: server.py (addresses /api/media and /media/...).
+# IN THE APP: fold-out area with the experiment sketches at the bottom of tabs 1 to 3.
+# MAIN FUNCTIONS: resolve_media_file(), list_available_media().
 """
 Finds the explanatory pictures, videos and PDF files in the media/ folder.
 
@@ -13,6 +18,8 @@ from urllib.parse import quote, unquote
 
 from .paths import bundled_media_dir, executable_base_dir
 
+# ===== WHICH FILE TYPES ARE ALLOWED? =====
+# Only file endings in this list are sent; everything else is refused.
 # File endings that may be shown, with the content type the browser needs
 ALLOWED_MEDIA_TYPES = {
     ".svg": "image/svg+xml; charset=utf-8",
@@ -28,6 +35,7 @@ ALLOWED_MEDIA_TYPES = {
 
 VIDEO_SUFFIXES = (".mp4", ".webm")
 
+# The start of the file name decides which experiment a picture belongs to (sieve, carr, angle, flow).
 # A file belongs to an experiment when its name starts with one of these words,
 # or when it lies in a folder with one of these names.
 # Source: Group 5 Experiment Module Mapping (Ph. Eur. 2.9.16, 2.9.34, 2.9.36, 2.9.38)
@@ -43,6 +51,7 @@ EXPERIMENT_MEDIA_PREFIXES = {
 # Where the media files lie
 # =============================================================================
 
+# OUTPUT: list of folders that may hold pictures. The folder next to the program comes first.
 def get_media_roots() -> list[Path]:
     """
     Returns the folders that may hold media files, the most important first:
@@ -56,6 +65,7 @@ def get_media_roots() -> list[Path]:
     return roots
 
 
+# OUTPUT: only the folders that really exist, without duplicates.
 def existing_media_roots() -> list[Path]:
     """Returns those media folders that really exist, without doubles."""
     existing = []
@@ -69,6 +79,7 @@ def existing_media_roots() -> list[Path]:
     return existing
 
 
+# OUTPUT: True for hidden files (name starts with a dot). These are never shown.
 def is_hidden(relative_path: Path) -> bool:
     """True when the file or one of its folders starts with a dot (for example .DS_Store)."""
     for part in relative_path.parts:
@@ -81,6 +92,9 @@ def is_hidden(relative_path: Path) -> bool:
 # Serving one file
 # =============================================================================
 
+# ===== SAFETY CHECK FOR A REQUESTED FILE =====
+# INPUT: file name requested by the browser. OUTPUT: (path, file type) or None.
+# WHY: Tricks such as "../" must not make files outside media/ readable.
 def resolve_media_file(rel_path: str) -> tuple[Path, str] | None:
     """
     Finds the file for a requested path such as "sieve_analysis.svg".
@@ -120,6 +134,7 @@ def resolve_media_file(rel_path: str) -> tuple[Path, str] | None:
 # Listing all files
 # =============================================================================
 
+# OUTPUT: all allowed media files in alphabetical order.
 def find_media_files(media_roots: list[Path]) -> list[Path]:
     """
     Returns the relative paths of all media files in the given folders, sorted by name.
@@ -148,6 +163,7 @@ def find_media_files(media_roots: list[Path]) -> list[Path]:
     return [found[name] for name in sorted(found)]
 
 
+# OUTPUT: "image", "video" or "pdf"; the page uses it to decide how to show the file.
 def media_kind(suffix: str) -> str:
     """Says how the web page shows a file with this ending: "image", "video" or "pdf"."""
     if suffix in VIDEO_SUFFIXES:
@@ -157,6 +173,7 @@ def media_kind(suffix: str) -> str:
     return "image"
 
 
+# Turns the file name into a readable title, e.g. angle_of_repose.svg -> Angle Of Repose.
 def media_label(relative: Path) -> str:
     """Makes a readable title from a file name: "angle_of_repose.svg" -> "Angle Of Repose"."""
     words = relative.stem.replace("_", " ").replace("-", " ").split()
@@ -165,6 +182,7 @@ def media_label(relative: Path) -> str:
     return " ".join(word.capitalize() for word in words)
 
 
+# OUTPUT: the experiments for which this file is shown.
 def experiments_of(relative: Path) -> list[str]:
     """Returns the experiments ("sieve", "carr", ...) a media file belongs to."""
     file_name = relative.stem.lower()
@@ -178,6 +196,8 @@ def experiments_of(relative: Path) -> list[str]:
     return matching
 
 
+# ===== ANSWER FOR /api/media =====
+# OUTPUT: all files, and the same files sorted by experiment. app.js builds the picture areas from it.
 def list_available_media() -> dict:
     """
     Answer of /api/media: all media files, and the same files sorted by experiment.

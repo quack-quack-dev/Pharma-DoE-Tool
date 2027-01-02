@@ -1,3 +1,8 @@
+# ===== DRAW CHARTS AS PICTURES (MATPLOTLIB) =====
+# WHAT: Draws Q3 curves, q3 bars and comparison charts as PNG pictures.
+# WHY: These pictures go into the ZIP reports and replace the interactive graphs without Plotly.
+# USED BY: api.py and the DoE files doe/plots.py and doe/api.py.
+# MAIN FUNCTIONS: plot_q3_cumulative(), plot_q3_density(), combined_q3(), flow_chart().
 """
 Every Matplotlib picture of the tool.
 
@@ -31,6 +36,8 @@ import matplotlib.pyplot as plt
 from .export import TOOL_VERSION
 from .flowability import COMPARE_FLOW_SPECS
 
+# ===== COLOURS, SYMBOLS AND PICTURE SIZES =====
+# Every batch gets its own colour and its own symbol.
 # Colours and markers of the batches in a comparison: batch number i uses entry i of both
 # lists (and starts again at the front after 10 batches). The colours can be told apart by
 # colour-blind readers; the marker shapes help in a black-and-white print.
@@ -74,6 +81,8 @@ CORNER_BOX_PLACES = {
 # Single plots: the empty figure and the D10 / D50 / D90 markers
 # =============================================================================
 
+# ===== BASIC CHART AND D10/D50/D90 MARKERS =====
+# OUTPUT: empty chart with a logarithmic size axis (equal distances = equal factors).
 def new_plot(title: str, x_label: str, y_label: str, x_limits: tuple[float, float], y_top: float):
     """
     Creates an empty figure with a logarithmic size axis from x_limits[0] to
@@ -94,6 +103,7 @@ def new_plot(title: str, x_label: str, y_label: str, x_limits: tuple[float, floa
     return fig, ax
 
 
+# Draws dashed vertical lines at D10, D50 and D90.
 def draw_quantile_lines(ax, metrics: dict, quantile_lines: bool) -> list[tuple[float, str, float]]:
     """
     Draws a dashed vertical line at D10, D50 and D90 and, if `quantile_lines` is set,
@@ -113,6 +123,8 @@ def draw_quantile_lines(ax, metrics: dict, quantile_lines: bool) -> list[tuple[f
     return quantiles
 
 
+# The next functions look for places where the labels do not hide anything.
+# Here: find many points on the lines that are already drawn.
 def sample_line_points(ax) -> np.ndarray:
     """
     Returns many points (in pixels) along every line of the axes.
@@ -126,6 +138,7 @@ def sample_line_points(ax) -> np.ndarray:
     return np.vstack(pieces)
 
 
+# OUTPUT: area shared by two rectangles (0 = no overlap).
 def overlap_area(box_a, box_b) -> float:
     """Area [pixels²] that two rectangles share; 0.0 when they do not touch."""
     width = min(box_a.x1, box_b.x1) - max(box_a.x0, box_b.x0)
@@ -133,6 +146,7 @@ def overlap_area(box_a, box_b) -> float:
     return float(max(width, 0.0) * max(height, 0.0))
 
 
+# OUTPUT: list of possible places for a label.
 def label_spots(heights: list[float]) -> list[tuple]:
     """
     Lists the places a label may take: at each height, right or left of the
@@ -147,6 +161,7 @@ def label_spots(heights: list[float]) -> list[tuple]:
     return spots
 
 
+# Moves a label to a place as a trial.
 def move_label(label, renderer, size: float, spot: tuple):
     """Moves a label to one place and returns the rectangle it then covers (3 pixels margin)."""
     height, x_shift, horizontal, y_shift, vertical = spot
@@ -155,6 +170,7 @@ def move_label(label, renderer, size: float, spot: tuple):
     return label.get_window_extent(renderer).padded(3.0)
 
 
+# OUTPUT: "penalty points" of a place; the more is hidden, the higher.
 def label_penalty(box, obstacles: dict) -> float:
     """
     Rates one label position: the higher the number, the more the label hides.
@@ -178,6 +194,7 @@ def label_penalty(box, obstacles: dict) -> float:
     return penalty
 
 
+# Adds lines and labels "D50 = ... µm" and picks the place with the fewest penalty points.
 def mark_quantiles(ax, metrics: dict, quantile_lines: bool = False) -> None:
     """
     Marks D10, D50 and D90 in a plot: a dashed line and a label "D50 = ... µm" each.
@@ -228,6 +245,9 @@ def mark_quantiles(ax, metrics: dict, quantile_lines: bool = False) -> None:
 # Single plots: cumulative curve Q3 and density histogram q3
 # =============================================================================
 
+# ===== DRAW THE CUMULATIVE CURVE Q3 =====
+# INPUT: table and key figures from sieve.py. OUTPUT: chart (figure).
+# MEANING: The curve shows what % of the mass is finer than a given size.
 def plot_q3_cumulative(table, metrics: dict, plot_color: str = PLOT_COLOR):
     """
     Draws the cumulative curve Q3 [%] over the sieve size [µm] (Ph. Eur. 2.9.38, ISO 9276-1)
@@ -281,6 +301,9 @@ def plot_q3_cumulative(table, metrics: dict, plot_color: str = PLOT_COLOR):
     return fig
 
 
+# ===== DRAW THE DENSITY DISTRIBUTION q3 =====
+# INPUT: as above. OUTPUT: bar chart with one bar per size class.
+# MEANING: The highest bar shows the size class with the most mass per µm.
 def plot_q3_density(table, metrics: dict, plot_color: str = PLOT_COLOR):
     """
     Draws the density distribution q3 [%/µm] as one bar per size class (ISO 9276-1)
@@ -323,11 +346,14 @@ def plot_q3_density(table, metrics: dict, plot_color: str = PLOT_COLOR):
 # From a figure to a PNG file
 # =============================================================================
 
+# ===== FROM THE CHART TO THE PICTURE FILE =====
+# Closes all open charts so that the memory does not fill up.
 def close_all_figures() -> None:
     """Closes every open figure, so an interrupted calculation leaves none behind in memory."""
     plt.close("all")
 
 
+# OUTPUT: picture as text (base64) for the JSON answer to the browser.
 def figure_to_base64_png(fig) -> str:
     """Returns the figure as a PNG picture in base64 text (for the web page) and closes it."""
     buffer = io.BytesIO()
@@ -338,11 +364,13 @@ def figure_to_base64_png(fig) -> str:
         plt.close(fig)
 
 
+# Protects the character $, because Matplotlib would read text between two $ as a formula.
 def escape_dollar(text: str) -> str:
     """Puts a backslash before every $, because Matplotlib reads text between two $ as a formula."""
     return str(text).replace("$", r"\$")
 
 
+# OUTPUT: PNG for the report with the metadata inside the picture.
 def png_with_metadata(fig, lines: list[str], title: str) -> bytes:
     """
     Returns the figure as PNG bytes for a report and closes it. The metadata
@@ -383,6 +411,7 @@ def png_with_metadata(fig, lines: list[str], title: str) -> bytes:
         plt.close(fig)
 
 
+# OUTPUT: (entry for the page, PNG for the ZIP file).
 def chart_payload(title: str, filename: str, fig, lines: list[str], batch: str | None = None) -> tuple[dict, bytes]:
     """
     Turns a figure into (entry for the web page, PNG bytes for the ZIP file).
@@ -402,6 +431,8 @@ def chart_payload(title: str, filename: str, fig, lines: list[str], batch: str |
 # Box with the key figures of one batch
 # =============================================================================
 
+# ===== SMALL BOX WITH THE KEY FIGURES =====
+# Writes lines of text into a white box in one corner of the chart.
 def corner_box(ax, lines: list[str], location: str = "lower right") -> None:
     """Writes the lines into a small white box at one place of `CORNER_BOX_PLACES`."""
     x_position, y_position, horizontal, vertical = CORNER_BOX_PLACES[location]
@@ -428,6 +459,7 @@ def corner_box(ax, lines: list[str], location: str = "lower right") -> None:
     )
 
 
+# OUTPUT: lines for the box (D10, D50, D90, span; balance and flow values if available).
 def key_lines(metrics: dict, balance: dict | None = None, flow: dict | None = None) -> list[str]:
     """
     Returns the text lines of the corner box: D10, D50, D90 and relative span,
@@ -449,6 +481,7 @@ def key_lines(metrics: dict, balance: dict | None = None, flow: dict | None = No
     return lines
 
 
+# Draws a single chart and puts the box into it.
 def single_with_box(plot_function, batch: dict, location: str):
     """
     Draws a single plot (`plot_q3_cumulative` or `plot_q3_density`) of one batch
@@ -463,16 +496,20 @@ def single_with_box(plot_function, batch: dict, location: str):
 # Comparison plots: shared helpers
 # =============================================================================
 
+# ===== HELPERS FOR COMPARISON CHARTS (TAB 2) =====
+# OUTPUT: colour of batch number index.
 def compare_color(index: int) -> str:
     """Colour of batch number `index` (0 = first batch)."""
     return COMPARE_COLORS[index % len(COMPARE_COLORS)]
 
 
+# OUTPUT: symbol of batch number index.
 def compare_marker(index: int) -> str:
     """Marker shape of batch number `index` (0 = first batch)."""
     return COMPARE_MARKERS[index % len(COMPARE_MARKERS)]
 
 
+# The same look for all comparison charts.
 def style_compare_axes(ax) -> None:
     """Gives comparison axes their look: no frame at the top and right, light grey grid."""
     for side in ("top", "right"):
@@ -486,6 +523,7 @@ def style_compare_axes(ax) -> None:
     ax.set_facecolor(WHITE)
 
 
+# OUTPUT: empty comparison chart with title and axes.
 def compare_figure(title: str, subtitle: str, x_label: str, y_label: str, y_top: float, x_limits=None):
     """
     Creates an empty comparison figure with a y axis from 0 to y_top. With
@@ -507,6 +545,7 @@ def compare_figure(title: str, subtitle: str, x_label: str, y_label: str, y_top:
     return fig, ax
 
 
+# OUTPUT: smallest and largest particle size, so that all batches fit on the axis.
 def compare_x_range(batches: list[dict]) -> tuple[float, float]:
     """Returns the size axis limits (lowest, highest) [µm] that fit every batch."""
     finest_sieve = min(size for batch in batches for size in batch["mesh"] if size > 0.0)
@@ -515,11 +554,13 @@ def compare_x_range(batches: list[dict]) -> tuple[float, float]:
     return min(50.0, finest_sieve * 0.6), max(2500.0, largest_x_max * 1.25)
 
 
+# OUTPUT: text in the legend: name of the batch and D50.
 def legend_label(batch: dict) -> str:
     """Legend text of one batch: its name and its D50."""
     return escape_dollar(f"{batch['name']}  (D50 {batch['metrics']['D50_um']:.0f} µm)")
 
 
+# OUTPUT: lower and upper limits of the size classes of a batch.
 def size_classes(batch: dict) -> tuple:
     """
     Returns (lower limits, upper limits, table) of the size classes of a batch,
@@ -531,6 +572,7 @@ def size_classes(batch: dict) -> tuple:
     return lower, upper, ascending
 
 
+# OUTPUT: class names such as "<63" or "63-125".
 def class_labels(batch: dict) -> list[str]:
     """Names the size classes of a batch from the pan upwards, e.g. "<63", "63-125"."""
     lower, upper, _table = size_classes(batch)
@@ -544,6 +586,8 @@ def class_labels(batch: dict) -> list[str]:
 # Comparison plots: cumulative curves Q3
 # =============================================================================
 
+# ===== Q3 CURVES OF ALL BATCHES IN ONE CHART =====
+# Draws one batch and marks its D50 on the 50 % line.
 def draw_q3_curve(ax, batch: dict, index: int) -> None:
     """Draws the Q3 curve of one batch and a large dot at its D50 on the 50 % line."""
     color = compare_color(index)
@@ -576,6 +620,7 @@ def draw_q3_curve(ax, batch: dict, index: int) -> None:
     )
 
 
+# OUTPUT: comparison chart. A curve further to the left = finer powder.
 def combined_q3(batches: list[dict]):
     """Draws the cumulative curves Q3 of all batches in one figure. Returns the figure."""
     fig, ax = compare_figure(
@@ -613,6 +658,8 @@ def combined_q3(batches: list[dict]):
 # Comparison plots: distribution over the size classes (two styles)
 # =============================================================================
 
+# ===== DISTRIBUTION OVER THE SIZE CLASSES (TWO STYLES) =====
+# Chooses between "grouped" (bars side by side) and "panels" (one panel per batch).
 def combined_density(batches: list[dict], style: str = "grouped"):
     """
     Draws how the powder mass of every batch is spread over the size classes.
@@ -626,6 +673,7 @@ def combined_density(batches: list[dict], style: str = "grouped"):
     return density_panels(batches)
 
 
+# Bars of all batches side by side, mass share per size class in %.
 def density_grouped(batches: list[dict]):
     """Draws the mass share per size class [%] with the bars of all batches side by side."""
     labels = class_labels(batches[0])
@@ -671,6 +719,7 @@ def density_grouped(batches: list[dict]):
     return fig
 
 
+# Draws the panel of one batch.
 def draw_density_panel(ax, batch: dict, index: int, x_limits: tuple[float, float], y_top: float) -> None:
     """Draws the density histogram q3 of one batch into its panel, with a dashed line at D50."""
     lower, upper, ascending = size_classes(batch)
@@ -703,6 +752,7 @@ def draw_density_panel(ax, batch: dict, index: int, x_limits: tuple[float, float
     style_compare_axes(ax)
 
 
+# One panel per batch, all with the same axes, so that they can be compared directly.
 def density_panels(batches: list[dict]):
     """Draws one density histogram q3 [%/µm] per batch, all with the same axes."""
     x_limits = compare_x_range(batches)
@@ -735,6 +785,8 @@ def density_panels(batches: list[dict]):
 # Comparison plots: flowability
 # =============================================================================
 
+# ===== COMPARE THE FLOWABILITY OF ALL BATCHES =====
+# Draws one panel (Carr, Hausner or angle) with the zone "Good" or better.
 def draw_flow_panel(ax, spec: tuple, batches: list[dict], names: list[str]) -> None:
     """
     Draws one flowability measure (one entry of COMPARE_FLOW_SPECS) as a
@@ -791,6 +843,7 @@ def draw_flow_panel(ax, spec: tuple, batches: list[dict], names: list[str]) -> N
     ax.grid(False, axis="y")
 
 
+# OUTPUT: chart with up to three panels for all batches with flow values.
 def flow_chart(batches: list[dict]):
     """
     Draws Carr index, Hausner ratio and angle of repose of all batches as bars,

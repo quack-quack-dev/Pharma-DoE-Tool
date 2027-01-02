@@ -1,3 +1,8 @@
+# ===== DATA FOR THE INTERACTIVE GRAPHS =====
+# WHAT: Packs sieve results so that Plotly can draw curves and bars from them in the browser.
+# Also answers clicks in graphs ("Read values") and the comparison with a reference batch.
+# USED BY: api.py. The drawing itself happens in the browser with web/graphs/figures.js.
+# MAIN FUNCTIONS: build_sieve_graph_dataset(), run_graph_query(), run_graph_reference().
 """
 Data for the interactive graphs in the web page.
 
@@ -51,6 +56,8 @@ GRAPH_QUANTILES = ((10.0, "D10"), (50.0, "D50"), (90.0, "D90"))
 # Graph data of one analysed sieve file
 # =============================================================================
 
+# ===== POINTS, CLASSES AND QUANTILES OF A SIEVE CURVE =====
+# OUTPUT: points of the Q3 curve with an explanation (measured, pan or assumed x_max).
 def graph_points(table: pd.DataFrame, grid_x: list[float], grid_q3: list[float]) -> list[dict]:
     """The points of the Q3 curve from the pan up to x_max, each with a text that says what it is."""
     sieve_names = list(reversed([str(name) for name in table["Sieve"]]))
@@ -67,6 +74,7 @@ def graph_points(table: pd.DataFrame, grid_x: list[float], grid_q3: list[float])
     return points
 
 
+# OUTPUT: size classes (bars) with mass share and density q3.
 def graph_classes(table: pd.DataFrame) -> list[dict]:
     """The size classes (bars of the q3 density chart), from the pan up to the coarsest sieve."""
     rows = table.to_dict(orient="records")
@@ -97,6 +105,7 @@ def graph_classes(table: pd.DataFrame) -> list[dict]:
     return classes
 
 
+# OUTPUT: unrounded D10, D50 and D90 and the two measured points each one lies between.
 def graph_quantiles(grid_x: list[float], grid_q3: list[float], mode: str) -> list[dict]:
     """Unrounded D10, D50 and D90 with the two grid points each one was interpolated between."""
     quantiles = []
@@ -113,12 +122,16 @@ def graph_quantiles(grid_x: list[float], grid_q3: list[float], mode: str) -> lis
     return quantiles
 
 
+# OUTPUT: short fingerprint of the curve. It tells the page that the data have changed.
 def grid_signature(grid_x: list[float], grid_q3: list[float], mode: str, x_max_um: float) -> str:
     """A short fingerprint of a curve; the web page uses it to notice that the data has changed."""
     text = json.dumps([grid_x, grid_q3, mode, x_max_um])
     return hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
 
 
+# ===== DATA PACKAGE FOR ONE BATCH =====
+# INPUT: table and key figures from analyze_sieve_data(), name, colour, symbol.
+# OUTPUT: dict with unrounded values. IN THE APP: all Q3 and q3 graphs in tabs 1 and 2.
 def build_sieve_graph_dataset(
     table: pd.DataFrame, metrics: dict, *, key: str, name: str, color: str, symbol: str = "circle"
 ) -> dict:
@@ -163,6 +176,8 @@ def build_sieve_graph_dataset(
 # Graph data of the flowability chart (batch comparison)
 # =============================================================================
 
+# ===== DATA FOR THE FLOWABILITY COMPARISON IN TAB 2 =====
+# OUTPUT: three panels (Carr, Hausner, angle), each with the limit for "Good".
 def graph_flow_specs() -> list[dict]:
     """The three panels of the flowability chart, each with its Ph. Eur. 2.9.36 limit for 'Good'."""
     specs = []
@@ -173,6 +188,7 @@ def graph_flow_specs() -> list[dict]:
     return specs
 
 
+# OUTPUT: the flow values of one batch for this chart.
 def flow_graph_entry(name: str, flow: dict) -> dict:
     """
     The flowability values of one batch for the flowability chart.
@@ -193,11 +209,14 @@ def flow_graph_entry(name: str, flow: dict) -> dict:
 # Reading a dataset sent back by the browser
 # =============================================================================
 
+# ===== CHECK DATA THAT THE BROWSER SENDS BACK =====
+# OUTPUT: name of the dataset, cut to a sensible length.
 def item_key(item: dict) -> str:
     """The key (name) of a dataset sent by the browser, cut to a sensible length."""
     return str(item.get("key", ""))[:200]
 
 
+# Checks a dataset that was sent back (sizes, Q3 values, mode) before calculating with it.
 def read_graph_item(item: dict, default_mode: str = "linear") -> dict:
     """
     Reads and checks one dataset {key, x, q3, mode} sent by the browser, where x and q3
@@ -218,6 +237,9 @@ def read_graph_item(item: dict, default_mode: str = "linear") -> dict:
 # /api/graph_query: read a value off a curve
 # =============================================================================
 
+# ===== READ A VALUE FROM A CURVE =====
+# FORMULA: the same interpolation as for D10/D50/D90 (functions from sieve.py).
+# MEANING: Reads, for example, what % of the mass is finer than 250 µm.
 def query_one_item(item: dict, query_type: str, value: float, default_mode: str) -> dict:
     """
     Answers the query for one dataset. A dataset that cannot answer (for example
@@ -258,6 +280,8 @@ def query_one_item(item: dict, query_type: str, value: float, default_mode: str)
     }
 
 
+# INPUT: size or percentage and the curves. OUTPUT: the value read for each batch.
+# IN THE APP: "Read values", the query in the inspector and your own percentiles (e.g. D25).
 def run_graph_query(inputs: dict) -> dict:
     """
     Calculation behind /api/graph_query.
@@ -294,6 +318,8 @@ def run_graph_query(inputs: dict) -> dict:
 # /api/graph_reference: compare batches with a reference batch
 # =============================================================================
 
+# ===== COMPARISON WITH A REFERENCE BATCH =====
+# Reads one dataset; a faulty one does not stop the others.
 def read_reference_item(item: dict) -> dict:
     """
     Reads one dataset of a reference comparison. A broken dataset does not stop
@@ -309,11 +335,13 @@ def read_reference_item(item: dict) -> dict:
     return dataset
 
 
+# OUTPUT: only real sieve sizes, i.e. without the pan (0 µm) and without the assumed x_max.
 def measured_apertures(grid_x: list[float]) -> set[float]:
     """The sieve sizes of a grid: everything except the pan (0 µm) and the assumed x_max."""
     return {size for size in grid_x[:-1] if size > PAN_MESH_UM}
 
 
+# OUTPUT: D10, D50 and D90 of one dataset.
 def quantile_sizes(dataset: dict) -> dict[str, float]:
     """D10, D50 and D90 [µm] of one dataset, interpolated in its own mode."""
     sizes = {}
@@ -322,6 +350,8 @@ def quantile_sizes(dataset: dict) -> dict[str, float]:
     return sizes
 
 
+# FORMULA: difference = D(batch) - D(reference);  in % = difference / D(reference) · 100.
+# MEANING: Shows whether a batch is coarser (+) or finer (-) than the reference.
 def quantile_differences(sizes: dict[str, float], reference_sizes: dict[str, float]) -> list[dict]:
     """D10, D50 and D90 of a batch next to the reference: difference in µm and in % of the reference."""
     differences = []
@@ -337,6 +367,8 @@ def quantile_differences(sizes: dict[str, float], reference_sizes: dict[str, flo
     return differences
 
 
+# FORMULA: ΔQ3(x) = Q3(batch) - Q3(reference), in percentage points.
+# MEANING: Positive means that the batch holds more material finer than x than the reference.
 def q3_difference_curve(dataset: dict, reference: dict) -> tuple[list[dict], dict | None]:
     """
     Difference Q3(batch) - Q3(reference) in percentage points at every sieve size of the
@@ -381,6 +413,7 @@ def q3_difference_curve(dataset: dict, reference: dict) -> tuple[list[dict], dic
     return points, largest
 
 
+# OUTPUT: the complete comparison result of one batch.
 def compare_with_reference(dataset: dict, reference: dict, reference_sizes: dict[str, float]) -> dict:
     """The comparison result of one batch; the reference itself gets differences of zero and no curve."""
     key = dataset["key"]
@@ -407,6 +440,8 @@ def compare_with_reference(dataset: dict, reference: dict, reference_sizes: dict
     }
 
 
+# INPUT: name of the reference and all curves. OUTPUT: differences per batch.
+# IN THE APP: card "Reference batch" with table and difference graph in tab 2.
 def run_graph_reference(inputs: dict) -> dict:
     """
     Calculation behind /api/graph_reference (reference batch in the comparison).

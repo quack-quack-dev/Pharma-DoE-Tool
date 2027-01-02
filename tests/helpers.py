@@ -1,3 +1,6 @@
+# ===== HELPER FUNCTIONS FOR THE TESTS =====
+# WHAT: Runs calculations exactly like the web page does, only without the server.
+# USED BY: almost all test files. MAIN FUNCTIONS: call(), check_snapshot().
 """
 Helpers shared by all tests.
 
@@ -23,6 +26,7 @@ PNG_START = "iVBORw0KGgo"  # every base64-encoded PNG file starts with these cha
 SIGNIFICANT_DIGITS = 10    # enough to catch real changes, tolerant of tiny platform differences
 
 
+# INPUT: address and data. OUTPUT: answer of the matching run_...() function in api.py.
 def call(route: str, payload: dict) -> dict:
     """Runs the calculation behind one /api/... route and returns its answer."""
     return CALCULATIONS[route](payload)
@@ -88,6 +92,8 @@ def simplify_file(name: str, data: bytes):
     return _hide_times(data.decode("utf-8"))
 
 
+# ===== COMPARISON WITH STORED RESULTS =====
+# Snapshot = earlier answer that was stored. If a number changes, the test fails.
 def check_snapshot(request, name: str, result) -> None:
     """Compares `result` with tests/snapshots/<name>.json (or writes it with --update-snapshots)."""
     path = SNAPSHOT_DIR / f"{name}.json"

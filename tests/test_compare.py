@@ -1,3 +1,6 @@
+# ===== TESTS OF THE SIEVE COMPARISON (TAB 2) =====
+# WHAT: Unique batch names, at most 10 files, warnings, table for German Excel.
+# CHECKS: run_compare() in api.py.
 """Tests of the Sieve Comparison tab (several CSV files side by side)."""
 
 import csv
